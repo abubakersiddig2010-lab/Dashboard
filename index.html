@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفتر | الفواتير والمحاسبة</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#19332d;background:#f3f6f4;line-height:1.65;accent-color:#127057}*{box-sizing:border-box}body{margin:0}header{background:#103a31;color:white;padding:2rem max(4vw,1rem)}header p,h1,h2,h3{margin:.25rem 0 .75rem}main{max-width:1250px;margin:auto;padding:1.2rem}nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}button,input,select,textarea{font:inherit;border:1px solid #a8beb5;border-radius:.55rem;padding:.55rem .7rem;background:white;color:inherit;max-width:100%}button{cursor:pointer}button[aria-selected=true],.primary{background:#12634e;color:white;border-color:#12634e}section,.card{background:white;border:1px solid #dbe5df;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.8rem}label{display:grid;gap:.2rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}.row>*{margin-block:.2rem}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:.55rem;border-bottom:1px solid #e1eae5;vertical-align:top}th{background:#eef5f1}output{display:block;padding:.6rem;color:#065641;white-space:pre-wrap}output.error{color:#a01826}video{max-width:100%;max-height:300px}small,.muted{color:#49645a}header .muted{color:#c3ddd1}textarea{width:100%;min-height:6rem}a{color:#10614d}
+[hidden]{display:none!important}@media print{header,nav,#status,#reports>.row{display:none!important}main,#reports{padding:0;border:0}body{background:white}}
+</style>
+</head>
+<body>
+<header><h1>دفتر</h1><p class="muted">الفواتير والدورة المحاسبية · الريال السعودي</p></header>
+<main>
+<nav id="nav" aria-label="أقسام التطبيق"></nav>
+<output id="status" role="status" aria-live="polite"></output>
+<section id="invoice">
+<h2>استيراد فاتورة</h2>
+<div class="row"><label>صورة الفاتورة أو رمز QR<input id="image" type="file" accept="image/*"></label><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط الصورة وقراءة الرمز</button><button id="ocr">استخراج النص من الصورة</button></div>
+<video id="video" playsinline muted hidden></video>
+<div class="row"><label>محتوى رمز QR<input id="qr" dir="ltr"></label><button id="decode">قراءة الرمز</button></div>
+<p class="muted">رمز الفاتورة السعودي يعبّئ بيانات البائع والتاريخ والإجمالي والضريبة. راجع الحقول المقترحة وأكمل بيانات المشتري ورقم المستند والنشاط من النص أو يدويًا.</p>
+<label id="ocrBox" hidden>النص المستخرج للمراجعة<textarea id="ocrText"></textarea></label>
+<form id="invoiceForm">
+<div class="grid" id="invoiceFields"></div>
+<div class="row"><button type="button" id="preview">معاينة القيد</button><button class="primary">اعتماد وترحيل</button></div>
+</form>
+<div id="invoicePreview"></div>
+<h3>المستندات المرحلة</h3><div id="documents"></div>
+</section>
+<section id="journal" hidden>
+<h2>اليومية والتسويات</h2>
+<form id="journalForm"><div class="grid">
+<label>التاريخ<input type="date" name="date" required></label>
+<label>البيان<input name="memo" required></label>
+<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option></select></label>
+<label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
+</div><div id="lines"></div><div class="row"><button type="button" id="addLine">إضافة طرف</button><button class="primary">إثبات القيد وترحيله</button></div></form>
+<h3>القيود المرحلة</h3><div id="entries"></div>
+</section>
+<section id="ledger" hidden>
+<h2>دفتر الأستاذ ودليل الحسابات</h2>
+<form id="accountForm" class="row">
+<label>رمز الحساب<input name="code" required pattern="[0-9]{3,8}"></label>
+<label>اسم الحساب<input name="name" required></label>
+<label>التصنيف<select name="group" id="groups"></select></label>
+<button class="primary">إضافة حساب</button>
+</form>
+<div id="chart"></div>
+<label>حركة الحساب<select id="ledgerAccount"></select></label><div id="ledgerTable"></div>
+</section>
+<section id="reports" hidden>
+<h2>التقارير والإقفال</h2>
+<div class="row"><label>السنة المالية الميلادية<input id="year" type="number" min="1900" max="9998"></label>
+<label>التقرير<select id="reportType"></select></label>
+<button id="closeYear">إقفال السنة</button><button id="print">طباعة التقرير</button></div>
+<div id="report"></div>
+</section>
+<section id="settings" hidden>
+<h2>المنشأة والمراجع</h2>
+<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<p>القيود والفواتير محفوظة في هذا المتصفح. احتفظ بنسخة احتياطية في مكان خاص.</p><button id="backup">تنزيل نسخة احتياطية</button>
+<h3>أساس إعداد التقارير</h3><p>يعرض النظام تقارير داخلية على أساس الاستحقاق وبالريال السعودي، مع استخدام الطريقة المباشرة لتصنيف حركات النقد. اختر حساب المشتريات بحسب طبيعة العملية وقابلية استرداد الضريبة. سجل تكلفة المبيعات والإهلاك والاستحقاقات يدويًا وفق سياسة المنشأة. القوائم المعروضة تحتاج إلى مراجعة محاسبية وإفصاحات قبل اعتمادها.</p>
+<ul><li><a href="https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf">هيئة الزكاة والضريبة والجمارك — دليل الفوترة الإلكتروني</a></li><li><a href="https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/">IAS 7 — التدفقات النقدية</a></li><li><a href="https://www.ifrs.org/supporting-implementation/supporting-materials-by-ifrs-standards/ifrs-18/key-terms/">IFRS 18 — العرض والإفصاح</a></li></ul>
+</section>
+</main>
+<script>
+"use strict";
+const groups={cash:"النقد وما في حكمه",receivable:"الذمم المدينة",inventory:"المخزون",currentAsset:"أصول متداولة أخرى",fixedAsset:"أصول غير متداولة",currentLiability:"التزامات متداولة",longLiability:"التزامات غير متداولة",equity:"حقوق الملكية",revenue:"الإيرادات",cost:"تكلفة المبيعات",expense:"المصروفات"};
+const defaultAccounts=[
+ ["101","الصندوق والبنك","cash"],["110","العملاء","receivable"],["120","المخزون","inventory"],["130","ضريبة مدخلات قابلة للاسترداد","currentAsset"],["150","الأصول الثابتة","fixedAsset"],["151","مجمع الإهلاك","fixedAsset"],["201","الموردون","currentLiability"],["210","ضريبة مخرجات","currentLiability"],["220","المصروفات المستحقة","currentLiability"],["250","القروض طويلة الأجل","longLiability"],["301","رأس المال","equity"],["310","الأرباح المحتجزة","equity"],["320","توزيعات الأرباح","equity"],["401","المبيعات","revenue"],["501","تكلفة المبيعات","cost"],["510","مصروفات تشغيلية","expense"],["520","مصروف الإهلاك","expense"]
+];
+const documentTypes={sale:"فاتورة مبيعات",purchase:"فاتورة مشتريات",saleCredit:"إشعار دائن مبيعات",purchaseCredit:"إشعار دائن مشتريات"};
+const flowNames={operating:"الأنشطة التشغيلية",investing:"الأنشطة الاستثمارية",financing:"الأنشطة التمويلية"};
+const entryTypes={normal:"يومية",adjust:"تسوية",invoice:"مستند",close:"إقفال"};
+const assetGroups=["cash","receivable","inventory","currentAsset","fixedAsset"];
+const liabilityGroups=["currentLiability","longLiability"];
+const temporary=["revenue","cost","expense"];
+const key="daftar.accounting.v1";
+const blank=()=>({company:{name:"",vat:""},accounts:defaultAccounts.map(([code,name,group])=>({code,name,group})),entries:[],closed:[]});
+const isCash=(accounts,code)=>accounts.find(account=>account.code===code)?.group==="cash";
+function amount(value){
+ if(!/^\d+(\.\d{1,2})?$/.test(String(value)))throw Error("أدخل مبلغًا موجبًا بدقتين عشريتين كحد أقصى.");
+ const [whole,decimal=""]=String(value).split(".");
+ const cents=Number(whole)*100+Number(decimal.padEnd(2,"0"));
+ if(!Number.isSafeInteger(cents)||cents>1e12)throw Error("المبلغ خارج النطاق المدعوم.");
+ return cents;
+}
+function dateValid(date){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<"1900-01-01"||date>"9998-12-31")return false;
+ const parsed=new Date(date+"T00:00:00Z");
+ return Number.isFinite(+parsed)&&parsed.toISOString().slice(0,10)===date;
+}
+function validateEntry(state,entry){
+ const {date,lines,kind,flow}=entry;
+ if(!dateValid(date)||!entry.memo.trim())throw Error("أدخل تاريخًا صحيحًا وبيانًا للقيد.");
+ if(kind!=="close"&&state.closed.some(year=>date<=year+"-12-31"))throw Error("تاريخ القيد يقع ضمن فترة مقفلة.");
+ if(lines.length<2||lines.some(({code,debit,credit})=>!state.accounts.some(a=>a.code===code)||![debit,credit].every(n=>Number.isSafeInteger(n)&&n>=0)||Boolean(debit)===Boolean(credit)))throw Error("كل طرف يحتاج حسابًا ومبلغًا مدينًا أو دائنًا.");
+ const debit=lines.reduce((sum,line)=>sum+line.debit,0);
+ const credit=lines.reduce((sum,line)=>sum+line.credit,0);
+ if(!Number.isSafeInteger(debit)||debit!==credit)throw Error("إجمالي المدين يجب أن يساوي إجمالي الدائن.");
+ const cashLines=lines.filter(line=>isCash(state.accounts,line.code));
+ if(cashLines.length===lines.length){
+  if(flow!=="transfer"||new Set(lines.map(line=>line.code)).size<2)throw Error("حدد تحويلًا بين حسابين نقديين مختلفين.");
+ }else if(cashLines.length){
+  if(!Object.hasOwn(flowNames,flow))throw Error("حدد نشاط التدفق للقيد النقدي. قسّم العمليات ذات التصنيفات المختلفة إلى قيود مستقلة.");
+  if(cashLines.some(line=>line.debit)&&cashLines.some(line=>line.credit))throw Error("افصل التحويل بين حسابات النقد عن القيد المختلط.");
+ }else if(flow)throw Error("اختر دون حركة نقدية لهذا القيد.");
+ return entry;
+}
+const line=(code,signed)=>({code,debit:Math.max(0,signed),credit:Math.max(0,-signed)});
+function invoiceEntry(state,doc){
+ const sale=["sale","saleCredit"].includes(doc.type);
+ const reversal=doc.type.endsWith("Credit")?-1:1;
+ const gross=amount(doc.total);
+ const vat=amount(doc.vat||"0");
+ if(!gross||gross<vat||(!doc.taxable&&vat)||!doc.number.trim()||!doc.seller.trim()||!doc.buyer.trim()||!Object.hasOwn(documentTypes,doc.type))throw Error("راجع نوع المستند والرقم والأطراف والإجمالي والضريبة.");
+ if(reversal<0&&!doc.original.trim())throw Error("أدخل رقم الفاتورة الأصلية للإشعار الدائن.");
+ for(const number of [doc.sellerVat,doc.buyerVat])if(number&&!/^\d{15}$/.test(number))throw Error("الرقم الضريبي السعودي يتكون من 15 رقمًا.");
+ if(doc.taxable&&(!doc.sellerVat||!doc.activity.trim()))throw Error("أكمل رقم البائع الضريبي ونوع النشاط.");
+ if(state.company.name){
+  const companyName=sale?doc.seller:doc.buyer;
+  const companyVat=sale?doc.sellerVat:doc.buyerVat;
+  if(state.company.vat?state.company.vat!==companyVat:state.company.name.trim()!==companyName.trim())throw Error("راجع طرف المنشأة في الفاتورة وبيانات المنشأة المحفوظة.");
+ }
+ const vendor=(doc.sellerVat||doc.seller.trim()).toLowerCase();
+ const signature=JSON.stringify([doc.type,vendor,doc.number.trim().toLowerCase()]);
+ if(state.entries.some(entry=>entry.signature===signature))throw Error("سبق ترحيل مستند مطابق.");
+ const selected=state.accounts.find(account=>account.code===doc.account);
+ if(!selected||!(sale?selected.group==="revenue":["inventory","fixedAsset","currentAsset","cost","expense"].includes(selected.group)&&selected.code!=="130"))throw Error("اختر حسابًا مناسبًا للمستند.");
+ const recoverable=!sale&&doc.recover?"130":null;
+ const taxLine=sale?"210":recoverable;
+ const sign=(sale?1:-1)*reversal;
+ const cash=doc.payment==="cash";
+ const lines=[line(cash?"101":sale?"110":"201",sign*gross),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
+ if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
+ return validateEntry(state,{date:doc.date,memo:documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit),doc,signature});
+}
+function decodeQr(encoded){
+ const buffer=Uint8Array.from(atob(encoded.replace(/\s/g,"")),value=>value.charCodeAt(0));
+ const tags=new Map();
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ for(let cursor=0;cursor<buffer.length;){
+  if(cursor+2>buffer.length)throw Error("رمز غير مكتمل.");
+  const tag=buffer[cursor++],length=buffer[cursor++];
+  if(cursor+length>buffer.length||tags.has(tag))throw Error("بيانات QR غير صالحة.");
+  tags.set(tag,tag<=5?decoder.decode(buffer.slice(cursor,cursor+length)):null);
+  cursor+=length;
+ }
+ const date=tags.get(3)?.slice(0,10);
+ if(!tags.get(1)||!/^\d{15}$/.test(tags.get(2)||"")||!dateValid(date)||!tags.get(4)||!tags.get(5)||amount(tags.get(4))<amount(tags.get(5)))throw Error("تعذرت قراءة حقول الفاتورة السعودية من الرمز.");
+ return {seller:tags.get(1),sellerVat:tags.get(2),date,total:tags.get(4),vat:tags.get(5),taxable:true};
+}
+function balances(accounts,entries){
+ const result=new Map(accounts.map(account=>[account.code,0]));
+ for(const entry of entries)for(const item of entry.lines)result.set(item.code,result.get(item.code)+item.debit-item.credit);
+ return result;
+}
+function closePeriod(state,year){
+ const end=year+"-12-31";
+ if(!dateValid(end)||state.closed.some(closed=>closed>=year))throw Error("السنة غير صالحة للإقفال.");
+ if(state.entries.some(entry=>entry.date<year+"-01-01"&&!state.closed.includes(entry.date.slice(0,4))))throw Error("أقفل السنوات السابقة التي تتضمن قيودًا أولًا.");
+ const values=balances(state.accounts,state.entries.filter(entry=>entry.date<=end));
+ const lines=state.accounts.filter(account=>temporary.includes(account.group)&&values.get(account.code)).map(account=>line(account.code,-values.get(account.code)));
+ const retained=lines.reduce((sum,item)=>sum+item.credit-item.debit,0);
+ if(retained)lines.push(line("310",retained));
+ const entry=lines.length?validateEntry(state,{date:end,kind:"close",flow:"",memo:"إقفال نتيجة السنة "+year,lines}):null;
+ return {...state,entries:entry?[...state.entries,{...entry,id:nextId(state)}]:state.entries,closed:[...state.closed,year]};
+}
+const nextId=state=>Math.max(0,...state.entries.map(entry=>entry.id))+1;
+const $=id=>document.getElementById(id);
+let state=JSON.parse(localStorage.getItem(key)||"null")||blank();
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const money=value=>new Intl.NumberFormat("ar-SA",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
+const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
+const options=map=>Object.entries(map).map(([value,label])=>option(value,label)).join("");
+function table(headers,rows){
+ if(!rows.length)return '<p class="muted">لا توجد حركات لعرضها.</p>';
+ const cells=(values,tag)=>"<tr>"+values.map(value=>"<"+tag+">"+esc(value)+"</"+tag+">").join("")+"</tr>";
+ return '<div class="scroll"><table><thead>'+cells(headers,"th")+"</thead><tbody>"+rows.map(row=>cells(row,"td")).join("")+"</tbody></table></div>";
+}
+function status(message,error=false){
+ $("status").className=error?"error":"";
+ $("status").textContent=message;
+}
+function action(callback){
+ return async event=>{
+  event?.preventDefault();
+  try{await callback(event);}catch(error){status(error.message,true);}
+ };
+}
+function save(next){
+ localStorage.setItem(key,JSON.stringify(next));
+ state=next;
+ refresh();
+}
+function addEntry(entry){
+ save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
+}
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
+for(const [id,label] of Object.entries(sections)){
+ const button=document.createElement("button");
+ button.textContent=label;
+ button.setAttribute("aria-selected",String(id==="invoice"));
+ button.onclick=()=>{
+  for(const [index,section] of Object.keys(sections).entries()){
+   $(section).hidden=section!==id;
+   $("nav").children[index].setAttribute("aria-selected",String(section===id));
+  }
+  if(id!=="invoice")stopCamera();
+  status("");
+ };
+ $("nav").append(button);
+}
+const fields=[
+ ["type","نوع المستند","<select>"+options(documentTypes)+"</select>"],
+ ["seller","اسم المورد / البائع","text",true],["sellerVat","الرقم الضريبي للمورد","text"],
+ ["buyer","اسم الشركة المشترية","text",true],["buyerVat","الرقم الضريبي للشركة المشترية","text"],
+ ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
+ ["original","مرجع الفاتورة الأصلية للإشعار","text"],["total","الإجمالي شامل الضريبة","number",true],
+ ["vat","مبلغ الضريبة","number"],["activity","نوع النشاط","text"],
+ ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
+ ["payment","التسوية",'<select><option value="credit">آجل</option><option value="cash">نقدي</option></select>'],
+ ["account","حساب الإيراد / المشتريات","<select></select>"]
+];
+$("invoiceFields").innerHTML=fields.map(([name,label,input,required])=>{
+ const control=input.startsWith("<")?input.replace(/^<select/,'<select name="'+name+'"'):
+ '<input name="'+name+'" type="'+input+'"'+(required?" required":"")+(input==="number"?' min="0" step="0.01"':"")+">";
+ return "<label>"+label+control+"</label>";
+}).join("");
+const invoice=$("invoiceForm");
+const field=name=>invoice.elements.namedItem(name);
+field("date").value=today;
+function invoiceAccounts(reset=false){
+ const sale=field("type").value.startsWith("sale");
+ const previous=field("account").value;
+ const accounts=state.accounts.filter(account=>sale?account.group==="revenue":["inventory","fixedAsset","currentAsset","cost","expense"].includes(account.group)&&account.code!=="130");
+ field("account").innerHTML=accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
+ field("account").value=!reset&&accounts.some(a=>a.code===previous)?previous:sale?"401":"510";
+ field("recover").disabled=sale;
+}
+function applyCompany(){
+ const sale=field("type").value.startsWith("sale");
+ for(const [name,value] of [[sale?"seller":"buyer",state.company.name],[sale?"sellerVat":"buyerVat",state.company.vat]])if(!field(name).value)field(name).value=value;
+}
+field("type").onchange=()=>{invoiceAccounts(true);applyCompany();};
+invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
+function invoiceData(){
+ const doc=Object.fromEntries(new FormData(invoice));
+ doc.taxable=field("taxable").checked;
+ doc.recover=!field("recover").disabled&&field("recover").checked;
+ return doc;
+}
+const accountName=code=>state.accounts.find(account=>account.code===code)?.name||code;
+const entryLines=entry=>table(["الحساب","مدين","دائن"],entry.lines.map(item=>[accountName(item.code),money(item.debit),money(item.credit)]));
+$("preview").onclick=action(()=>{
+ if(invoice.reportValidity())$("invoicePreview").innerHTML=entryLines(invoiceEntry(state,invoiceData()));
+});
+invoice.onsubmit=action(()=>{
+ const entry=invoiceEntry(state,invoiceData());
+ addEntry(entry);
+ $("invoicePreview").innerHTML=entryLines(entry);
+ status("تم اعتماد المستند وترحيل القيد.");
+});
+function applyQr(raw){
+ const data=decodeQr(raw);
+ for(const [name,value] of Object.entries(data)){
+  if(name==="taxable")field(name).checked=value;
+  else field(name).value=value;
+ }
+ $("invoicePreview").replaceChildren();
+ status("تمت قراءة الرمز. راجع بيانات البائع وأكمل بقية الحقول.");
+}
+$("decode").onclick=action(()=>applyQr($("qr").value));
+let image,stream;
+function stopCamera(){
+ stream?.getTracks().forEach(track=>track.stop());
+ stream=null;
+ $("video").srcObject=null;
+ $("video").hidden=true;
+ $("capture").hidden=true;
+ $("camera").textContent="فتح الكاميرا";
+}
+$("camera").onclick=action(async()=>{
+ if(stream){stopCamera();return;}
+ if(!navigator.mediaDevices?.getUserMedia)throw Error("تحتاج الكاميرا إلى HTTPS أو localhost. يمكنك اختيار صورة محفوظة.");
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+ $("video").srcObject=stream;
+ $("video").hidden=false;
+ await $("video").play();
+ $("capture").hidden=false;
+ $("camera").textContent="إيقاف الكاميرا";
+});
+const scripts=new Map();
+function loadScript(url){
+ if(!scripts.has(url))scripts.set(url,new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src=url;
+  script.onload=resolve;
+  script.onerror=()=>{scripts.delete(url);script.remove();reject(Error("تعذر تحميل قارئ الصورة. تحقق من الاتصال أو أدخل البيانات يدويًا."));};
+  document.head.append(script);
+ }));
+ return scripts.get(url);
+}
+async function readImage(){
+ await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
+ const context=image.getContext("2d",{willReadFrequently:true});
+ const pixels=context.getImageData(0,0,image.width,image.height);
+ const result=window.jsQR(pixels.data,image.width,image.height,{inversionAttempts:"attemptBoth"});
+ if(!result){status("لم يظهر رمز قابل للقراءة. يمكنك استخراج النص أو إدخال البيانات يدويًا.");return;}
+ $("qr").value=result.data;
+ applyQr(result.data);
+}
+function setImage(source,width,height){
+ image=document.createElement("canvas");
+ const scale=Math.min(1,2200/Math.max(width,height));
+ image.width=Math.max(1,Math.round(width*scale));
+ image.height=Math.max(1,Math.round(height*scale));
+ image.getContext("2d").drawImage(source,0,0,image.width,image.height);
+}
+$("capture").onclick=action(async()=>{
+ const video=$("video");
+ if(!video.videoWidth)throw Error("انتظر حتى تظهر معاينة الكاميرا.");
+ setImage(video,video.videoWidth,video.videoHeight);
+ stopCamera();
+ await readImage();
+});
+$("image").onchange=action(async()=>{
+ const file=$("image").files[0];
+ if(!file)return;
+ if(file.size>25*1024*1024)throw Error("اختر صورة بحجم أقل من 25 ميغابايت.");
+ const bitmap=await createImageBitmap(file);
+ setImage(bitmap,bitmap.width,bitmap.height);
+ bitmap.close();
+ await readImage();
+});
+function normalizeDigits(text){
+ return text.replace(/[٠-٩۰-۹]/g,char=>String(char.charCodeAt(0)%16)).replace(/٫/g,".").replace(/[٬,](?=\d{3}(?:\D|$))/g,"");
+}
+function invoiceCandidates(text){
+ const normalized=normalizeDigits(text);
+ const value=pattern=>normalized.match(pattern)?.[1]?.trim();
+ return {
+  seller:value(/(?:اسم (?:المورد|البائع)|seller name|supplier name)\s*[:：]?\s*([^\n]+)/i),
+  buyer:value(/(?:اسم (?:المشتري|العميل)|buyer name|customer name)\s*[:：]?\s*([^\n]+)/i),
+  sellerVat:value(/(?:الرقم الضريبي (?:للمورد|للبائع)|seller vat|supplier vat)\s*[:：#]?\s*(\d{15})(?!\d)/i),
+  buyerVat:value(/(?:الرقم الضريبي (?:للمشتري|للعميل)|buyer vat|customer vat)\s*[:：#]?\s*(\d{15})(?!\d)/i),
+  number:value(/(?:رقم الفاتورة|invoice\s*(?:number|no\.?))\s*[:：#]?\s*([\w\/-]+)/i),
+  date:value(/(?:تاريخ الفاتورة|invoice date)\s*[:：]?\s*(\d{4}-\d{2}-\d{2})/i),
+  total:value(/(?:الإجمالي شامل الضريبة|المبلغ المستحق|grand total|total incl\.? vat)\s*[:：]?\s*(\d+(?:\.\d{1,2})?)/i),
+  vat:value(/(?:مبلغ الضريبة|vat amount)\s*[:：]?\s*(\d+(?:\.\d{1,2})?)/i),
+  activity:value(/(?:نوع النشاط|business activity)\s*[:：]?\s*([^\n]+)/i)
+ };
+}
+$("ocr").onclick=action(async()=>{
+ if(!image)throw Error("اختر صورة أو التقطها أولًا.");
+ $("ocr").disabled=true;
+ status("جارٍ تجهيز استخراج النص محليًا…");
+ let worker;
+ try{
+  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+  worker=await window.Tesseract.createWorker("ara+eng",1,{
+   workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+   corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+   langPath:"https://tessdata.projectnaptha.com/4.0.0_fast",
+   logger:message=>{if(message.status==="recognizing text")status("استخراج النص "+Math.round(message.progress*100)+"٪");}
+  });
+  const result=await worker.recognize(image);
+  $("ocrText").value=result.data.text;
+  $("ocrBox").hidden=false;
+  for(const [name,value] of Object.entries(invoiceCandidates(result.data.text)))if(value&&(!field(name).value||(name==="date"&&field(name).value===today&&dateValid(value))))field(name).value=value;
+  status("راجع النص والحقول المقترحة قبل الترحيل.");
+ }finally{
+  $("ocr").disabled=false;
+  if(worker)await worker.terminate();
+ }
+});
+const journal=$("journalForm");
+journal.elements.date.value=today;
+function addLine(){
+ const row=document.createElement("div");
+ row.className="row";
+ row.innerHTML='<label>الحساب<select data-code required></select></label><label>مدين<input data-debit type="number" min="0" step="0.01"></label><label>دائن<input data-credit type="number" min="0" step="0.01"></label><button type="button" aria-label="حذف الطرف">حذف</button>';
+ row.querySelector("button").onclick=()=>row.remove();
+ $("lines").append(row);
+ setAccountOptions(row.querySelector("select"));
+}
+function setAccountOptions(select){
+ const previous=select.value;
+ select.innerHTML=option("","اختر حسابًا")+state.accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
+ if(state.accounts.some(a=>a.code===previous))select.value=previous;
+}
+$("addLine").onclick=addLine;
+journal.onsubmit=action(()=>{
+ const values=Object.fromEntries(new FormData(journal));
+ const lines=[...$("lines").children].map(row=>({
+  code:row.querySelector("[data-code]").value,
+  debit:amount(row.querySelector("[data-debit]").value||"0"),
+  credit:amount(row.querySelector("[data-credit]").value||"0")
+ }));
+ addEntry(validateEntry(state,{...values,lines}));
+ journal.reset();
+ journal.elements.date.value=today;
+ $("lines").replaceChildren();
+ addLine();addLine();
+ status("تم إثبات القيد وترحيله إلى دفتر الأستاذ.");
+});
+$("groups").innerHTML=options(groups);
+$("accountForm").onsubmit=action(event=>{
+ const account=Object.fromEntries(new FormData(event.currentTarget));
+ account.name=account.name.trim();
+ if(!account.name||state.accounts.some(existing=>existing.code===account.code))throw Error("أدخل اسم حساب ورمزًا فريدًا.");
+ save({...state,accounts:[...state.accounts,account].sort((a,b)=>a.code.localeCompare(b.code))});
+ event.target.reset();
+ status("تمت إضافة الحساب.");
+});
+function ordered(entries){
+ return [...entries].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+}
+function ledger(){
+ const code=$("ledgerAccount").value;
+ let running=0;
+ const rows=[];
+ for(const entry of ordered(state.entries)){
+  for(const item of entry.lines.filter(item=>item.code===code)){
+   running+=item.debit-item.credit;
+   rows.push([entry.date,entry.id,entry.memo,money(item.debit),money(item.credit),money(Math.abs(running))+(running<0?" دائن":running?" مدين":"")]);
+  }
+ }
+ $("ledgerTable").innerHTML=table(["التاريخ","القيد","البيان","مدين","دائن","الرصيد"],rows);
+}
+$("ledgerAccount").onchange=ledger;
+const reportTypes={before:"ميزان المراجعة قبل التسويات",after:"ميزان المراجعة بعد التسويات",post:"ميزان المراجعة بعد الإقفال",income:"قائمة الدخل",position:"قائمة المركز المالي",equity:"قائمة التغيرات في حقوق الملكية",cash:"قائمة التدفقات النقدية",ratios:"التحليل المالي"};
+$("reportType").innerHTML=options(reportTypes);
+$("year").value=today.slice(0,4);
+function reportData(state,year){
+ const start=year+"-01-01",end=year+"-12-31";
+ const opening=state.entries.filter(entry=>entry.date<start);
+ const period=state.entries.filter(entry=>entry.date>=start&&entry.date<=end);
+ const ordinary=period.filter(entry=>entry.kind!=="close");
+ const through=[...opening,...period];
+ const adjusted=[...opening,...ordinary];
+ const group=(values,categories)=>state.accounts.filter(a=>categories.includes(a.group)).reduce((sum,a)=>sum+values.get(a.code),0);
+ const movement=balances(state.accounts,ordinary);
+ const openingValues=balances(state.accounts,opening);
+ const values=balances(state.accounts,adjusted);
+ const revenue=-group(movement,["revenue"]),cost=group(movement,["cost"]),expense=group(movement,["expense"]);
+ const profit=revenue-cost-expense;
+ const closed=state.closed.includes(year);
+ return {start,end,period,ordinary,through,adjusted,group,movement,openingValues,values,revenue,cost,expense,profit,closed,
+  incomeToDate:-group(values,temporary),openingIncome:-group(openingValues,temporary),
+  operatingAssets:group(values,["cash","receivable","inventory","currentAsset"]),
+  assets:group(values,assetGroups),openingAssets:group(openingValues,assetGroups),
+  liabilities:-group(values,liabilityGroups),shortLiabilities:-group(values,["currentLiability"]),
+  cashStart:group(openingValues,["cash"]),cashEnd:group(values,["cash"])
+ };
+}
+function renderReport(){
+ const year=$("year").value;
+ if(!dateValid(year+"-01-01")){$("report").textContent="أدخل سنة مالية صحيحة.";return;}
+ const report=$("reportType").value;
+ const {start,period,ordinary,through,adjusted,group,movement,openingValues,values,revenue,cost,expense,profit,closed,incomeToDate,openingIncome,operatingAssets,assets,openingAssets,liabilities,shortLiabilities,cashStart,cashEnd}=reportData(state,year);
+ const equity=-group(values,["equity"])+incomeToDate;
+ const openingEquity=-group(openingValues,["equity"])+openingIncome;
+ const valueTable=rows=>table(["البند","المبلغ (ر.س)"],rows.map(([label,value])=>[label,money(value)]));
+ const detail=(data,categories,sign=1)=>state.accounts.filter(a=>categories.includes(a.group)&&data.get(a.code)).map(a=>[a.name,sign*data.get(a.code)]);
+ let body;
+ if(["before","after","post"].includes(report)){
+  const entries=report==="before"?adjusted.filter(entry=>entry.kind!=="adjust"||entry.date<start):report==="after"?adjusted:through;
+  const result=balances(state.accounts,entries);
+  const rows=state.accounts.map(a=>[a.code,a.name,Math.max(0,result.get(a.code)),Math.max(0,-result.get(a.code))]);
+  const debit=rows.reduce((sum,row)=>sum+row[2],0),credit=rows.reduce((sum,row)=>sum+row[3],0);
+  body=table(["الرمز","الحساب","رصيد مدين","رصيد دائن"],[...rows,["","الإجمالي",debit,credit]].map(([code,name,d,c])=>[code,name,money(d),money(c)]));
+  if(report==="post"&&!closed)body="<p>السنة لم تُقفل بعد.</p>"+body;
+ }else if(report==="income"){
+  body=valueTable([...detail(movement,["revenue"],-1),["إجمالي الإيرادات",revenue],...detail(movement,["cost"]),["مجمل الربح",revenue-cost],...detail(movement,["expense"]),["صافي الربح أو الخسارة",profit]]);
+ }else if(report==="position"){
+  body=valueTable([...detail(values,assetGroups),["إجمالي الأصول",assets],...detail(values,liabilityGroups,-1),["إجمالي الالتزامات",liabilities],...detail(values,["equity"],-1),["النتائج قبل تحويلها للأرباح المحتجزة",incomeToDate],["إجمالي حقوق الملكية",equity],["إجمالي الالتزامات وحقوق الملكية",liabilities+equity],["فرق المطابقة",assets-liabilities-equity]]);
+  if(closed){
+   const final=balances(state.accounts,through);
+   body=valueTable([...detail(final,assetGroups),["إجمالي الأصول",assets],...detail(final,liabilityGroups,-1),["إجمالي الالتزامات",liabilities],...detail(final,["equity"],-1),["إجمالي حقوق الملكية",equity],["إجمالي الالتزامات وحقوق الملكية",liabilities+equity],["فرق المطابقة",assets-liabilities-equity]]);
+  }
+ }else if(report==="equity"){
+  body=valueTable([["حقوق الملكية أول السنة",openingEquity],...detail(movement,["equity"],-1),["نتيجة السنة",profit],["حقوق الملكية آخر السنة",equity]]);
+ }else if(report==="cash"){
+  const flows=Object.fromEntries(Object.keys(flowNames).map(type=>[type,{in:0,out:0}]));
+  for(const entry of ordinary.filter(entry=>Object.hasOwn(flows,entry.flow))){
+   for(const item of entry.lines.filter(item=>isCash(state.accounts,item.code))){
+    flows[entry.flow].in+=item.debit;
+    flows[entry.flow].out+=item.credit;
+   }
+  }
+  const net=Object.values(flows).reduce((sum,flow)=>sum+flow.in-flow.out,0);
+  body=valueTable([["النقد أول السنة",cashStart],...Object.entries(flows).flatMap(([type,flow])=>[[flowNames[type]+" — المقبوضات",flow.in],[flowNames[type]+" — المدفوعات",-flow.out],[flowNames[type]+" — الصافي",flow.in-flow.out]]),["صافي الحركة",net],["النقد آخر السنة",cashEnd],["فرق المطابقة",cashEnd-cashStart-net]]);
+ }else{
+  const quick=group(values,["cash","receivable"]);
+  const inventoryAverage=(group(values,["inventory"])+group(openingValues,["inventory"]))/2;
+  const ratio=(n,d,percent=false)=>d>0?new Intl.NumberFormat("ar-SA",{style:percent?"percent":"decimal",maximumFractionDigits:2}).format(n/d)+(percent?"":" مرة"):"غير متاحة";
+  body=table(["النسبة","القيمة","الصيغة والتفسير"],[
+   ["التداول",ratio(operatingAssets,shortLiabilities),"الأصول المتداولة ÷ الالتزامات المتداولة. يقيس تغطية الالتزامات القصيرة الأجل."],
+   ["السيولة السريعة",ratio(quick,shortLiabilities),"النقد والذمم المدينة ÷ الالتزامات المتداولة. يقيس التغطية بالأصول الأسرع تحوّلًا إلى نقد."],
+   ["هامش مجمل الربح",ratio(revenue-cost,revenue,true),"مجمل الربح ÷ الإيرادات. يبيّن المتبقي بعد تكلفة المبيعات."],
+   ["هامش صافي الربح",ratio(profit,revenue,true),"صافي الربح ÷ الإيرادات. يبيّن المتبقي بعد المصروفات المثبتة."],
+   ["الالتزامات إلى الأصول",ratio(liabilities,assets,true),"إجمالي الالتزامات ÷ إجمالي الأصول. يبين حصة تمويل الأصول بالالتزامات."],
+   ["العائد على الأصول",ratio(profit,(openingAssets+assets)/2,true),"صافي الربح ÷ متوسط أصول أول وآخر السنة. يقيس الربح مقابل الأصول المستخدمة."],
+   ["العائد على حقوق الملكية",ratio(profit,(openingEquity+equity)/2,true),"صافي الربح ÷ متوسط حقوق الملكية أول وآخر السنة. يقيس العائد للملاك."],
+   ["دوران المخزون",ratio(cost,inventoryAverage),"تكلفة المبيعات ÷ متوسط مخزون أول وآخر السنة. يقيس عدد مرات دوران المخزون."]
+  ])+"<p class='muted'>تظهر النسبة غير متاحة عند عدم وجود مقام موجب.</p>";
+ }
+ $("report").innerHTML="<h3>"+reportTypes[report]+" · "+esc(year)+"</h3><p>"+(closed?"سنة مقفلة":"سنة مفتوحة")+"</p>"+body;
+ $("closeYear").disabled=closed||!period.length;
+}
+$("year").oninput=renderReport;
+$("reportType").onchange=renderReport;
+$("closeYear").onclick=action(()=>{
+ const year=$("year").value;
+ if(!confirm("إقفال سنة "+year+" يمنع إضافة قيود فيها وفي الفترات السابقة. هل تريد المتابعة؟"))return;
+ save(closePeriod(state,year));
+ status("أُقفلت السنة وحُوّلت نتيجتها إلى الأرباح المحتجزة.");
+});
+$("print").onclick=()=>window.print();
+function refresh(){
+ invoiceAccounts();
+ for(const select of document.querySelectorAll("[data-code]"))setAccountOptions(select);
+ setAccountOptions($("ledgerAccount"));
+ if(!$("ledgerAccount").value)$("ledgerAccount").value="101";
+ $("chart").innerHTML=table(["رمز الحساب","الاسم","التصنيف"],state.accounts.map(a=>[a.code,a.name,groups[a.group]]));
+ const entries=ordered(state.entries).reverse();
+ $("documents").innerHTML=table(["التاريخ","النوع","رقم المستند","البائع","المشتري","الإجمالي","القيد"],entries.filter(e=>e.doc).map(e=>[e.date,documentTypes[e.doc.type],e.doc.number,e.doc.seller,e.doc.buyer,money(amount(e.doc.total)),e.id]));
+ $("entries").innerHTML=entries.length?entries.map(e=>'<details class="card"><summary>'+esc(e.id+" · "+e.date+" · "+entryTypes[e.kind]+" · "+e.memo)+"</summary>"+entryLines(e)+"</details>").join(""):'<p class="muted">لا توجد قيود بعد.</p>';
+ ledger();
+ renderReport();
+}
+const company=$("companyForm");
+company.elements.name.value=state.company.name;
+company.elements.vat.value=state.company.vat;
+company.onsubmit=action(()=>{
+ const fields=Object.fromEntries(new FormData(company));
+ fields.name=fields.name.trim();
+ if(!fields.name)throw Error("أدخل اسم المنشأة.");
+ save({...state,company:fields});
+ applyCompany();
+ status("تم حفظ بيانات المنشأة.");
+});
+$("backup").onclick=()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="daftar-"+today+".json";
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+addLine();addLine();applyCompany();refresh();
+</script>
+</body>
+</html>

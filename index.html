@@ -39,6 +39,16 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #ledgerDialog canvas{display:block;width:min(72vw,680px);max-width:100%;height:auto}#ledgerDialog form{margin-top:12px}
 @media print{body.print-ledger main>section:not(#ledger),body.print-ledger :is(#ledgerTools,.ledger-panel,#ledgerDirectory,#ledgerDialog){display:none!important}body.print-ledger #ledger{padding:0;border:0}body.print-ledger #ledgerTable .scroll{overflow:visible}body.print-ledger .ledger-grid{width:100%;font-size:8pt}body.print-ledger .ledger-grid :is(th,td){padding:2pt;white-space:normal;overflow-wrap:anywhere}body.print-ledger .ledger-grid thead{display:table-header-group}body.print-ledger .ledger-grid tr{break-inside:avoid}}
 </style>
+<style>
+.progress-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,280px);gap:18px}
+.progress-form fieldset{min-width:0;margin:0 0 14px;padding:14px;border:1px solid #d6e6dc;border-radius:12px}.progress-form legend{font-weight:700;padding-inline:7px}.progress-form input,.progress-form select{width:100%;min-width:0}
+.progress-lines{min-width:620px}.progress-lines :is(th,td){padding:5px}.progress-lines th:nth-child(2){min-width:195px}.progress-lines input{min-height:36px;padding:4px}.progress-lines input[type=number]{min-width:70px}
+.progress-summary{align-self:start;background:#edf6f0;padding:15px;border-radius:12px}.progress-summary h3{margin-top:0}.progress-summary td{padding:6px 2px}.progress-summary tr:last-child{font-weight:700;border-top:2px solid #167357}.progress-note{font-size:.85rem;color:#486359}
+#progressSheet{color:#18352d;background:white;border:1px solid #bacfc4;padding:clamp(12px,3vw,28px);border-radius:12px;margin-top:16px}.progress-print-head{display:flex;justify-content:space-between;gap:14px;align-items:start}.progress-print-head h3{margin:0}.progress-print-title{text-align:center;margin:12px 0}.progress-parties,.progress-foot{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:10px}.progress-sheet table{font-size:.85rem}.progress-sheet :is(th,td){border:1px solid #bacfc4;overflow-wrap:anywhere;padding:5px}.progress-sheet td{white-space:pre-wrap}.progress-qr{min-width:122px;text-align:center;font-size:.68rem}.progress-qr img,.progress-qr canvas{max-width:116px;height:auto;margin:auto}.progress-approval{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:16px;padding-top:10px;border-top:1px solid #bacfc4}.progress-sheet p{margin:5px 0;overflow-wrap:anywhere}.progress-sheet .scroll{overflow:auto}
+@media(max-width:960px){.progress-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.progress-parties,.progress-foot{grid-template-columns:1fr}}
+@media print{body.print-progress main>section:not(#progress),body.print-progress #progress>:not(#progressSheet){display:none!important}body.print-progress #progress,body.print-progress #progressSheet{border:0;padding:0;margin:0;box-shadow:none}body.print-progress #progressSheet .scroll{overflow:visible}body.print-progress .progress-sheet thead{display:table-header-group}body.print-progress .progress-sheet tr{break-inside:avoid}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -69,6 +79,32 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 </form>
 <div id="invoicePreview"></div>
 <h3>المستندات المرحلة</h3><div id="documents"></div>
+</section>
+<section id="progress" hidden>
+<h2>فاتورة مستخلص مقاولات وقوى عاملة</h2>
+<p class="section-intro">فاتورة ضريبية B2B للمراجعة الداخلية. يلزم اعتماد منصة فاتورة قبل مشاركتها عند انطباق مرحلة الربط.</p>
+<div class="row"><label>المستخلصات المحفوظة<select id="progressHistory"></select></label><button id="progressOpen" type="button">عرض المستخلص</button></div>
+<form id="progressForm" class="progress-form">
+<div class="progress-layout">
+<div>
+<fieldset><legend>١. رأس الفاتورة</legend><div id="progressHeader" class="grid"></div></fieldset>
+<fieldset><legend>٢. بنود الفاتورة</legend>
+<div class="scroll"><table class="progress-lines"><thead><tr><th>الكود</th><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>الإجراء</th></tr></thead><tbody id="progressRows"></tbody></table></div>
+<button id="progressAdd" type="button">إضافة بند</button>
+</fieldset>
+<fieldset><legend>٤. البيانات البنكية والاعتماد</legend><div id="progressFooter" class="grid"></div></fieldset>
+</div>
+<aside class="progress-summary">
+<h3>٣. الإجماليات والضريبة</h3>
+<label>حجز الضمان %<input type="number" name="retentionRate" min="0" max="100" step=".01" value="0"></label>
+<div id="progressTotals" aria-live="polite"></div>
+<p class="progress-note">يُحتسب الحجز من المبلغ قبل الضريبة ويُرحّل إلى حساب محتجزات الضمان.</p>
+<div class="row"><button class="primary" type="submit">حفظ وترحيل داخلي</button><button id="progressPreview" type="button">معاينة الطباعة</button></div>
+</aside>
+</div>
+</form>
+<div class="row"><button id="progressPrint" type="button" hidden>طباعة أو حفظ PDF</button></div>
+<article id="progressSheet" class="progress-sheet" hidden></article>
 </section>
 <section id="journal" hidden>
 <h2>قيود اليومية</h2>
@@ -274,9 +310,10 @@ function save(next){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
+const sections={invoice:"الفواتير",progress:"مستخلصات المبيعات",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
+sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
  button.innerHTML=`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sectionIcons[id]}"/></svg>`;
@@ -294,6 +331,7 @@ for(const [id,label] of Object.entries(sections)){
   }
   $("activeSection").textContent=label;
   if(id!=="invoice")stopCamera();
+  if(id==="progress")refreshProgress();
   status("");
  };
  $("nav").append(button);
@@ -1087,6 +1125,205 @@ $("backup").onclick=()=>{
  link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+const progressForm=$("progressForm");
+const progressFields={
+ progressHeader:[["seller","اسم المُصدر التجاري / Seller"],["sellerVat","الرقم الضريبي للمُصدر / VAT No.","vat"],["registration","السجل التجاري / CR"],["capital","رأس المال (ر.س)","money",false],["sellerAddress","عنوان المُصدر / Seller address"],["buyer","اسم العميل / Customer"],["buyerVat","الرقم الضريبي للعميل / VAT No.","vat"],["buyerAddress","عنوان العميل / Customer address"],["number","رقم الفاتورة / Inv. No.","sequence"],["date","تاريخ الفاتورة / Date","date"],["supplyDate","تاريخ التوريد / Supply date","date",false],["project","اسم أو رقم المشروع / Project"],["projectValue","قيمة العقد (ر.س) / Project value","money",false],["center","مركز التكلفة / Cost center"],["narration","البيان العام / Narration"]],
+ progressFooter:[["bank","اسم البنك / Bank","text",false],["beneficiary","اسم المستفيد / Beneficiary","text",false],["iban","الآيبان / IBAN","iban",false],["accountant","المحاسب / Accountant","text",false],["signature","التوقيع أو الختم / Signature","text",false],["received","اسم المستلم / Received by","text",false],["receivedDate","تاريخ الاستلام / Date","date",false]]
+};
+for(const [container,fields] of Object.entries(progressFields))$(container).innerHTML=fields.map(([name,label,type="text",required=true])=>{
+ const attrs={vat:'inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"',iban:'pattern="[Ss][Aa][0-9]{22}" maxlength="24" dir="ltr"',money:'type="number" min="0" step=".01"',date:'type="date"',sequence:'readonly dir="ltr"'}[type]||'maxlength="220"';
+ return '<label>'+esc(label)+'<input name="'+name+'" '+attrs+(required?' required':'')+'></label>';
+}).join("");
+function progressNumber(data){
+ const previous=data.progressSequence||0;
+ const existing=new Set(data.entries.map(entry=>entry.doc?.number?.trim().toUpperCase()));
+ let sequence=previous,number;
+ do{number="INV-PRO-"+String(++sequence).padStart(6,"0");}while(existing.has(number));
+ return {sequence,number};
+}
+function refreshProgress(){
+ const fields=progressForm.elements;
+ if(!fields.seller.value)fields.seller.value=state.company.name;
+ if(!fields.sellerVat.value)fields.sellerVat.value=state.company.vat;
+ fields.number.value=progressNumber(state).number;
+ const history=$("progressHistory"),selected=history.value;
+ history.innerHTML=option("","اختر مستخلصًا محفوظًا")+ordered(state.entries).reverse().filter(entry=>entry.doc?.progress).map(entry=>option(entry.id,entry.doc.number+" · "+entry.doc.buyer)).join("");
+ history.value=selected||"";
+}
+function addProgressLine(){
+ const row=$("progressRows").insertRow();
+ row.innerHTML='<td><input data-item="code" aria-label="كود البند" maxlength="40" required></td><td><input data-item="description" aria-label="وصف البند" maxlength="400" required></td><td><input data-item="quantity" aria-label="الكمية" type="number" min=".001" step=".001" value="1" required></td><td><input data-item="rate" aria-label="سعر الوحدة" type="number" min=".01" step=".01" value="1.00" required></td><td data-line-total></td><td><button type="button" aria-label="حذف البند">حذف</button></td>';
+ row.querySelector("button").onclick=()=>{row.remove();if(!$("progressRows").rows.length)addProgressLine();updateProgress();};
+}
+function progressTotals(items,retentionRate){
+ const rate=amount(retentionRate||"0");
+ if(rate>10000)throw Error("نسبة حجز الضمان يجب أن تكون بين 0 و100.");
+ const lines=items.map(item=>{
+  if(!/^\d+(?:\.\d{1,3})?$/.test(item.quantity))throw Error("أدخل كمية صحيحة حتى ثلاث منازل عشرية.");
+  const [whole,decimal=""]=item.quantity.split(".");
+  const units=Number(whole)*1000+Number(decimal.padEnd(3,"0"));
+  const unitPrice=amount(item.rate);
+  if(!Number.isSafeInteger(units)||units<=0||unitPrice<=0)throw Error("أدخل كمية وسعرًا أكبر من صفر.");
+  const product=BigInt(units)*BigInt(unitPrice);
+  const total=Number((product+500n)/1000n);
+  if(!total||total>1e12)throw Error("إجمالي البند خارج النطاق المدعوم.");
+  return {...item,total};
+ });
+ const subtotal=lines.reduce((sum,item)=>sum+item.total,0);
+ if(!subtotal||subtotal>8e11)throw Error("إجمالي الفاتورة خارج النطاق المدعوم.");
+ const vat=Math.floor((subtotal*15+50)/100);
+ const gross=subtotal+vat;
+ const retention=Number((BigInt(subtotal)*BigInt(rate)+5000n)/10000n);
+ return {lines,subtotal,vat,gross,retention,net:gross-retention};
+}
+function progressItems(){
+ return Array.from($("progressRows").rows,row=>Object.fromEntries(Array.from(row.querySelectorAll("[data-item]"),input=>[input.dataset.item,input.value.trim()])));
+}
+function progressTotalsTable(total,rate){
+ return table(["البند / Item","ر.س / SAR"],[["الإجمالي قبل الضريبة / Total",money(total.subtotal)],["ضريبة القيمة المضافة / VAT 15%",money(total.vat)],["الإجمالي الشامل / Gross",money(total.gross)],["حجز الضمان / Retention "+(rate||"0")+"%",money(total.retention)],["الصافي المستحق / Net",money(total.net)]]);
+}
+function updateProgress(){
+ $("progressSheet").hidden=true;$("progressPrint").hidden=true;
+ try{
+  const totals=progressTotals(progressItems(),progressForm.elements.retentionRate.value);
+  for(const [index,row] of Array.from($("progressRows").rows).entries())row.querySelector("[data-line-total]").textContent=money(totals.lines[index].total);
+  $("progressTotals").innerHTML=progressTotalsTable(totals,progressForm.elements.retentionRate.value);
+ }catch{
+  for(const row of $("progressRows").rows)row.querySelector("[data-line-total]").textContent="—";
+  $("progressTotals").textContent="راجع الكمية والسعر ونسبة الحجز.";
+ }
+}
+const arSmall=["صفر","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"];
+const enSmall=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+function spellProgress(n,arabic){
+ const small=arabic?arSmall:enSmall;
+ const units=n%10,tens=Math.floor(n/10)%10;
+ if(n<20)return small[n];
+ if(n<100){
+  const word=(arabic?["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"]:["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"])[tens];
+  return units?(arabic?small[units]+" و"+word:word+"-"+small[units]):word;
+ }
+ const scales=arabic?[[1e9,"مليار","ملياران","مليارات"],[1e6,"مليون","مليونان","ملايين"],[1000,"ألف","ألفان","آلاف"]]:[[1e9,"billion"],[1e6,"million"],[1000,"thousand"]];
+ for(const [size,single,dual,plural] of scales){
+  if(n<size)continue;
+  const count=Math.floor(n/size),rest=n%size;
+  const label=arabic?(count===1?single:count===2?dual:spellProgress(count,true)+" "+(count<11?plural:single)):spellProgress(count,false)+" "+single;
+  return label+(rest?(arabic?" و":" ")+spellProgress(rest,arabic):"");
+ }
+ const hundreds=Math.floor(n/100),rest=n%100;
+ const label=arabic?["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"][hundreds]:small[hundreds]+" hundred";
+ return label+(rest?(arabic?" و":" ")+spellProgress(rest,arabic):"");
+}
+function progressWords(cents,arabic){
+ const whole=Math.floor(cents/100),part=cents%100;
+ const rial=arabic?(whole===2?"ريالان سعوديان":whole===1?"ريال سعودي واحد":spellProgress(whole,true)+(whole>=3&&whole<=10?" ريالات سعودية":" ريال سعودي")):spellProgress(whole,false)+(whole===1?" Saudi riyal":" Saudi riyals");
+ if(!part)return rial;
+ if(!arabic)return rial+" and "+spellProgress(part,false)+(part===1?" halala":" halalas");
+ const halala=part===1?"هللة واحدة":part===2?"هللتان":({3:"ثلاث",4:"أربع",5:"خمس",6:"ست",7:"سبع",8:"ثمان",9:"تسع",10:"عشر",11:"إحدى عشرة",12:"اثنتا عشرة"}[part]||(part<20?arSmall[part-10].replace(/ة$/,"")+" عشرة":spellProgress(part,true)))+(part<11?" هللات":" هللة");
+ return rial+" و"+halala;
+}
+function progressQr(doc,total){
+ const fields=[doc.seller,doc.sellerVat,doc.timestamp,centsText(total.gross),centsText(total.vat)];
+ const encoder=new TextEncoder(),bytes=[];
+ for(const [index,value] of fields.entries()){
+  const valueBytes=encoder.encode(value);
+  if(valueBytes.length>255)throw Error("اسم المُصدر طويل جدًا لترميز QR.");
+  bytes.push(index+1,valueBytes.length,...valueBytes);
+ }
+ return btoa(String.fromCharCode(...bytes));
+}
+function progressDocument(){
+ const doc=Object.fromEntries(Array.from(new FormData(progressForm),([key,value])=>[key,value.trim()]));
+ const items=progressItems();
+ if(!["seller","registration","sellerAddress","buyer","buyerAddress","project","center","narration"].every(key=>doc[key])||items.some(item=>!item.code||!item.description))throw Error("أكمل جميع الحقول المطلوبة وأوصاف البنود.");
+ if(![doc.sellerVat,doc.buyerVat].every(vat=>/^3\d{13}3$/.test(vat)))throw Error("راجع الرقم الضريبي للمُصدر والعميل.");
+ if(!dateValid(doc.date)||doc.supplyDate&&!dateValid(doc.supplyDate)||doc.receivedDate&&!dateValid(doc.receivedDate))throw Error("راجع تواريخ المستخلص.");
+ if(doc.capital)amount(doc.capital);
+ if(doc.projectValue)amount(doc.projectValue);
+ doc.iban=doc.iban.toUpperCase();
+ if(doc.iban){
+  if(!/^SA\d{22}$/.test(doc.iban))throw Error("أدخل آيبانًا سعوديًا صحيحًا.");
+  const rearranged=doc.iban.slice(4)+doc.iban.slice(0,4).replace(/[A-Z]/g,char=>String(char.charCodeAt(0)-55));
+  if(BigInt(rearranged)%97n!==1n)throw Error("راجع أرقام الآيبان.");
+ }
+ const total=progressTotals(items,doc.retentionRate);
+ const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());
+ doc.timestamp=doc.date+"T"+time+"+03:00";
+ doc.supplyDate ||= doc.date;
+ return {doc,total,items};
+}
+function progressPosting(data,doc,total,serial){
+ const name="محتجزات ضمان لدى الغير";
+ let accounts=data.accounts,retentionAccount=accounts.find(account=>account.name===name&&account.group==="currentAsset");
+ if(total.retention&&!retentionAccount){
+  let code=132;while(accounts.some(account=>account.code===String(code)))code++;
+  retentionAccount={code:String(code),name,group:"currentAsset"};
+  accounts=[...accounts,retentionAccount].sort((a,b)=>a.code.localeCompare(b.code));
+ }
+ const invoiceDoc={type:"sale",number:serial.number,seller:doc.seller,sellerVat:doc.sellerVat,buyer:doc.buyer,buyerVat:doc.buyerVat,date:doc.date,original:"",activity:doc.project,taxable:true,payment:"credit",account:"401",total:centsText(total.gross),vat:centsText(total.vat),retention:centsText(total.retention),progress:{...doc,number:serial.number}};
+ const lines=[line("110",total.net),line("401",-total.subtotal),line("210",-total.vat)];
+ if(total.retention)lines.push(line(retentionAccount.code,total.retention));
+ const entry=validateEntry({...data,accounts},{kind:"invoice",date:doc.date,flow:"",memo:doc.narration,doc:invoiceDoc,signature:JSON.stringify(["sale",doc.sellerVat,serial.number.toLowerCase()]),lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center,reference:serial.number,remarks:doc.project}))});
+ return {...data,accounts,progressSequence:serial.sequence,entries:[...data.entries,{...entry,id:nextId(data)}]};
+}
+async function renderProgressSheet(doc,total,saved=false){
+ const qrData=progressQr(doc,total);
+ const sheet=$("progressSheet");
+ const value=number=>number?money(amount(number)):"";
+ const customer=table(["العميل / Customer","البيانات / Details"],[["الاسم / Name",doc.buyer],["الرقم الضريبي / VAT No.",doc.buyerVat],["العنوان / Address",doc.buyerAddress],["المشروع / Project",doc.project],["قيمة العقد / Project value",value(doc.projectValue)]]);
+ const meta=table(["الفاتورة / Invoice","البيانات / Details"],[["الرقم / Inv. No.",saved?doc.number:"مسودة · "+doc.number],["التاريخ / Date",doc.date],["تاريخ التوريد / Supply date",doc.supplyDate],["مركز التكلفة / Cost center",doc.center],["البيان / Narration",doc.narration]]);
+ const lines=table(["الكود / Code","الوصف / Description","الكمية / Qty","السعر / Rate","الإجمالي / Total"],total.lines.map(item=>[item.code,item.description,item.quantity,money(amount(item.rate)),money(item.total)]));
+ const bank=table(["التحويل البنكي / Bank transfer","البيانات / Details"],[["البنك / Bank",doc.bank],["المستفيد / Beneficiary",doc.beneficiary],["الآيبان / IBAN",doc.iban]]);
+ sheet.innerHTML='<div class="progress-print-head"><div><h3>'+esc(doc.seller)+'</h3><p>'+esc(doc.sellerAddress)+'</p><p>VAT No. / الرقم الضريبي: <bdi>'+esc(doc.sellerVat)+'</bdi><br>CR / السجل التجاري: <bdi>'+esc(doc.registration)+'</bdi>'+(doc.capital?'<br>رأس المال / Capital: '+esc(value(doc.capital))+' SAR':'')+'</p></div><div class="progress-qr"><div data-progress-qr></div><p data-qr-caption>QR للمعاينة الداخلية</p></div></div><h3 class="progress-print-title">فاتورة ضريبية / TAX INVOICE</h3><p class="progress-print-title">نسخة داخلية · Internal copy · غير معتمدة من منصة فاتورة</p><div class="progress-parties">'+customer+meta+'</div>'+lines+'<div class="progress-foot">'+progressTotalsTable(total,doc.retentionRate)+'<div><p><strong>صافي المستحق كتابةً</strong></p><p>'+esc(progressWords(total.net,true))+'</p><p dir="ltr">'+esc(progressWords(total.net,false))+'</p>'+bank+'</div></div><div class="progress-approval"><span>المحاسب / Accountant: '+esc(doc.accountant||"________")+'</span><span>التوقيع / Signature: '+esc(doc.signature||"________")+'</span><span>المستلم / Received by: '+esc(doc.received||"________")+'</span><span>التاريخ / Date: '+esc(doc.receivedDate||"________")+'</span></div>';
+ sheet.hidden=false;$("progressPrint").hidden=false;
+ const qr=sheet.querySelector("[data-progress-qr]"),caption=sheet.querySelector("[data-qr-caption]");
+ try{
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+  new QRCode(qr,{text:qrData,width:116,height:116,correctLevel:QRCode.CorrectLevel.M});
+ }catch{caption.textContent="تعذّر رسم QR. أعد فتح المعاينة عند توفر الاتصال.";}
+}
+$("progressAdd").onclick=()=>{addProgressLine();updateProgress();};
+progressForm.oninput=updateProgress;
+$("progressPreview").onclick=action(async()=>{
+ if(!progressForm.reportValidity())return;
+ const {doc,total}=progressDocument();
+ await renderProgressSheet(doc,total);
+ $("progressSheet").scrollIntoView({block:"nearest"});
+});
+progressForm.onsubmit=action(async()=>{
+ const {doc,total,items}=progressDocument();
+ progressQr(doc,total);
+ const button=progressForm.querySelector('[type="submit"]');button.disabled=true;
+ try{
+  const post=()=>{
+   const current=JSON.parse(localStorage.getItem(key)||"null")||blank();
+   const serial=progressNumber(current);
+   const savedDoc={...doc,number:serial.number,items};
+   save(progressPosting(current,savedDoc,total,serial));
+   refreshProgress();
+   $("progressHistory").value=String(state.entries.at(-1).id);
+   progressForm.reset();$("progressRows").replaceChildren();
+   progressForm.elements.date.value=today;addProgressLine();updateProgress();refreshProgress();
+   status("حُفظ ورُحّل المستخلص داخليًا برقم "+serial.number+".");
+   return savedDoc;
+  };
+  const savedDoc=navigator.locks?await navigator.locks.request(key,post):post();
+  await renderProgressSheet(savedDoc,total,true);
+ }finally{button.disabled=false;}
+});
+$("progressOpen").onclick=action(async()=>{
+ const entry=state.entries.find(item=>String(item.id)===$("progressHistory").value&&item.doc?.progress);
+ if(!entry)throw Error("اختر مستخلصًا محفوظًا.");
+ const doc=entry.doc.progress;
+ await renderProgressSheet(doc,progressTotals(doc.items,doc.retentionRate),true);
+ $("progressSheet").scrollIntoView({block:"nearest"});
+});
+$("progressPrint").onclick=()=>{
+ document.body.classList.add("print-progress");
+ try{window.print();}finally{document.body.classList.remove("print-progress");}
+};
+progressForm.elements.date.value=today;
+addProgressLine();updateProgress();
 loadJournal();applyCompany();refresh();
 </script>
 </body>

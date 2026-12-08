@@ -49,6 +49,11 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 @media(max-width:520px){.progress-parties,.progress-foot{grid-template-columns:1fr}}
 @media print{body.print-progress main>section:not(#progress),body.print-progress #progress>:not(#progressSheet){display:none!important}body.print-progress #progress,body.print-progress #progressSheet{border:0;padding:0;margin:0;box-shadow:none}body.print-progress #progressSheet .scroll{overflow:visible}body.print-progress .progress-sheet thead{display:table-header-group}body.print-progress .progress-sheet tr{break-inside:avoid}}
 </style>
+<style>
+#billRows select{min-width:155px}.bill-check{display:flex;align-items:center;gap:7px;margin-top:10px}.bill-check input{width:auto;min-height:auto}
+#billFiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#billFiles button{min-height:32px;padding:4px 8px;font-size:.8rem}
+#billStatus{padding-inline:0}#billActions button{font-size:.82rem}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -105,6 +110,51 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 </form>
 <div class="row"><button id="progressPrint" type="button" hidden>طباعة أو حفظ PDF</button></div>
 <article id="progressSheet" class="progress-sheet" hidden></article>
+</section>
+<section id="purchaseBills" hidden>
+<h2>فاتورة مشتريات ضريبية</h2>
+<p class="section-intro">مستخلصات مقاولي الباطن وفواتير الموردين · Purchase Tax Invoice</p>
+<div class="row"><label>الفواتير المحفوظة<select id="billHistory"></select></label><button id="billOpen">عرض</button><button id="billNew">فاتورة جديدة</button></div>
+<output id="billStatus" aria-live="polite"></output>
+<form id="billForm" class="progress-form">
+<div class="progress-layout"><div>
+<fieldset><legend>١. رأس فاتورة المشتريات</legend><div class="grid">
+<label>اسم المورد / Vendor<input name="vendor" maxlength="160" required></label>
+<label>الرقم الضريبي للمورد / VAT No.<input name="vatNumber" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" required dir="ltr"></label>
+<label>رقم فاتورة المورد / Vendor Inv. No.<input name="invoice" maxlength="90" required></label>
+<label>المرجع الداخلي / Voucher<input name="voucher" readonly dir="ltr"></label>
+<label>تاريخ الفاتورة / Invoice date<input name="date" type="date" required></label>
+<label>المشروع / Project<input name="project" maxlength="120" required></label>
+<label>مركز التكلفة / Cost center<input name="center" maxlength="80" required></label>
+<label>أمر الشراء أو العقد / PO or contract<input name="contract" maxlength="90" required></label>
+</div></fieldset>
+<fieldset><legend>٢. بنود المشتريات</legend>
+<div class="scroll" tabindex="0" role="region" aria-label="بنود فاتورة المشتريات"><table class="progress-lines"><thead><tr><th>الحساب / Account</th><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>الإجراء</th></tr></thead><tbody id="billRows"></tbody></table></div>
+<button type="button" id="billAdd">إضافة بند</button>
+</fieldset>
+<fieldset><legend>٤. المرفقات والاعتمادات</legend>
+<div class="grid" id="billAttachments">
+<label>فاتورة المورد الضريبية (PDF)<input type="file" accept="application/pdf,.pdf" name="tax"></label>
+<label>أمر الشراء أو العقد (PDF)<input type="file" accept="application/pdf,.pdf" name="po"></label>
+<label>محضر الاستلام أو كشف الساعات (PDF)<input type="file" accept="application/pdf,.pdf" name="delivery"></label>
+</div>
+<p class="progress-note">تُحفظ ملفات PDF على هذا المتصفح. الحد الإجمالي للمرفقات ٢ ميغابايت لكل فاتورة.</p>
+<div id="billFiles"></div>
+<div class="grid">
+<label>المحاسب<input name="accountant" maxlength="100" required></label>
+<label>مسؤول المطابقة الفنية أو المشتريات<input name="reviewer" maxlength="100"></label>
+<label>المدير المالي<input name="approver" maxlength="100"></label>
+</div>
+<p class="progress-note">الإدخال ← المطابقة الفنية ← الاعتماد المالي والترحيل.</p>
+</fieldset>
+</div><aside class="progress-summary">
+<h3>٣. الملخص المالي والضريبي</h3>
+<label>حجز الضمان %<input name="retentionRate" type="number" min="0" max="100" step=".01" value="0"></label>
+<label class="bill-check"><input name="recover" type="checkbox"> ضريبة مدخلات قابلة للاسترداد</label>
+<div id="billTotals" aria-live="polite"></div>
+<div class="row" id="billActions"><button class="primary" id="billSave" type="button">حفظ الإدخال</button><button id="billMatch" type="button">اعتماد المطابقة</button><button id="billPost" type="button">اعتماد مالي وترحيل</button></div>
+</aside></div>
+</form>
 </section>
 <section id="journal" hidden>
 <h2>قيود اليومية</h2>
@@ -310,10 +360,11 @@ function save(next){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",progress:"مستخلصات المبيعات",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
+const sections={invoice:"الفواتير",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
+sectionIcons.purchaseBills=sectionIcons.progress;
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
  button.innerHTML=`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sectionIcons[id]}"/></svg>`;
@@ -332,6 +383,7 @@ for(const [id,label] of Object.entries(sections)){
   $("activeSection").textContent=label;
   if(id!=="invoice")stopCamera();
   if(id==="progress")refreshProgress();
+  if(id==="purchaseBills")refreshBills();
   status("");
  };
  $("nav").append(button);
@@ -829,7 +881,7 @@ function ordered(entries){
 const ledgerHeaders={number:"#",date:"التاريخ",voucher:"رقم السند",counter:"الحساب المقابل",debit:"مدين",credit:"دائن",balance:"الرصيد",remarks:"ملاحظات",invoice:"رقم فاتورة المورد",narration:"البيان",retention:"الاستقطاع",vat:"الضريبة"};
 const ledgerNumbers=new Set(["number","date","voucher","debit","credit","balance","retention","vat"]);
 const ledgerBalance=value=>money(Math.abs(value))+(value<0?" Cr":value>0?" Dr":"");
-const ledgerVoucher=entry=>({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",close:"CLS"}[entry.kind]||"NV")+" "+entry.id;
+const ledgerVoucher=entry=>entry.doc?.voucher||(({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",close:"CLS"}[entry.kind]||"NV")+" "+entry.id);
 let ledgerFilter={},ledgerView,ledgerSelection="";
 const ledgerVisible=()=>Array.from($("ledgerColumns").querySelectorAll("input:checked"),input=>input.value);
 for(const [key,label] of Object.entries(ledgerHeaders)){
@@ -922,6 +974,7 @@ function ledgerEntryDetail(entry){
  const details=[["التاريخ",entry.date],["البيان",entry.memo]];
  if(doc)details.push(["نوع المستند",documentTypes[doc.type]],["رقم المستند",doc.number],["الفاتورة الأصلية",doc.original],["البائع",doc.seller],["المشتري",doc.buyer],["الإجمالي",money(amount(doc.total))],["الضريبة",money(amount(doc.vat||"0"))]);
  else if(entry.journalDoc?.stock)details.push(["مرجع المخزون",entry.journalDoc.stock]);
+ if(doc?.bill)details.push(["المرجع الداخلي",doc.voucher],["المشروع",doc.bill.project],["مركز التكلفة",doc.bill.center],["أمر الشراء أو العقد",doc.bill.contract]);
  return table(["الحقل","القيمة"],details.filter(([,value])=>value))+table(["الحساب","مدين","دائن","المرجع","ملاحظات"],entry.lines.map(item=>[accountName(item.code),money(item.debit),money(item.credit),item.reference,item.remarks]));
 }
 function ledgerReferences(entry,entries){
@@ -1324,6 +1377,201 @@ $("progressPrint").onclick=()=>{
 };
 progressForm.elements.date.value=today;
 addProgressLine();updateProgress();
+const billForm=$("billForm"),billRows=$("billRows"),billStages={draft:"مسودة · بانتظار المطابقة الفنية",matched:"تمت المطابقة · بانتظار الاعتماد المالي",posted:"معتمدة ماليًا ومرحّلة"};
+const billFileLabels={tax:"فاتورة المورد",po:"أمر الشراء أو العقد",delivery:"محضر الاستلام أو كشف الساعات"};
+let billRecord=null,billWorking=false;
+const billEligible=account=>["inventory","fixedAsset","cost","expense"].includes(account.group)||(account.group==="currentAsset"&&account.code!=="130"&&account.name!=="محتجزات ضمان لدى الغير");
+function billRecords(data){
+ return [...(data.purchaseDrafts||[]),...data.entries.flatMap(entry=>entry.doc?.bill?[entry.doc.bill]:[])];
+}
+function refreshBills(){
+ const history=$("billHistory"),selected=history.value;
+ history.innerHTML=option("","اختر فاتورة محفوظة")+billRecords(state).map(item=>option(item.voucher,item.voucher+" · "+item.vendor+" · "+billStages[item.stage])).join("");
+ history.value=billRecord?.voucher||selected||"";
+}
+function addBillRow(item={account:"",description:"",quantity:"1",rate:"1.00"}){
+ const row=billRows.insertRow();
+ row.innerHTML='<td><select data-bill-item="account" aria-label="حساب البند" required></select></td><td><input data-bill-item="description" aria-label="وصف بند المشتريات" maxlength="400" required></td><td><input data-bill-item="quantity" aria-label="كمية البند" type="number" min=".001" step=".001" required></td><td><input data-bill-item="rate" aria-label="سعر البند" type="number" min=".01" step=".01" required></td><td data-bill-total></td><td><button type="button" aria-label="حذف بند المشتريات">حذف</button></td>';
+ row.querySelector("select").innerHTML=option("","اختر حسابًا")+state.accounts.filter(billEligible).map(account=>option(account.code,account.code+" · "+account.name)).join("");
+ for(const control of row.querySelectorAll("[data-bill-item]"))control.value=item[control.dataset.billItem]??"";
+ row.querySelector("button").onclick=()=>{row.remove();if(!billRows.rows.length)addBillRow();updateBillTotals();};
+}
+function billItems(){
+ return Array.from(billRows.rows,row=>Object.fromEntries(Array.from(row.querySelectorAll("[data-bill-item]"),input=>[input.dataset.billItem,input.value.trim()])));
+}
+function updateBillTotals(){
+ const rate=billForm.elements.retentionRate.value;
+ try{
+  const total=progressTotals(billItems(),rate);
+  for(const [index,row] of Array.from(billRows.rows).entries())row.querySelector("[data-bill-total]").textContent=money(total.lines[index].total);
+  $("billTotals").innerHTML=progressTotalsTable(total,rate);
+ }catch{
+  for(const row of billRows.rows)row.querySelector("[data-bill-total]").textContent="—";
+  $("billTotals").textContent="راجع الكميات والأسعار ونسبة حجز الضمان.";
+ }
+}
+function downloadBillFile(file){
+ const base64=file.content.split(",")[1];
+ const bytes=Uint8Array.from(atob(base64),char=>char.charCodeAt(0));
+ const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+ const link=document.createElement("a");link.href=url;link.download=file.name;link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function showBill(data){
+ billRecord=data;
+ billForm.reset();billRows.replaceChildren();
+ if(data)for(const [key,value] of Object.entries(data)){
+  const control=billForm.elements.namedItem(key);
+  if(!control||control.type==="file")continue;
+  if(control.type==="checkbox")control.checked=Boolean(value);
+  else control.value=value;
+ }
+ else billForm.elements.date.value=today;
+ for(const item of data?.items||[undefined])addBillRow(item);
+ const stage=data?.stage,locked=stage==="matched"||stage==="posted";
+ for(const control of billForm.querySelectorAll("input,select,#billAdd,#billRows button"))control.disabled=locked;
+ billForm.elements.reviewer.disabled=stage!=="draft";
+ billForm.elements.approver.disabled=stage!=="matched";
+ $("billSave").hidden=Boolean(locked);
+ $("billMatch").hidden=stage!=="draft";
+ $("billPost").hidden=stage!=="matched";
+ $("billStatus").textContent=billStages[stage]||"إدخال فاتورة جديدة";
+ $("billFiles").replaceChildren();
+ for(const [key,file] of Object.entries(data?.files||{})){
+  const button=document.createElement("button");
+  button.type="button";button.textContent=billFileLabels[key]+": "+file.name;
+  button.onclick=()=>downloadBillFile(file);
+  $("billFiles").append(button);
+ }
+ refreshBills();updateBillTotals();
+}
+function billSignature(vatNumber,invoice){
+ return JSON.stringify(["purchase",vatNumber,invoice.trim().toLowerCase()]);
+}
+function requireUniqueBill(data,bill){
+ const signature=billSignature(bill.vatNumber,bill.invoice);
+ if(data.entries.some(entry=>entry.signature===signature||entry.doc?.type==="purchase"&&billSignature(entry.doc.sellerVat,entry.doc.number)===signature)||
+  (data.purchaseDrafts||[]).some(draft=>draft.voucher!==bill.voucher&&billSignature(draft.vatNumber,draft.invoice)===signature))throw Error("سبق تسجيل رقم الفاتورة نفسه لهذا المورد.");
+ return signature;
+}
+function billNumber(data){
+ let sequence=data.purchaseSequence||0,voucher;
+ const existing=new Set(billRecords(data).map(item=>item.voucher));
+ do{voucher="PUR-"+String(++sequence).padStart(6,"0");}while(existing.has(voucher));
+ return {sequence,voucher};
+}
+function readBillFile(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve({name:file.name,size:file.size,content:reader.result});
+  reader.onerror=()=>reject(Error("تعذرت قراءة المرفق "+file.name));
+  reader.readAsDataURL(file);
+ });
+}
+async function billFiles(previous={}){
+ const uploads=Object.keys(billFileLabels).map(key=>[key,billForm.elements.namedItem(key).files[0]]);
+ const size=uploads.reduce((sum,[key,file])=>sum+(file?.size??previous[key]?.size??0),0);
+ if(size>2*1024*1024)throw Error("إجمالي المرفقات يتجاوز ٢ ميغابايت.");
+ const files={...previous};
+ for(const [key,file] of uploads){
+  if(!file)continue;
+  const signature=new Uint8Array(await file.slice(0,5).arrayBuffer());
+  if(!file.name.toLowerCase().endsWith(".pdf")||String.fromCharCode(...signature)!=="%PDF-")throw Error("أرفق ملف PDF صالحًا في خانة "+billFileLabels[key]+".");
+  files[key]=await readBillFile(file);
+ }
+ return files;
+}
+function requireBillFiles(bill){
+ for(const [key,label] of Object.entries(billFileLabels))if(!bill.files[key])throw Error("أرفق "+label+" قبل اعتماد المطابقة.");
+}
+function billPosting(data,bill,approver){
+ const signature=requireUniqueBill(data,bill);
+ const total=progressTotals(bill.items,bill.retentionRate);
+ let accounts=data.accounts;
+ if(total.lines.some(item=>!accounts.some(account=>account.code===item.account&&billEligible(account))))throw Error("راجع حسابات بنود المشتريات.");
+ let retained=accounts.find(account=>account.name==="محتجزات ضمان للموردين"&&account.group==="currentLiability");
+ if(total.retention&&!retained){
+  let code=230;while(accounts.some(account=>account.code===String(code)))code++;
+  retained={code:String(code),name:"محتجزات ضمان للموردين",group:"currentLiability"};
+  accounts=[...accounts,retained].sort((a,b)=>a.code.localeCompare(b.code));
+ }
+ const details={center:bill.center,reference:bill.voucher};
+ let cumulative=0,allocated=0;
+ const lines=total.lines.map(item=>{
+  cumulative+=item.total;
+  const through=bill.recover?0:Number((BigInt(total.vat)*BigInt(cumulative)+BigInt(Math.floor(total.subtotal/2)))/BigInt(total.subtotal));
+  const vatShare=through-allocated;allocated=through;
+  return {...line(item.account,item.total+vatShare),...details,remarks:item.description};
+ });
+ if(bill.recover&&total.vat)lines.push({...line("130",total.vat),...details});
+ if(total.retention)lines.push({...line(retained.code,-total.retention),...details});
+ if(total.net)lines.push({...line("201",-total.net),...details});
+ const finalized={...bill,approver,stage:"posted",postedAt:new Date().toISOString()};
+ const doc={type:"purchase",number:bill.invoice,voucher:bill.voucher,seller:bill.vendor,sellerVat:bill.vatNumber,buyer:data.company.name,buyerVat:data.company.vat,date:bill.date,original:"",taxable:true,recover:bill.recover,payment:"credit",account:bill.items[0].account,total:centsText(total.gross),vat:centsText(total.vat),retention:centsText(total.retention),bill:finalized};
+ const entry=validateEntry({...data,accounts},{kind:"invoice",date:bill.date,memo:bill.project+" · "+bill.invoice,flow:"",lines,doc,signature});
+ return {...data,accounts,purchaseDrafts:(data.purchaseDrafts||[]).filter(draft=>draft.voucher!==bill.voucher),entries:[...data.entries,{...entry,id:nextId(data)}]};
+}
+function mutateBill(callback){
+ const update=()=>callback(JSON.parse(localStorage.getItem(key)||"null")||blank());
+ return navigator.locks?navigator.locks.request(key,update):update();
+}
+function billAction(callback){
+ return action(async()=>{
+  if(billWorking)return;
+  billWorking=true;
+  const controls=$("billActions").querySelectorAll("button");
+  for(const button of controls)button.disabled=true;
+  try{await callback();}finally{billWorking=false;for(const button of controls)button.disabled=false;}
+ });
+}
+async function saveBillDraft(match){
+ if(!billForm.reportValidity())return;
+ const current=billRecord;
+ const fields=Object.fromEntries(["vendor","vatNumber","invoice","date","project","center","contract","accountant","reviewer","retentionRate"].map(key=>[key,billForm.elements.namedItem(key).value.trim()]));
+ fields.recover=billForm.elements.recover.checked;
+ const items=billItems();
+ if(!["vendor","invoice","project","center","contract","accountant"].every(key=>fields[key])||!/^3\d{13}3$/.test(fields.vatNumber)||!dateValid(fields.date)||items.some(item=>!item.description||!item.account))throw Error("أكمل بيانات الفاتورة والبنود المطلوبة.");
+ progressTotals(items,fields.retentionRate);
+ if(match&&!fields.reviewer)throw Error("أدخل اسم مسؤول المطابقة الفنية.");
+ const files=await billFiles(current?.files);
+ await mutateBill(data=>{
+  const drafts=data.purchaseDrafts||[];
+  if(current&&!drafts.some(item=>item.voucher===current.voucher&&item.stage==="draft"&&item.updatedAt===current.updatedAt))throw Error("تغيّرت حالة الفاتورة. أعد فتحها من القائمة.");
+  const serial=current?{voucher:current.voucher,sequence:data.purchaseSequence}:billNumber(data);
+  const draft={...fields,items,files,voucher:serial.voucher,stage:match?"matched":"draft",updatedAt:new Date().toISOString()};
+  requireUniqueBill(data,draft);
+  if(match)requireBillFiles(draft);
+  save({...data,purchaseSequence:serial.sequence,purchaseDrafts:[...drafts.filter(item=>item.voucher!==draft.voucher),draft]});
+  showBill(draft);status(match?"تمت المطابقة الفنية. الفاتورة بانتظار الاعتماد المالي.":"تم حفظ إدخال الفاتورة.");
+ });
+}
+$("billSave").onclick=billAction(()=>saveBillDraft(false));
+$("billMatch").onclick=billAction(()=>saveBillDraft(true));
+$("billPost").onclick=billAction(async()=>{
+ const approver=billForm.elements.approver.value.trim(),voucher=billRecord?.voucher;
+ if(!approver)throw Error("أدخل اسم المدير المالي.");
+ await mutateBill(data=>{
+  const bill=(data.purchaseDrafts||[]).find(item=>item.voucher===voucher&&item.stage==="matched");
+  if(!bill)throw Error("الفاتورة غير متاحة للاعتماد أو سبق ترحيلها.");
+  requireBillFiles(bill);
+  const next=billPosting(data,bill,approver);
+  save(next);showBill(next.entries.at(-1).doc.bill);
+  status("تم الاعتماد المالي وترحيل "+voucher+".");
+ });
+});
+$("billOpen").onclick=action(()=>{
+ if(billWorking)return;
+ const selected=$("billHistory").value;
+ state=JSON.parse(localStorage.getItem(key)||"null")||blank();
+ const bill=billRecords(state).find(item=>item.voucher===selected);
+ if(!bill)throw Error("اختر فاتورة محفوظة.");
+ showBill(bill);status("");
+});
+$("billNew").onclick=()=>{if(!billWorking){$("billHistory").value="";showBill(null);status("");}};
+$("billAdd").onclick=()=>{addBillRow();updateBillTotals();};
+billForm.oninput=updateBillTotals;
+billForm.onsubmit=event=>event.preventDefault();
+showBill(null);
 loadJournal();applyCompany();refresh();
 </script>
 </body>

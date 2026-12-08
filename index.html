@@ -9,22 +9,44 @@
 .journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}.journal-grid{min-width:1050px}.journal-grid :is(input,select){width:100%;min-width:7rem}.journal-grid :is(td,th){padding:.4rem}.journal-grid td:nth-child(7){min-width:10rem}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
 @media print{body.print-journal main>section:not(#journal),body.print-journal #journal>:not(#journalPrint){display:none!important}body.print-journal #journal{display:block!important;border:0;padding:0}body.print-journal #journalPrint{display:block!important;color:#111}#journalPrint table{font-size:10pt}#journalPrint th,#journalPrint td{border:1px solid #444;padding:4pt}#journalPrint thead{display:table-header-group}#journalPrint tr{break-inside:avoid}}
 </style>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#172e29;background:#f2f6f4;accent-color:#167357}
+body{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start}
+.sidebar{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;background:#0c3029;color:#e7f4ed;padding:28px 17px;gap:32px}
+.brand{display:flex;align-items:center;gap:12px;padding-inline:8px}.brand-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#c8f2dc;color:#154d3d;flex:none}.brand-mark svg{width:23px;height:23px}.brand strong{font-size:1.45rem;display:block;line-height:1.25}.brand small{color:#b4d0c4;font-size:.72rem}.sidebar nav{display:grid;gap:5px;margin:0}.sidebar nav button{width:100%;text-align:start;display:flex;align-items:center;gap:10px;border:1px solid transparent;color:#d7eae1;background:transparent;padding:11px 10px;border-radius:10px;font-size:.87rem}.sidebar nav button:hover{background:#18473c}.sidebar nav button[aria-selected=true]{background:#c8f2dc;color:#114534;font-weight:700}.nav-icon{width:19px;height:19px;flex:none}.sidebar-footer{margin-block-start:auto;border-top:1px solid #346056;padding:16px 8px 0;font-size:.78rem;color:#b9d7ca}
+main{width:100%;max-width:1540px;min-width:0;padding:32px clamp(16px,3.5vw,52px)}.workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid #dae5df;color:#486359;font-size:.88rem}.workspace-bar strong{color:#203e34}.currency{background:#e4efe8;border:1px solid #d3e3da;border-radius:40px;padding:4px 12px;white-space:nowrap}
+section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;box-shadow:0 6px 20px #183f2d08}section h2{font-size:clamp(1.35rem,2.5vw,2rem);line-height:1.35;letter-spacing:-.025em;margin:0 0 20px}section h3{font-size:1.02rem;margin:24px 0 10px}.section-intro{color:#526d63;margin:-12px 0 20px;font-size:.94rem}.invoice-source{padding:16px;background:#edf6f0;border:1px solid #d7e8dd;border-radius:14px;margin-bottom:22px}.invoice-source h3{margin:0 0 8px}.invoice-source p{font-size:.85rem;margin:.65rem 0 0}.invoice-source label{min-width:0}.invoice-source input[type=file]{max-width:100%}.invoice-source input::file-selector-button{font:inherit;border:0;background:#dceee3;color:#164b39;border-radius:6px;padding:4px 8px;margin-inline-end:6px;cursor:pointer}.invoice-source video{display:block;margin-block:10px;border-radius:10px}.invoice-source details{margin-top:8px}.invoice-source summary{cursor:pointer;color:#17654c}.invoice-manual{padding-top:4px}.invoice-manual h3{margin:0 0 12px}.invoice-actions{margin-top:18px}.grid{gap:14px}label{font-size:.87rem;font-weight:600;gap:5px}button,input,select,textarea{border-color:#bacfc4;min-height:42px}button{font-weight:600}button:hover:not(:disabled){border-color:#167357}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #167357;outline-offset:2px}.sidebar button:focus-visible{outline-color:#e4fff0}.primary{background:#147055;border-color:#147055}.primary:hover:not(:disabled){background:#105a45}#status:empty{display:none}#status:not(:empty){margin-bottom:14px;background:#e4f3e8;border-radius:10px}#status.error{background:#fbe9ec}.scroll{border-radius:9px}.journal-toolbar fieldset{background:#f4f8f5}.journal-toolbar button{min-height:36px}
+@media(max-width:860px){body{display:block}.sidebar{position:static;min-height:auto;gap:15px;padding:15px 16px}.sidebar nav{display:flex;flex-wrap:wrap;gap:4px}.sidebar nav button{width:auto;padding:7px 9px;min-height:40px}.sidebar-footer{display:none}main{padding-block:20px}}
+@media(max-width:420px){.sidebar nav button{font-size:.78rem;gap:5px}.nav-icon{width:15px;height:15px}.invoice-source .row>label{width:100%}}
+@media print{body{display:block}.sidebar,.workspace-bar{display:none!important}main{max-width:none}section{box-shadow:none}}
+</style>
 </head>
 <body>
-<header><h1>دفتر</h1><p class="muted">الفواتير والدورة المحاسبية · الريال السعودي</p></header>
-<main>
+<aside class="sidebar">
+<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><div><strong>دفتر</strong><small>الفواتير والمحاسبة</small></div></div>
 <nav id="nav" aria-label="أقسام التطبيق"></nav>
+<div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
+</aside>
+<main>
+<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><span class="currency">الريال السعودي</span></div>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <h2>استيراد فاتورة</h2>
+<p class="section-intro">اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.</p>
+<div class="invoice-source">
+<h3>مسح الفاتورة</h3>
 <div class="row"><label>صورة الفاتورة أو رمز QR<input id="image" type="file" accept="image/*"></label><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط الصورة وقراءة الرمز</button><button id="ocr">استخراج النص من الصورة</button></div>
 <video id="video" playsinline muted hidden></video>
+<details><summary>إدخال محتوى رمز QR كنص</summary>
 <div class="row"><label>محتوى رمز QR<input id="qr" dir="ltr"></label><button id="decode">قراءة الرمز</button></div>
+</details>
 <p class="muted">رمز الفاتورة السعودي يعبّئ بيانات البائع والتاريخ والإجمالي والضريبة. راجع الحقول المقترحة وأكمل بيانات المشتري ورقم المستند والنشاط من النص أو يدويًا.</p>
 <label id="ocrBox" hidden>النص المستخرج للمراجعة<textarea id="ocrText"></textarea></label>
-<form id="invoiceForm">
+</div>
+<form id="invoiceForm" class="invoice-manual">
+<h3>بيانات الفاتورة</h3>
 <div class="grid" id="invoiceFields"></div>
-<div class="row"><button type="button" id="preview">معاينة القيد</button><button class="primary">اعتماد وترحيل</button></div>
+<div class="row invoice-actions"><button class="primary">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
 </form>
 <div id="invoicePreview"></div>
 <h3>المستندات المرحلة</h3><div id="documents"></div>
@@ -210,15 +232,21 @@ function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
 const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
+const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
- button.textContent=label;
+ button.innerHTML=`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sectionIcons[id]}"/></svg>`;
+ button.append(document.createTextNode(label));
+ button.setAttribute("aria-controls",id);
+ button.setAttribute("aria-current",id==="invoice"?"page":"false");
  button.setAttribute("aria-selected",String(id==="invoice"));
  button.onclick=()=>{
   for(const [index,section] of Object.keys(sections).entries()){
    $(section).hidden=section!==id;
    $("nav").children[index].setAttribute("aria-selected",String(section===id));
+   $("nav").children[index].setAttribute("aria-current",section===id?"page":"false");
   }
+  $("activeSection").textContent=label;
   if(id!=="invoice")stopCamera();
   status("");
  };

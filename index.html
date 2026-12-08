@@ -6,7 +6,16 @@
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#19332d;background:#f3f6f4;line-height:1.65;accent-color:#127057}*{box-sizing:border-box}body{margin:0}header{background:#103a31;color:white;padding:2rem max(4vw,1rem)}header p,h1,h2,h3{margin:.25rem 0 .75rem}main{max-width:1250px;margin:auto;padding:1.2rem}nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}button,input,select,textarea{font:inherit;border:1px solid #a8beb5;border-radius:.55rem;padding:.55rem .7rem;background:white;color:inherit;max-width:100%}button{cursor:pointer}button[aria-selected=true],.primary{background:#12634e;color:white;border-color:#12634e}section,.card{background:white;border:1px solid #dbe5df;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.8rem}label{display:grid;gap:.2rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}.row>*{margin-block:.2rem}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:.55rem;border-bottom:1px solid #e1eae5;vertical-align:top}th{background:#eef5f1}output{display:block;padding:.6rem;color:#065641;white-space:pre-wrap}output.error{color:#a01826}video{max-width:100%;max-height:300px}small,.muted{color:#49645a}header .muted{color:#c3ddd1}textarea{width:100%;min-height:6rem}a{color:#10614d}
 [hidden]{display:none!important}@media print{header,nav,#status,#reports>.row{display:none!important}main,#reports{padding:0;border:0}body{background:white}}
-.journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}.journal-grid{min-width:1050px}.journal-grid :is(input,select){width:100%;min-width:7rem}.journal-grid :is(td,th){padding:.4rem}.journal-grid td:nth-child(7){min-width:10rem}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
+.journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
+.journal-grid{min-width:740px;table-layout:fixed;font-size:.8rem}
+.journal-grid :is(td,th){padding:4px;vertical-align:middle}
+.journal-grid th{line-height:1.35}
+.journal-grid :is(input,select,button){width:100%;min-width:0;min-height:34px;padding:3px 5px;font-size:.79rem}
+.journal-grid select{padding-inline-end:3px;text-overflow:ellipsis}
+.journal-grid :is([data-field="amount"],[data-vat]){font-variant-numeric:tabular-nums}
+.journal-grid [data-field="amount"]{text-align:end}
+.journal-grid [data-vat]{overflow-wrap:anywhere}
+@media(pointer:coarse){.journal-grid :is(input,select,button){min-height:40px}}
 @media print{body.print-journal main>section:not(#journal),body.print-journal #journal>:not(#journalPrint){display:none!important}body.print-journal #journal{display:block!important;border:0;padding:0}body.print-journal #journalPrint{display:block!important;color:#111}#journalPrint table{font-size:10pt}#journalPrint th,#journalPrint td{border:1px solid #444;padding:4pt}#journalPrint thead{display:table-header-group}#journalPrint tr{break-inside:avoid}}
 </style>
 <style>
@@ -70,7 +79,16 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
 </div>
 <p class="muted" id="journalTaxHint"></p>
-<div class="scroll"><table class="journal-grid"><thead id="journalHead"></thead><tbody id="journalRows"></tbody></table></div>
+<div class="scroll" role="region" aria-label="جدول تسجيل القيود" tabindex="0">
+<table class="journal-grid">
+<colgroup>
+<col style="width:9%"><col span="2" style="width:16%"><col style="width:11%">
+<col style="width:9%"><col style="width:8%"><col style="width:15%">
+<col style="width:8%"><col style="width:8%">
+</colgroup>
+<thead id="journalHead"></thead><tbody id="journalRows"></tbody>
+</table>
+</div>
 <div class="row"><button type="button" id="journalAdd">إضافة سطر</button><output id="journalTotals"></output></div>
 </fieldset></form>
 <h3>سجل القيود</h3><div id="journalList" class="row"></div><div id="journalPosting" hidden></div>

@@ -6,6 +6,8 @@
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#19332d;background:#f3f6f4;line-height:1.65;accent-color:#127057}*{box-sizing:border-box}body{margin:0}header{background:#103a31;color:white;padding:2rem max(4vw,1rem)}header p,h1,h2,h3{margin:.25rem 0 .75rem}main{max-width:1250px;margin:auto;padding:1.2rem}nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}button,input,select,textarea{font:inherit;border:1px solid #a8beb5;border-radius:.55rem;padding:.55rem .7rem;background:white;color:inherit;max-width:100%}button{cursor:pointer}button[aria-selected=true],.primary{background:#12634e;color:white;border-color:#12634e}section,.card{background:white;border:1px solid #dbe5df;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.8rem}label{display:grid;gap:.2rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}.row>*{margin-block:.2rem}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:.55rem;border-bottom:1px solid #e1eae5;vertical-align:top}th{background:#eef5f1}output{display:block;padding:.6rem;color:#065641;white-space:pre-wrap}output.error{color:#a01826}video{max-width:100%;max-height:300px}small,.muted{color:#49645a}header .muted{color:#c3ddd1}textarea{width:100%;min-height:6rem}a{color:#10614d}
 [hidden]{display:none!important}@media print{header,nav,#status,#reports>.row{display:none!important}main,#reports{padding:0;border:0}body{background:white}}
+.journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}.journal-grid{min-width:1050px}.journal-grid :is(input,select){width:100%;min-width:7rem}.journal-grid :is(td,th){padding:.4rem}.journal-grid td:nth-child(7){min-width:10rem}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
+@media print{body.print-journal main>section:not(#journal),body.print-journal #journal>:not(#journalPrint){display:none!important}body.print-journal #journal{display:block!important;border:0;padding:0}body.print-journal #journalPrint{display:block!important;color:#111}#journalPrint table{font-size:10pt}#journalPrint th,#journalPrint td{border:1px solid #444;padding:4pt}#journalPrint thead{display:table-header-group}#journalPrint tr{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -28,14 +30,24 @@
 <h3>المستندات المرحلة</h3><div id="documents"></div>
 </section>
 <section id="journal" hidden>
-<h2>اليومية والتسويات</h2>
-<form id="journalForm"><div class="grid">
+<h2>قيود اليومية</h2>
+<div id="journalToolbar" class="journal-toolbar" aria-label="أدوات قيود اليومية"></div>
+<form id="journalForm"><fieldset id="journalFields">
+<div class="grid">
+<label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
 <label>البيان<input name="memo" required></label>
-<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option></select></label>
+<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="invoice" disabled>مستند</option><option value="close" disabled>إقفال</option></select></label>
 <label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
-</div><div id="lines"></div><div class="row"><button type="button" id="addLine">إضافة طرف</button><button class="primary">إثبات القيد وترحيله</button></div></form>
-<h3>القيود المرحلة</h3><div id="entries"></div>
+<label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
+</div>
+<p class="muted" id="journalTaxHint"></p>
+<div class="scroll"><table class="journal-grid"><thead id="journalHead"></thead><tbody id="journalRows"></tbody></table></div>
+<div class="row"><button type="button" id="journalAdd">إضافة سطر</button><output id="journalTotals"></output></div>
+</fieldset></form>
+<h3>سجل القيود</h3><div id="journalList" class="row"></div><div id="journalPosting" hidden></div>
+<dialog id="journalDialog"><form method="dialog"><h3 id="dialogTitle"></h3><div id="dialogBody"></div><div class="row"><button value="cancel">إلغاء</button><button class="primary" value="ok">تأكيد</button></div></form></dialog>
+<article id="journalPrint" hidden></article>
 </section>
 <section id="ledger" hidden>
 <h2>دفتر الأستاذ ودليل الحسابات</h2>
@@ -375,36 +387,320 @@ $("ocr").onclick=action(async()=>{
   if(worker)await worker.terminate();
  }
 });
-const journal=$("journalForm");
-journal.elements.date.value=today;
-function addLine(){
- const row=document.createElement("div");
- row.className="row";
- row.innerHTML='<label>الحساب<select data-code required></select></label><label>مدين<input data-debit type="number" min="0" step="0.01"></label><label>دائن<input data-credit type="number" min="0" step="0.01"></label><button type="button" aria-label="حذف الطرف">حذف</button>';
- row.querySelector("button").onclick=()=>row.remove();
- $("lines").append(row);
- setAccountOptions(row.querySelector("select"));
-}
 function setAccountOptions(select){
  const previous=select.value;
  select.innerHTML=option("","اختر حسابًا")+state.accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
  if(state.accounts.some(a=>a.code===previous))select.value=previous;
 }
-$("addLine").onclick=addLine;
-journal.onsubmit=action(()=>{
- const values=Object.fromEntries(new FormData(journal));
- const lines=[...$("lines").children].map(row=>({
-  code:row.querySelector("[data-code]").value,
-  debit:amount(row.querySelector("[data-debit]").value||"0"),
-  credit:amount(row.querySelector("[data-credit]").value||"0")
+const journalColumns={center:"مركز التكلفة",debit:"الحساب المدين",credit:"الحساب الدائن",tax:"رمز الضريبة",amount:"المبلغ",reference:"المرجع",remarks:"ملاحظات / البيان",vat:"ضريبة القيمة المضافة"};
+const taxCodes={none:"دون ضريبة",exempt:"معفى",zero:"صفري",input:"مدخلات 15٪",output:"مخرجات 15٪",inputReverse:"عكس مدخلات 15٪",outputReverse:"عكس مخرجات 15٪"};
+const journalStates={new:"غير محفوظ",draft:"مسودة",suspended:"معلّق",rejected:"مرفوض",stopped:"موقوف",posted:"معتمد ومرحّل"};
+const journalKeys=Object.keys(journalColumns).filter(name=>name!=="vat");
+const blankJournalRow=()=>({center:"",debit:"",credit:"",tax:"none",amount:"",reference:"",remarks:""});
+const centsText=cents=>(cents/100).toFixed(2);
+const journalSettings=()=>({actor:"",basis:"net",...state.journalSettings});
+function rowValue(row,basis){
+ const entered=amount(normalizeDigits(row.amount||"0"));
+ if(!Object.hasOwn(taxCodes,row.tax))throw Error("رمز ضريبة غير معروف.");
+ const taxable=["input","output","inputReverse","outputReverse"].includes(row.tax);
+ const vat=taxable?Math.round(entered*15/(basis==="gross"?115:100)):0;
+ return {net:basis==="gross"?entered-vat:entered,vat};
+}
+function journalToEntry(state,doc){
+ if(!doc.rows.length)throw Error("أضف سطرًا واحدًا على الأقل.");
+ const lines=doc.rows.flatMap((row,index)=>{
+  const {net,vat}=rowValue(row,doc.basis);
+  if(!net||!row.debit||!row.credit||row.debit===row.credit)throw Error("راجع طرفي القيد والمبلغ في السطر "+(index+1)+".");
+  let debit=net,credit=net,taxLine;
+  if(vat&&["130","210"].some(code=>code===row.debit||code===row.credit))throw Error("اختر الطرفين الأساسيين. يضيف النظام حساب الضريبة من رمز الضريبة.");
+  if(vat)switch(row.tax){
+   case "input": credit+=vat;taxLine=line("130",vat);break;
+   case "output": debit+=vat;taxLine=line("210",-vat);break;
+   case "inputReverse": debit+=vat;taxLine=line("130",-vat);break;
+   case "outputReverse": credit+=vat;taxLine=line("210",vat);break;
+  }
+  return [line(row.debit,debit),line(row.credit,-credit),...(taxLine?[taxLine]:[])].map(item=>({...item,center:row.center,reference:row.reference,remarks:row.remarks,row:index+1}));
+ });
+ if(doc.stock&&!lines.some(item=>state.accounts.some(account=>account.code===item.code&&account.group==="inventory")))throw Error("يتطلب ربط الحركة المخزنية وجود حساب مخزون في القيد.");
+ if(doc.reverseOf){
+  const original=state.entries.find(entry=>entry.id===doc.reverseOf&&entry.kind!=="close");
+  if(!original||state.entries.some(entry=>entry.journalDoc?.reverseOf===doc.reverseOf))throw Error("القيد الأصلي غير متاح أو سبق عكسه.");
+  if(doc.date<original.date)throw Error("تاريخ العكس يجب أن يكون في تاريخ القيد الأصلي أو بعده.");
+  const expected=balances(state.accounts,[original]);
+  const actual=balances(state.accounts,[{lines}]);
+  if([...expected].some(([code,value])=>actual.get(code)!==-value))throw Error("تغيرت مبالغ العكس. أنشئ قيدًا عكسيًا جديدًا أو انسخه إلى قيد مستقل.");
+ }
+ return validateEntry(state,{date:doc.date,memo:doc.memo,kind:doc.kind,flow:doc.flow,lines});
+}
+function oldJournalRows(entry){
+ const debit=entry.lines.filter(item=>item.debit).map(item=>({...item}));
+ const credit=entry.lines.filter(item=>item.credit).map(item=>({...item}));
+ const rows=[];
+ let d=0,c=0;
+ while(d<debit.length&&c<credit.length){
+  const first=debit[d],second=credit[c];
+  const value=Math.min(first.debit,second.credit);
+  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:entry.memo});
+  first.debit-=value;second.credit-=value;
+  if(!first.debit)d++;
+  if(!second.credit)c++;
+ }
+ return rows;
+}
+function journalDocument(entry){
+ return entry.journalDoc||{id:"posted-"+entry.id,date:entry.date,memo:entry.memo,kind:entry.kind,flow:entry.flow,basis:"net",stock:"",rows:oldJournalRows(entry)};
+}
+function clipboardRows(text,accounts){
+ const records=text.trimEnd().split(/\r?\n/);
+ if(!records.length||records.length>1001)throw Error("الصق من سطر واحد إلى ألف سطر.");
+ if(["center","مركز التكلفة","Cost Center"].includes(records[0].split("\t")[0].trim()))records.shift();
+ const aliases={"":"none","دون ضريبة":"none","معفى":"exempt","صفري":"zero","مدخلات 15٪":"input","مخرجات 15٪":"output"};
+ if(!records.length)throw Error("الحافظة خالية من السطور.");
+ return records.map((record,index)=>{
+  const cols=record.split("\t").map(value=>value.trim());
+  if(cols.length!==7&&cols.length!==8)throw Error("السطر "+(index+1)+" يحتاج 7 أعمدة، ويمكن إلحاق عمود الضريبة المحسوب.");
+  const row=Object.fromEntries(journalKeys.map((name,i)=>[name,cols[i]]));
+  row.tax=Object.hasOwn(aliases,row.tax)?aliases[row.tax]:row.tax;
+  row.amount=normalizeDigits(row.amount);
+  rowValue(row,"net");
+  for(const name of ["debit","credit"]){
+   const matches=accounts.filter(account=>account.code===row[name]||account.name===row[name]);
+   if(matches.length!==1)throw Error("الحساب في السطر "+(index+1)+" يحتاج رمزًا أو اسمًا مطابقًا وفريدًا.");
+   row[name]=matches[0].code;
+  }
+  return row;
+ });
+}
+const journal=$("journalForm");
+const journalFields=journal.elements;
+let journalId=null;
+let journalBaseline;
+let journalBasis;
+let reverseOf;
+const drafts=()=>state.journalDrafts||[];
+const recordList=()=>[...ordered(state.entries).map(entry=>({id:journalDocument(entry).id,entry,data:journalDocument(entry),status:"posted"})),...drafts()];
+const activeRecord=()=>recordList().find(record=>record.id===journalId);
+const journalStatus=()=>activeRecord()?.status||"new";
+const journalLocked=()=>["posted","stopped"].includes(journalStatus());
+const blankJournal=()=>({date:today,memo:"",kind:"normal",flow:"",stock:"",basis:journalSettings().basis,rows:[blankJournalRow()]});
+$("journalHead").innerHTML="<tr>"+Object.values(journalColumns).map(label=>"<th scope='col'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
+function renderJournalRow(data){
+ const tr=document.createElement("tr");
+ for(const [name,label] of Object.entries(journalColumns)){
+  const cell=tr.insertCell();
+  if(name==="vat"){cell.dataset.vat="";continue;}
+  const control=document.createElement(["debit","credit","tax"].includes(name)?"select":"input");
+  control.dataset.field=name;
+  control.setAttribute("aria-label",label);
+  if(name==="tax")control.innerHTML=options(taxCodes);
+  if(name==="debit"||name==="credit"){
+   setAccountOptions(control);
+   if(data[name]&&!state.accounts.some(a=>a.code===data[name]))control.add(new Option(data[name],data[name]));
+  }
+  if(name==="amount")control.inputMode="decimal";
+  control.value=data[name]||"";
+  cell.append(control);
+ }
+ const button=document.createElement("button");
+ button.type="button";
+ button.textContent="حذف السطر";
+ button.onclick=()=>{tr.remove();refreshJournalTotals();};
+ tr.insertCell().append(button);
+ $("journalRows").append(tr);
+}
+function readJournal(){
+ const fields=Object.fromEntries(["date","memo","kind","flow","stock"].map(name=>[name,journalFields.namedItem(name).value.trim()]));
+ const rows=[...$("journalRows").rows].map(tr=>Object.fromEntries([...tr.querySelectorAll("[data-field]")].map(control=>[control.dataset.field,control.value.trim()])));
+ return {...fields,basis:journalBasis,reverseOf,rows};
+}
+const meaningfulRows=rows=>rows.filter(row=>journalKeys.some(name=>name==="tax"?row.tax!=="none":row[name]));
+const journalDirty=()=>JSON.stringify(readJournal())!==journalBaseline;
+function refreshJournalTotals(){
+ const rows=readJournal().rows;
+ const total={net:0,vat:0};
+ rows.forEach((row,i)=>{
+  const cell=$("journalRows").rows[i].querySelector("[data-vat]");
+  try{
+   const value=rowValue(row,journalBasis);
+   total.net+=value.net;total.vat+=value.vat;
+   cell.textContent=money(value.vat);
+  }catch{cell.textContent="—";}
+ });
+ $("journalTotals").textContent="صافي المبلغ "+money(total.net)+" · الضريبة "+money(total.vat)+" · الإجمالي "+money(total.net+total.vat)+" ر.س";
+}
+function refreshJournalToolbar(){
+ const records=recordList(), index=records.findIndex(record=>record.id===journalId);
+ const current=journalStatus(), locked=journalLocked(), posted=current==="posted";
+ const disabled={save:locked,delete:!journalId||posted,previous:!records.length||index===0,next:!records.length||index===records.length-1,suspend:locked,authorize:locked,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
+ for(const button of $("journalToolbar").querySelectorAll("button"))button.disabled=Boolean(disabled[button.dataset.command]);
+ $("journalFields").disabled=locked;
+ $("journalList").replaceChildren(...records.map(record=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.textContent=(record.entry?"#"+record.entry.id:"مسودة")+ " · "+(record.data.memo||record.data.date)+" · "+journalStates[record.status];
+  if(journalId===record.id)button.setAttribute("aria-current","true");
+  button.onclick=action(()=>{if(leaveChanges())loadJournal(record.data,record.id);});
+  return button;
  }));
- addEntry(validateEntry(state,{...values,lines}));
- journal.reset();
- journal.elements.date.value=today;
- $("lines").replaceChildren();
- addLine();addLine();
- status("تم إثبات القيد وترحيله إلى دفتر الأستاذ.");
-});
+}
+function loadJournal(doc=blankJournal(),id=null,dirty=false){
+ journalId=id;
+ reverseOf=doc.reverseOf;
+ journalBasis=doc.basis;
+ const record=activeRecord();
+ journalFields.namedItem("number").value=record?.entry?.id??(id?"مسودة محفوظة":"يُمنح عند الاعتماد");
+ for(const name of ["date","memo","kind","flow","stock"])journalFields.namedItem(name).value=doc[name]||"";
+ $("journalRows").replaceChildren();
+ (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
+ $("journalTaxHint").textContent=(journalBasis==="gross"?"المبلغ المدخل شامل الضريبة.":"المبلغ المدخل قبل الضريبة.")+" يحتسب النظام الضريبة من رمز كل سطر. الحالة: "+journalStates[journalStatus()];
+ $("journalPosting").hidden=true;
+ journalBaseline=dirty?"":JSON.stringify(readJournal());
+ refreshJournalTotals();
+ refreshJournalToolbar();
+}
+function leaveChanges(){
+ return !journalDirty()||confirm("توجد تغييرات غير محفوظة. هل تريد مغادرة القيد الحالي؟");
+}
+function storeDraft(nextStatus){
+ const data=readJournal();
+ if(!dateValid(data.date))throw Error("أدخل تاريخًا صالحًا.");
+ const id=journalId||crypto.randomUUID();
+ const next={id,data:{...data,id},status:nextStatus};
+ save({...state,journalDrafts:[...drafts().filter(record=>record.id!==id),next]});
+ loadJournal(next.data,id);
+ status("حُفظ القيد بحالة "+journalStates[nextStatus]+".");
+}
+function postJournal(){
+ const data=readJournal();
+ const doc={...data,id:journalId||crypto.randomUUID(),rows:meaningfulRows(data.rows)};
+ const entry=journalToEntry(state,doc);
+ const actor=journalSettings().actor.trim();
+ if(!actor)throw Error("أدخل اسم المُرحّل من إعدادات اليومية قبل الاعتماد.");
+ const posted={...entry,id:nextId(state),journalDoc:doc,posting:{actor,at:new Date().toISOString()}};
+ save({...state,entries:[...state.entries,posted],journalDrafts:drafts().filter(record=>record.id!==doc.id)});
+ loadJournal(doc,doc.id);
+ status("اعتمد القيد رقم "+posted.id+" ورُحّل إلى دفتر الأستاذ.");
+}
+function navigateJournal(direction){
+ if(!leaveChanges())return;
+ const records=recordList(),index=records.findIndex(record=>record.id===journalId);
+ const next=records[index<0?(direction<0?records.length-1:0):index+direction];
+ if(next)loadJournal(next.data,next.id);
+}
+function showJournalDialog(title,body){
+ const dialog=$("journalDialog");
+ $("dialogTitle").textContent=title;
+ $("dialogBody").innerHTML=body;
+ dialog.returnValue="";
+ dialog.showModal();
+ return new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="ok"),{once:true}));
+}
+function postingDetails(){
+ const entry=activeRecord().entry;
+ const values=[["رقم القيد",entry.id],["تاريخ القيد",entry.date],["وقت الترحيل",entry.posting?new Date(entry.posting.at).toLocaleString("ar-SA"):"غير مسجل"],["المُرحّل",entry.posting?.actor||"غير مسجل"]];
+ if(entry.journalDoc?.reverseOf)values.push(["يعكس القيد",entry.journalDoc.reverseOf]);
+ const reversal=state.entries.find(other=>other.journalDoc?.reverseOf===entry.id);
+ if(reversal)values.push(["قيد العكس",reversal.id]);
+ $("journalPosting").innerHTML="<h3>تفاصيل الترحيل</h3>"+table(["البيان","القيمة"],values)+entryLines(entry);
+ $("journalPosting").hidden=false;
+}
+function printJournal(){
+ const doc=readJournal(), entry=activeRecord()?.entry;
+ const rows=meaningfulRows(doc.rows);
+ let net=0,vat=0;
+ const formatted=rows.map(row=>{
+  const current=rowValue(row,doc.basis);net+=current.net;vat+=current.vat;
+  return [row.center,accountName(row.debit),accountName(row.credit),taxCodes[row.tax],money(current.net),row.reference,row.remarks,money(current.vat)];
+ });
+ formatted.push(["الإجمالي","","","",money(net),"","إجمالي شامل الضريبة: "+money(net+vat),money(vat)]);
+ $("journalPrint").innerHTML="<h2>"+esc(state.company.name||"قيد يومية")+"</h2><div class='print-meta'><p>رقم القيد: "+esc(entry?.id||"غير مرحّل")+"<br>تاريخ القيد: "+esc(doc.date)+"</p><p>المُرحّل: "+esc(entry?.posting?.actor||"—")+"<br>الحالة: "+esc(journalStates[journalStatus()])+"</p></div><p>"+esc(doc.memo)+"</p>"+table(Object.values(journalColumns),formatted)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
+ document.body.classList.add("print-journal");
+ try{window.print();}finally{document.body.classList.remove("print-journal");}
+}
+function journalXml(){
+ const doc=readJournal(), record=activeRecord();
+ const tag=(name,value)=>"<"+name+">"+esc(value)+"</"+name+">";
+ const header={number:record?.entry?.id,date:doc.date,status:journalStatus(),memo:doc.memo,currency:"SAR",amountBasis:doc.basis,stockReference:doc.stock,reversalOf:doc.reverseOf,postedBy:record?.entry?.posting?.actor,postedAt:record?.entry?.posting?.at};
+ const rows=meaningfulRows(doc.rows).map(row=>"<line>"+journalKeys.map(name=>tag(name,row[name])).join("")+tag("vat",centsText(rowValue(row,doc.basis).vat))+"</line>").join("");
+ const url=URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n<journalEntry>'+Object.entries(header).map(([name,value])=>tag(name,value)).join("")+"<lines>"+rows+"</lines></journalEntry>"],{type:"application/xml;charset=utf-8"}));
+ const link=document.createElement("a");
+ link.href=url;link.download="journal-"+(record?.entry?.id||"draft")+".xml";link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const journalCommands={
+ new:()=>{if(leaveChanges())loadJournal();},
+ save:()=>storeDraft(journalStatus()==="suspended"?"suspended":"draft"),
+ delete:()=>{if(confirm("حذف المسودة نهائيًا؟")){save({...state,journalDrafts:drafts().filter(record=>record.id!==journalId)});loadJournal();}},
+ previous:()=>navigateJournal(-1),next:()=>navigateJournal(1),
+ suspend:()=>{if(!journalId||journalDirty())throw Error("احفظ المسودة أولًا أو استخدم «تعليق وحفظ».");storeDraft("suspended");},
+ authorize:postJournal,reject:()=>storeDraft("rejected"),stop:()=>storeDraft("stopped"),resume:()=>storeDraft("draft"),
+ copy:()=>{const original=readJournal();loadJournal({...original,date:today,stock:"",kind:original.kind==="adjust"?"adjust":"normal",reverseOf:undefined},null,true);},
+ revert:()=>loadJournal(activeRecord()?.data||blankJournal(),journalId),
+ print:printJournal,
+ clipboard:async()=>{
+  const doc=readJournal();
+  const clean=value=>String(value).replace(/[\t\r\n]+/g," ").replace(/^[=+@-]/,"'$&");
+  const rows=meaningfulRows(doc.rows).map(row=>[...journalKeys.map(name=>clean(row[name])),centsText(rowValue(row,doc.basis).vat)].join("\t"));
+  const clipboard=[Object.values(journalColumns).join("\t"),...rows].join("\n");
+  try{await navigator.clipboard.writeText(clipboard);}
+  catch{await showJournalDialog("نسخ سطور اليومية",'<textarea aria-label="سطور اليومية" readonly>'+esc(clipboard)+'</textarea>');return;}
+  status("نُسخت السطور إلى الحافظة.");
+ },
+ paste:async()=>{
+  if(!await showJournalDialog("لصق سطور اليومية",'<p>ألصق جدولًا مفصولًا بعلامات Tab حسب ترتيب أعمدة اليومية. استخدم رمز الحساب أو اسمه المطابق.</p><label>السطور<textarea id="journalPaste"></textarea></label>'))return;
+  const text=$("journalPaste").value;
+  for(const row of clipboardRows(text,state.accounts))renderJournalRow(row);
+  for(const tr of [...$("journalRows").rows])if(![...tr.querySelectorAll("[data-field]")].some(control=>control.dataset.field==="tax"?control.value!=="none":control.value))tr.remove();
+  refreshJournalTotals();refreshJournalToolbar();
+ },
+ posting:postingDetails,
+ stock:async()=>{
+  if(await showJournalDialog("ربط حركة مخزنية",'<label>مرجع حركة المخزون<input id="stockRef" maxlength="100" value="'+esc(journalFields.namedItem("stock").value)+'"></label>')){
+   journalFields.namedItem("stock").value=$("stockRef").value.trim();refreshJournalToolbar();
+  }
+ },
+ suspendSave:()=>storeDraft("suspended"),
+ reverse:()=>{
+  const entry=activeRecord().entry, source=journalDocument(entry);
+  const taxReverse={input:"inputReverse",output:"outputReverse",inputReverse:"input",outputReverse:"output"};
+  loadJournal({...source,date:today,memo:"عكس القيد "+entry.id+" · "+entry.memo,kind:entry.kind==="adjust"?"adjust":"normal",stock:"",reverseOf:entry.id,rows:source.rows.map(row=>({...row,debit:row.credit,credit:row.debit,tax:taxReverse[row.tax]||row.tax}))},null,true);
+  status("أُعدّ القيد العكسي. اعتمده بعد مراجعة التاريخ والمبالغ.");
+ },
+ xml:journalXml,
+ settings:async()=>{
+  const current=journalSettings();
+  if(!await showJournalDialog("إعدادات اليومية",'<label>اسم المُرحّل المحلي<input id="journalActor" value="'+esc(current.actor)+'"></label><label>أساس المبلغ للقيود الجديدة<select id="journalBasisSetting"><option value="net"'+(current.basis==="net"?" selected":"")+'>قبل الضريبة</option><option value="gross"'+(current.basis==="gross"?" selected":"")+'>شامل الضريبة</option></select></label>'))return;
+  save({...state,journalSettings:{actor:$("journalActor").value.trim(),basis:$("journalBasisSetting").value}});
+  if(!journalId&&!journalDirty())loadJournal();
+  status("حُفظت إعدادات اليومية.");
+ },
+ close:()=>{if(leaveChanges()){loadJournal();$("nav").children[0].click();}}
+};
+const journalGroups=[
+ ["المستند",[["new","جديد"],["save","حفظ"],["delete","حذف"]]],
+ ["التنقل والحالة",[["previous","السابق"],["next","التالي"],["suspend","تعليق"]]],
+ ["الاعتماد",[["authorize","اعتماد"],["reject","رفض"],["stop","إيقاف"],["resume","استئناف"]]],
+ ["النسخ والطباعة",[["copy","نسخ المستند"],["revert","تراجع عن التغييرات"],["print","طباعة"]]],
+ ["الحافظة والترحيل",[["clipboard","نسخ إلى الحافظة"],["paste","لصق من الحافظة"],["posting","تفاصيل الترحيل"]]],
+ ["المخزون والعكس",[["stock","ربط بالمخزون"],["suspendSave","تعليق وحفظ"],["reverse","عكس القيد"]]],
+ ["التصدير والإعدادات",[["xml","تصدير XML"],["settings","الإعدادات"],["close","إغلاق"]]]
+];
+for(const [name,commands] of journalGroups){
+ const group=document.createElement("fieldset");
+ const legend=document.createElement("legend");
+ legend.textContent=name;group.append(legend);
+ for(const [id,label] of commands){
+  const button=document.createElement("button");
+  button.type="button";button.textContent=label;button.dataset.command=id;
+  if(id==="authorize")button.className="primary";
+  button.onclick=action(journalCommands[id]);
+  group.append(button);
+ }
+ $("journalToolbar").append(group);
+}
+journal.onsubmit=event=>event.preventDefault();
+journal.addEventListener("input",()=>{refreshJournalTotals();refreshJournalToolbar();});
+$("journalAdd").onclick=()=>{renderJournalRow(blankJournalRow());refreshJournalToolbar();};
 $("groups").innerHTML=options(groups);
 $("accountForm").onsubmit=action(event=>{
  const account=Object.fromEntries(new FormData(event.currentTarget));
@@ -521,15 +817,15 @@ $("closeYear").onclick=action(()=>{
 $("print").onclick=()=>window.print();
 function refresh(){
  invoiceAccounts();
- for(const select of document.querySelectorAll("[data-code]"))setAccountOptions(select);
+
  setAccountOptions($("ledgerAccount"));
  if(!$("ledgerAccount").value)$("ledgerAccount").value="101";
  $("chart").innerHTML=table(["رمز الحساب","الاسم","التصنيف"],state.accounts.map(a=>[a.code,a.name,groups[a.group]]));
  const entries=ordered(state.entries).reverse();
  $("documents").innerHTML=table(["التاريخ","النوع","رقم المستند","البائع","المشتري","الإجمالي","القيد"],entries.filter(e=>e.doc).map(e=>[e.date,documentTypes[e.doc.type],e.doc.number,e.doc.seller,e.doc.buyer,money(amount(e.doc.total)),e.id]));
- $("entries").innerHTML=entries.length?entries.map(e=>'<details class="card"><summary>'+esc(e.id+" · "+e.date+" · "+entryTypes[e.kind]+" · "+e.memo)+"</summary>"+entryLines(e)+"</details>").join(""):'<p class="muted">لا توجد قيود بعد.</p>';
  ledger();
  renderReport();
+ refreshJournalToolbar();
 }
 const company=$("companyForm");
 company.elements.name.value=state.company.name;
@@ -550,7 +846,7 @@ $("backup").onclick=()=>{
  link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-addLine();addLine();applyCompany();refresh();
+loadJournal();applyCompany();refresh();
 </script>
 </body>
 </html>

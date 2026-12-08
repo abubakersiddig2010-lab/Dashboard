@@ -26,6 +26,19 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 @media(max-width:420px){.sidebar nav button{font-size:.78rem;gap:5px}.nav-icon{width:15px;height:15px}.invoice-source .row>label{width:100%}}
 @media print{body{display:block}.sidebar,.workspace-bar{display:none!important}main{max-width:none}section{box-shadow:none}}
 </style>
+<style>
+.ledger-picker{justify-content:space-between;margin-bottom:10px}.ledger-picker select{min-width:min(270px,100%)}
+.ledger-tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;padding:7px;background:#eaf3ee;border:1px solid #d6e6dc;border-radius:10px}
+.ledger-tools button{min-height:32px;padding:3px 8px;font-size:.78rem}.ledger-tools button[aria-expanded=true]{background:#c8f2dc}.ledger-tools button:disabled{opacity:.5;cursor:default}
+.ledger-panel{margin:0 0 10px;padding:8px;border:1px solid #d6e6dc;border-radius:8px}.ledger-panel label:has(input[type=checkbox]){display:flex;align-items:center;gap:5px}.ledger-panel input[type=checkbox]{min-height:auto}
+.ledger-grid{min-width:100%;width:max-content;font-size:.8rem;text-align:right}.ledger-grid th{white-space:nowrap}.ledger-grid :is(td,th){padding:5px 8px;vertical-align:middle;border-inline-end:1px solid #e0ebe5}.ledger-grid tr:nth-child(even){background:#f7faf8}
+.ledger-grid td[dir=ltr]{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}.ledger-grid td[dir=rtl]{max-width:240px;overflow-wrap:anywhere}
+.ledger-grid tr[aria-selected=true]{background:#d0efde}.ledger-grid tbody tr[data-movement]{cursor:pointer}.ledger-grid tr[data-movement]:focus-visible{outline:2px solid #167357;outline-offset:-2px}
+.ledger-grid .ledger-band td{background:#eaf3ee;font-weight:700;text-align:right}.ledger-grid thead th{background:#deeee4}
+#ledgerDirectory{margin-top:18px}#ledgerDirectory summary{cursor:pointer;color:#17654c;font-weight:700}#ledgerDialog{max-width:min(95vw,880px);width:max-content;border:1px solid #a8beb5;border-radius:12px}#ledgerDialog::backdrop{background:#103a3180}
+#ledgerDialog canvas{display:block;width:min(72vw,680px);max-width:100%;height:auto}#ledgerDialog form{margin-top:12px}
+@media print{body.print-ledger main>section:not(#ledger),body.print-ledger :is(#ledgerTools,.ledger-panel,#ledgerDirectory,#ledgerDialog){display:none!important}body.print-ledger #ledger{padding:0;border:0}body.print-ledger #ledgerTable .scroll{overflow:visible}body.print-ledger .ledger-grid{width:100%;font-size:8pt}body.print-ledger .ledger-grid :is(th,td){padding:2pt;white-space:normal;overflow-wrap:anywhere}body.print-ledger .ledger-grid thead{display:table-header-group}body.print-ledger .ledger-grid tr{break-inside:avoid}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -78,7 +91,31 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <article id="journalPrint" hidden></article>
 </section>
 <section id="ledger" hidden>
-<h2>دفتر الأستاذ ودليل الحسابات</h2>
+<div id="ledgerStatement">
+<h2>كشف حساب الأستاذ العام</h2>
+<div class="row ledger-picker"><label>الحساب<select id="ledgerAccount"></select></label><output id="ledgerSummary" aria-live="polite"></output></div>
+<div id="ledgerTools" class="ledger-tools" role="group" aria-label="أدوات كشف الحساب" dir="ltr">
+<button data-ledger="back" title="Back">رجوع</button><button data-ledger="refresh" title="Refresh">تحديث</button>
+<button data-ledger="print" title="Print">طباعة</button><button data-ledger="export" title="Export">تصدير</button>
+<button data-ledger="graph" title="Graph">رسم بياني</button><button data-ledger="track" title="Backtrack" disabled>تتبع القيد</button>
+<button data-ledger="columns" title="Customize">تخصيص</button><button data-ledger="filter" title="Filter">تصفية</button>
+<button data-ledger="options" title="Options">خيارات</button><button data-ledger="analyze" title="Analyze">تحليل</button>
+<button data-ledger="cross" title="Cross-reference" disabled>مرجع تبادلي</button><button data-ledger="exit" title="Exit">خروج</button>
+</div>
+<form id="ledgerFilters" class="row ledger-panel" hidden>
+<label>من تاريخ<input name="from" type="date"></label><label>إلى تاريخ<input name="to" type="date"></label>
+<label>من مبلغ<input name="min" type="number" min="0" step=".01"></label><label>إلى مبلغ<input name="max" type="number" min="0" step=".01"></label>
+<label>بحث في القيد<input name="query" type="search"></label><button class="primary">تطبيق</button><button type="reset">مسح</button>
+</form>
+<fieldset id="ledgerColumns" class="row ledger-panel" hidden><legend>الأعمدة المعروضة</legend></fieldset>
+<fieldset id="ledgerOptions" class="row ledger-panel" hidden><legend>خيارات العرض</legend>
+<label><input id="ledgerOpening" type="checkbox" checked> إظهار الرصيد الافتتاحي</label>
+<label><input id="ledgerMonth" type="checkbox"> تجميع العرض حسب الشهر</label>
+</fieldset>
+<div id="ledgerTable"></div>
+</div>
+<dialog id="ledgerDialog"><h3 id="ledgerDialogTitle"></h3><div id="ledgerDialogBody"></div><form method="dialog"><button>إغلاق</button></form></dialog>
+<details id="ledgerDirectory"><summary>دليل الحسابات وإضافة حساب</summary>
 <form id="accountForm" class="row">
 <label>رمز الحساب<input name="code" required pattern="[0-9]{3,8}"></label>
 <label>اسم الحساب<input name="name" required></label>
@@ -86,7 +123,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <button class="primary">إضافة حساب</button>
 </form>
 <div id="chart"></div>
-<label>حركة الحساب<select id="ledgerAccount"></select></label><div id="ledgerTable"></div>
+</details>
 </section>
 <section id="reports" hidden>
 <h2>التقارير والإقفال</h2>
@@ -238,6 +275,7 @@ function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
 const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع"};
+let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
@@ -247,6 +285,8 @@ for(const [id,label] of Object.entries(sections)){
  button.setAttribute("aria-current",id==="invoice"?"page":"false");
  button.setAttribute("aria-selected",String(id==="invoice"));
  button.onclick=()=>{
+  if(id==="ledger"&&activeSection!=="ledger")ledgerPreviousSection=activeSection;
+  activeSection=id;
   for(const [index,section] of Object.keys(sections).entries()){
    $(section).hidden=section!==id;
    $("nav").children[index].setAttribute("aria-selected",String(section===id));
@@ -265,6 +305,7 @@ const fields=[
  ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
  ["original","مرجع الفاتورة الأصلية للإشعار","text"],["total","الإجمالي شامل الضريبة","number",true],
  ["vat","مبلغ الضريبة","number"],["activity","نوع النشاط","text"],
+ ["retention","الاستقطاع للعرض في الكشف","number"],
  ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
  ["payment","التسوية",'<select><option value="credit">آجل</option><option value="cash">نقدي</option></select>'],
  ["account","حساب الإيراد / المشتريات","<select></select>"]
@@ -747,19 +788,185 @@ $("accountForm").onsubmit=action(event=>{
 function ordered(entries){
  return [...entries].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
 }
-function ledger(){
- const code=$("ledgerAccount").value;
- let running=0;
+const ledgerHeaders={number:"#",date:"التاريخ",voucher:"رقم السند",counter:"الحساب المقابل",debit:"مدين",credit:"دائن",balance:"الرصيد",remarks:"ملاحظات",invoice:"رقم فاتورة المورد",narration:"البيان",retention:"الاستقطاع",vat:"الضريبة"};
+const ledgerNumbers=new Set(["number","date","voucher","debit","credit","balance","retention","vat"]);
+const ledgerBalance=value=>money(Math.abs(value))+(value<0?" Cr":value>0?" Dr":"");
+const ledgerVoucher=entry=>({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",close:"CLS"}[entry.kind]||"NV")+" "+entry.id;
+let ledgerFilter={},ledgerView,ledgerSelection="";
+const ledgerVisible=()=>Array.from($("ledgerColumns").querySelectorAll("input:checked"),input=>input.value);
+for(const [key,label] of Object.entries(ledgerHeaders)){
+ const wrapper=document.createElement("label");
+ const input=document.createElement("input");
+ input.type="checkbox";input.value=key;input.checked=true;
+ if(key==="voucher"||key==="balance")input.disabled=true;
+ wrapper.append(input,document.createTextNode(label));
+ $("ledgerColumns").append(wrapper);
+}
+function ledgerMovements(data,code,filter){
+ const names=new Map(data.accounts.map(account=>[account.code,account.name]));
+ let running=0,opening=0;
  const rows=[];
- for(const entry of ordered(state.entries)){
-  for(const item of entry.lines.filter(item=>item.code===code)){
+ for(const entry of ordered(data.entries)){
+  if(filter.to&&entry.date>filter.to)break;
+  for(const [index,item] of entry.lines.entries()){
+   if(item.code!==code)continue;
    running+=item.debit-item.credit;
-   rows.push([entry.date,entry.id,entry.memo,money(item.debit),money(item.credit),money(Math.abs(running))+(running<0?" دائن":running?" مدين":"")]);
+   if(filter.from&&entry.date<filter.from){opening=running;continue;}
+   const related=entry.lines.filter(other=>other!==item&&(item.row==null||other.row===item.row));
+   const opposite=related.filter(other=>item.debit?other.credit:other.debit);
+   const counter=[...new Set((opposite.length?opposite:related).map(other=>names.get(other.code)||other.code))].join("، ");
+   const purchase=["purchase","purchaseCredit"].includes(entry.doc?.type);
+   const postedTax=(item.row==null?entry.lines:[item,...related]).filter(other=>["130","210"].includes(other.code)).reduce((total,other)=>total+other.debit+other.credit,0);
+   const vat=entry.doc?.vat?amount(entry.doc.vat):postedTax;
+   const retention=item.retention??(entry.doc?.retention?amount(entry.doc.retention):null);
+   const row={id:entry.id+":"+index,entry,item,balance:running,debit:item.debit,credit:item.credit,date:entry.date,voucher:ledgerVoucher(entry),counter,remarks:item.remarks||"",invoice:purchase?entry.doc.number:"",narration:[entry.memo,entry.doc?.seller].filter(Boolean).join(" · "),retention,vat};
+   const movement=item.debit+item.credit;
+   if((filter.min!=null&&movement<filter.min)||(filter.max!=null&&movement>filter.max))continue;
+   if(filter.query&&!([row.voucher,row.counter,row.remarks,row.invoice,row.narration,item.reference,entry.doc?.number].join(" ").toLowerCase().includes(filter.query)))continue;
+   rows.push(row);
   }
  }
- $("ledgerTable").innerHTML=table(["التاريخ","القيد","البيان","مدين","دائن","الرصيد"],rows);
+ return {rows,opening,closing:running, debit:rows.reduce((sum,row)=>sum+row.debit,0),credit:rows.reduce((sum,row)=>sum+row.credit,0)};
 }
-$("ledgerAccount").onchange=ledger;
+function ledgerValue(row,key,index,raw=false){
+ if(key==="number")return index+1;
+ if(key==="balance")return raw?centsText(row.balance):ledgerBalance(row.balance);
+ if(["debit","credit","vat","retention"].includes(key)){
+  const value=row[key];
+  return value===null?"":raw?centsText(value):value?money(value):"";
+ }
+ return row[key];
+}
+function ledger(){
+ const code=$("ledgerAccount").value,keys=ledgerVisible();
+ ledgerView=ledgerMovements(state,code,ledgerFilter);
+ const {rows,opening,closing}=ledgerView;
+ if(!rows.some(row=>row.id===ledgerSelection))ledgerSelection="";
+ const band=(label,value="")=>'<tr class="ledger-band"><td dir="rtl" colspan="'+keys.length+'">'+esc(label+(value?" · "+value:""))+"</td></tr>";
+ let body=$("ledgerOpening").checked?band("الرصيد الافتتاحي",ledgerBalance(opening)):"";
+ let month="";
+ for(const [index,row] of rows.entries()){
+  if($("ledgerMonth").checked&&month!==row.date.slice(0,7)){month=row.date.slice(0,7);body+=band(month);}
+  body+='<tr tabindex="0" data-movement="'+esc(row.id)+'" aria-selected="'+(row.id===ledgerSelection)+'">'+keys.map(key=>'<td dir="'+(ledgerNumbers.has(key)?"ltr":"rtl")+'">'+esc(ledgerValue(row,key,index))+"</td>").join("")+"</tr>";
+ }
+ if(!rows.length)body+=band("لا توجد حركات مطابقة.");
+ $("ledgerTable").innerHTML='<div class="scroll" tabindex="0" role="region" aria-label="حركات كشف الحساب"><table class="ledger-grid" dir="ltr"><thead><tr>'+keys.map(key=>'<th dir="rtl" scope="col">'+esc(ledgerHeaders[key])+"</th>").join("")+"</tr></thead><tbody>"+body+"</tbody></table></div>";
+ $("ledgerSummary").textContent=rows.length+" حركة · رصيد نهاية الفترة "+ledgerBalance(closing);
+ $("ledgerSummary").dir="rtl";
+ for(const button of $("ledgerTools").querySelectorAll('[data-ledger="track"],[data-ledger="cross"]'))button.disabled=!ledgerSelection;
+}
+for(const id of ["ledgerColumns","ledgerOpening","ledgerMonth","ledgerAccount"])$(id).onchange=ledger;
+$("ledgerFilters").onsubmit=action(event=>{
+ const data=Object.fromEntries(new FormData(event.currentTarget));
+ const min=data.min===""?null:amount(data.min),max=data.max===""?null:amount(data.max);
+ if(data.from&&data.to&&data.from>data.to||min!==null&&max!==null&&min>max)throw Error("راجع ترتيب حدود التصفية.");
+ ledgerFilter={from:data.from,to:data.to,min,max,query:data.query.trim().toLowerCase()};ledger();status("");
+});
+$("ledgerFilters").onreset=()=>{ledgerFilter={};ledger();status("");};
+function selectLedgerRow(row){
+ if(!row)return;
+ ledgerSelection=row.dataset.movement;
+ for(const other of $("ledgerTable").querySelectorAll("tr[data-movement]"))other.setAttribute("aria-selected",String(other===row));
+ for(const button of $("ledgerTools").querySelectorAll('[data-ledger="track"],[data-ledger="cross"]'))button.disabled=false;
+}
+$("ledgerTable").onclick=event=>selectLedgerRow(event.target.closest("tr[data-movement]"));
+$("ledgerTable").onkeydown=event=>{
+ if(!["Enter"," "].includes(event.key)||!event.target.matches("tr[data-movement]"))return;
+ event.preventDefault();selectLedgerRow(event.target);
+};
+function ledgerDialog(title,body){
+ $("ledgerDialogTitle").textContent=title;
+ $("ledgerDialogBody").innerHTML=body;
+ if(!$("ledgerDialog").open)$("ledgerDialog").showModal();
+}
+function ledgerEntryDetail(entry){
+ const doc=entry.doc;
+ const details=[["التاريخ",entry.date],["البيان",entry.memo]];
+ if(doc)details.push(["نوع المستند",documentTypes[doc.type]],["رقم المستند",doc.number],["الفاتورة الأصلية",doc.original],["البائع",doc.seller],["المشتري",doc.buyer],["الإجمالي",money(amount(doc.total))],["الضريبة",money(amount(doc.vat||"0"))]);
+ else if(entry.journalDoc?.stock)details.push(["مرجع المخزون",entry.journalDoc.stock]);
+ return table(["الحقل","القيمة"],details.filter(([,value])=>value))+table(["الحساب","مدين","دائن","المرجع","ملاحظات"],entry.lines.map(item=>[accountName(item.code),money(item.debit),money(item.credit),item.reference,item.remarks]));
+}
+function ledgerReferences(entry,entries){
+ const supplier=doc=>(doc?.sellerVat||doc?.seller||"").trim().toLowerCase();
+ const number=value=>String(value??"").trim().toLowerCase();
+ const doc=entry.doc;
+ const refs=item=>new Set(item.lines.map(line=>number(line.reference)).filter(Boolean));
+ const sourceRefs=refs(entry);
+ return ordered(entries).filter(other=>{
+  if(other.id===entry.id)return false;
+  if(entry.journalDoc?.reverseOf===other.id||other.journalDoc?.reverseOf===entry.id)return true;
+  const target=other.doc;
+  const targetRefs=refs(other);
+  return Boolean(doc&&target&&supplier(doc)&&supplier(doc)===supplier(target)&&
+   (number(doc.original)&&number(doc.original)===number(target.number)||number(target.original)&&number(target.original)===number(doc.number))||
+   doc&&!target&&targetRefs.has(number(doc.number))||target&&!doc&&sourceRefs.has(number(target.number))||
+   entry.journalDoc?.stock&&entry.journalDoc.stock===other.journalDoc?.stock);
+ });
+}
+function ledgerPrint(){
+ document.body.classList.add("print-ledger");
+ try{window.print();}finally{document.body.classList.remove("print-ledger");}
+}
+function ledgerExport(){
+ const keys=ledgerVisible();
+ const quote=value=>'"'+String(value).replace(/"/g,'""')+'"';
+ const encode=value=>quote(typeof value==="string"&&/^[\s]*[=+\-@\t\r\n]/.test(value)?"'"+value:value);
+ const records=[keys.map(key=>encode(ledgerHeaders[key]))];
+ if($("ledgerOpening").checked)records.push(keys.map(key=>key==="voucher"?encode("الرصيد الافتتاحي"):key==="balance"?quote(centsText(ledgerView.opening)):quote("")));
+ for(const [index,row] of ledgerView.rows.entries())records.push(keys.map(key=>{
+  const value=ledgerValue(row,key,index,true);
+  return ["balance","credit","debit","retention","vat"].includes(key)?quote(value):encode(value);
+ }));
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+records.map(row=>row.join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+ const link=document.createElement("a");link.href=url;link.download="ledger-"+$("ledgerAccount").value+".csv";link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function ledgerGraph(){
+ const rows=ledgerView.rows;
+ if(!rows.length){ledgerDialog("تغيّر رصيد الحساب","<p>لا توجد حركات مطابقة.</p>");return;}
+ const values=rows.map(row=>row.balance);
+ const min=values.reduce((a,b)=>Math.min(a,b)),max=values.reduce((a,b)=>Math.max(a,b));
+ const lo=Math.min(0,min),hi=Math.max(0,max);
+ ledgerDialog("تغيّر رصيد الحساب",'<canvas id="ledgerPlot" width="680" height="250" role="img" aria-label="الرصيد التراكمي للحركات المعروضة"></canvas><p>'+esc(rows[0].date+" — "+rows.at(-1).date+" · أدنى رصيد "+ledgerBalance(min)+" · أعلى رصيد "+ledgerBalance(max))+"</p>");
+ const ctx=$("ledgerPlot").getContext("2d");
+ const position=(value,index)=>[24+(rows.length===1?316:index*632/(rows.length-1)),224-(value-lo)*198/(hi-lo||1)];
+ const zero=position(0,0)[1];
+ ctx.strokeStyle="#9bbbad";ctx.beginPath();ctx.moveTo(24,zero);ctx.lineTo(656,zero);ctx.stroke();
+ ctx.strokeStyle="#167357";ctx.lineWidth=3;ctx.beginPath();
+ for(const [index,value] of values.entries())index?ctx.lineTo(...position(value,index)):ctx.moveTo(...position(value,index));
+ ctx.stroke();
+ const [x,y]=position(values.at(-1),rows.length-1);ctx.fillStyle="#167357";ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();
+}
+const ledgerCommands={
+ back:()=> $("nav").children[Object.keys(sections).indexOf(ledgerPreviousSection)].click(),
+ refresh:()=>{state=JSON.parse(localStorage.getItem(key)||"null")||blank();refresh();status("تم تحديث كشف الحساب.");},
+ print:ledgerPrint,
+ export:()=>{
+  ledgerDialog("تصدير كشف الحساب",'<div class="row"><button id="ledgerCsv">CSV لبرنامج Excel</button><button id="ledgerPdf">حفظ PDF من نافذة الطباعة</button></div>');
+  $("ledgerCsv").onclick=ledgerExport;$("ledgerPdf").onclick=()=>{$("ledgerDialog").close();ledgerPrint();};
+ },
+ graph:ledgerGraph,
+ track:()=>{const entry=ledgerView.rows.find(row=>row.id===ledgerSelection)?.entry;if(entry)ledgerDialog("أصل السند "+ledgerVoucher(entry),ledgerEntryDetail(entry));},
+ analyze:()=>{
+  const {rows,opening,closing,debit,credit}=ledgerView;
+  ledgerDialog("تحليل حركة الحساب",table(["المؤشر","القيمة"],[["عدد الحركات",rows.length],["إجمالي المدين المعروض",money(debit)],["إجمالي الدائن المعروض",money(credit)],["صافي الحركات المعروضة",ledgerBalance(debit-credit)],["الرصيد الافتتاحي",ledgerBalance(opening)],["رصيد نهاية الفترة",ledgerBalance(closing)],["متوسط قيمة الحركة",rows.length?money(Math.round((debit+credit)/rows.length)):"—"]]));
+ },
+ cross:()=>{
+  const entry=ledgerView.rows.find(row=>row.id===ledgerSelection)?.entry;if(!entry)return;
+  const related=ledgerReferences(entry,state.entries);
+  ledgerDialog("المستندات المرتبطة",related.length?related.map(item=>'<details><summary>'+esc(ledgerVoucher(item)+" · "+item.memo)+'</summary>'+ledgerEntryDetail(item)+"</details>").join(""):"<p>لا توجد مستندات مرتبطة بمرجع مسجّل.</p>");
+ },
+ exit:()=> $("nav").children[0].click()
+};
+const ledgerPanels={columns:"ledgerColumns",filter:"ledgerFilters",options:"ledgerOptions"};
+for(const button of $("ledgerTools").querySelectorAll("button")){
+ const command=button.dataset.ledger;
+ if(ledgerPanels[command]){
+  const panel=$(ledgerPanels[command]);
+  button.setAttribute("aria-controls",panel.id);button.setAttribute("aria-expanded","false");
+  button.onclick=()=>{panel.hidden=!panel.hidden;button.setAttribute("aria-expanded",String(!panel.hidden));};
+ }else button.onclick=action(ledgerCommands[command]);
+}
 const reportTypes={before:"ميزان المراجعة قبل التسويات",after:"ميزان المراجعة بعد التسويات",post:"ميزان المراجعة بعد الإقفال",income:"قائمة الدخل",position:"قائمة المركز المالي",equity:"قائمة التغيرات في حقوق الملكية",cash:"قائمة التدفقات النقدية",ratios:"التحليل المالي"};
 $("reportType").innerHTML=options(reportTypes);
 $("year").value=today.slice(0,4);

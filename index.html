@@ -54,6 +54,11 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #billFiles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#billFiles button{min-height:32px;padding:4px 8px;font-size:.8rem}
 #billStatus{padding-inline:0}#billActions button{font-size:.82rem}
 </style>
+<style>
+.workspace-bar{flex-wrap:wrap}.company-switch{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.company-switch button,.company-switch select{min-height:36px;font-size:.84rem;padding:4px 8px}.company-switch select{max-width:min(46vw,250px)}.company-switch img{width:36px;height:36px;object-fit:contain;background:white;border:1px solid #d6e6dc;border-radius:7px;padding:3px}
+#newCompanyDialog{border:1px solid #bacfc4;border-radius:14px;padding:18px;width:min(95vw,610px);color:inherit}#newCompanyDialog::backdrop{background:#103a3180}#newCompanyError{color:#a01826}
+@media print{#monthClosing,#newCompanyDialog{display:none!important}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -62,7 +67,16 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
 </aside>
 <main>
-<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><span class="currency">الريال السعودي</span></div>
+<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><label>الشركة<select id="companySwitch" aria-label="الشركة النشطة"></select></label><button id="openCompany" type="button">إضافة شركة</button><span class="currency">الريال السعودي</span></div></div>
+<dialog id="newCompanyDialog" aria-labelledby="newCompanyTitle">
+<form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
+<label>اسم الشركة<input name="name" required maxlength="160"></label>
+<label>رمز الترقيم<input name="code" required pattern="[A-Za-z0-9]{1,10}" maxlength="10" dir="ltr" placeholder="A01"></label>
+<label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
+<label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"></label>
+<label>العملة<select name="currency" required><option value="SAR">الريال السعودي (SAR)</option></select></label>
+</div><p class="muted">تبدأ الشركة بدليل حسابات قياسي وعدادات مستقلة.</p><p id="newCompanyError" role="alert"></p><div class="row"><button class="primary">إنشاء وفتح الشركة</button><button id="cancelCompany" type="button">إلغاء</button></div></form>
+</dialog>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <h2>استيراد فاتورة</h2>
@@ -216,12 +230,15 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <div class="row"><label>السنة المالية الميلادية<input id="year" type="number" min="1900" max="9998"></label>
 <label>التقرير<select id="reportType"></select></label>
 <button id="closeYear">إقفال السنة</button><button id="print">طباعة التقرير</button></div>
+<div class="row" id="monthClosing"><label>الفترة الشهرية<input id="closingMonth" type="month"></label><button id="closeMonth" type="button">إقفال الشهر</button><output id="closedMonths"></output></div>
 <div id="report"></div>
 </section>
 <section id="settings" hidden>
 <h2>المنشأة والمراجع</h2>
-<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}"></label><button class="primary">حفظ بيانات المنشأة</button></form>
-<p>القيود والفواتير محفوظة في هذا المتصفح. احتفظ بنسخة احتياطية في مكان خاص.</p><button id="backup">تنزيل نسخة احتياطية</button>
+<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
+<h3>حالة الوصول والربط</h3>
+<p>مساحات محلية · صلاحيات المستخدمين وربط زاتكا غير مفعّلين على هذا الإصدار.</p>
 <h3>أساس إعداد التقارير</h3><p>يعرض النظام تقارير داخلية على أساس الاستحقاق وبالريال السعودي، مع استخدام الطريقة المباشرة لتصنيف حركات النقد. اختر حساب المشتريات بحسب طبيعة العملية وقابلية استرداد الضريبة. سجل تكلفة المبيعات والإهلاك والاستحقاقات يدويًا وفق سياسة المنشأة. القوائم المعروضة تحتاج إلى مراجعة محاسبية وإفصاحات قبل اعتمادها.</p>
 <ul><li><a href="https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf">هيئة الزكاة والضريبة والجمارك — دليل الفوترة الإلكتروني</a></li><li><a href="https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/">IAS 7 — التدفقات النقدية</a></li><li><a href="https://www.ifrs.org/supporting-implementation/supporting-materials-by-ifrs-standards/ifrs-18/key-terms/">IFRS 18 — العرض والإفصاح</a></li></ul>
 </section>
@@ -238,8 +255,22 @@ const entryTypes={normal:"يومية",adjust:"تسوية",invoice:"مستند",c
 const assetGroups=["cash","receivable","inventory","currentAsset","fixedAsset"];
 const liabilityGroups=["currentLiability","longLiability"];
 const temporary=["revenue","cost","expense"];
-const key="daftar.accounting.v1";
-const blank=()=>({company:{name:"",vat:""},accounts:defaultAccounts.map(([code,name,group])=>({code,name,group})),entries:[],closed:[]});
+const legacyKey="daftar.accounting.v1",companyRegistryKey="daftar.companies.v1",companySessionKey="daftar.activeCompany.v1";
+const defaultCompanyId="primary";
+const companyIds=()=>[defaultCompanyId,...new Set((JSON.parse(localStorage.getItem(companyRegistryKey)||"[]")).filter(id=>typeof id==="string"&&/^[a-z0-9-]{36}$/.test(id)))];
+const requestedCompany=sessionStorage.getItem(companySessionKey);
+const companyId=companyIds().includes(requestedCompany)?requestedCompany:defaultCompanyId;
+const companyKey=id=>id===defaultCompanyId?legacyKey:legacyKey+"."+id;
+const key=companyKey(companyId);
+const blank=()=>({company:{name:"",vat:"",registration:"",currency:"SAR"},accounts:defaultAccounts.map(([code,name,group])=>({code,name,group})),entries:[],closed:[],closedMonths:[]});
+let companySnapshot;
+function readCompanyState(){
+ companySnapshot=localStorage.getItem(key);
+ return JSON.parse(companySnapshot||"null")||blank();
+}
+function isPeriodLocked(data,date){
+ return data.closed.some(year=>date<=year+"-12-31")||(data.closedMonths||[]).includes(date.slice(0,7));
+}
 const isCash=(accounts,code)=>accounts.find(account=>account.code===code)?.group==="cash";
 function amount(value){
  if(!/^\d+(\.\d{1,2})?$/.test(String(value)))throw Error("أدخل مبلغًا موجبًا بدقتين عشريتين كحد أقصى.");
@@ -256,7 +287,7 @@ function dateValid(date){
 function validateEntry(state,entry){
  const {date,lines,kind,flow}=entry;
  if(!dateValid(date)||!entry.memo.trim())throw Error("أدخل تاريخًا صحيحًا وبيانًا للقيد.");
- if(kind!=="close"&&state.closed.some(year=>date<=year+"-12-31"))throw Error("تاريخ القيد يقع ضمن فترة مقفلة.");
+ if(kind!=="close"&&isPeriodLocked(state,date))throw Error("تاريخ القيد يقع ضمن فترة مقفلة.");
  if(lines.length<2||lines.some(({code,debit,credit})=>!state.accounts.some(a=>a.code===code)||![debit,credit].every(n=>Number.isSafeInteger(n)&&n>=0)||Boolean(debit)===Boolean(credit)))throw Error("كل طرف يحتاج حسابًا ومبلغًا مدينًا أو دائنًا.");
  const debit=lines.reduce((sum,line)=>sum+line.debit,0);
  const credit=lines.reduce((sum,line)=>sum+line.credit,0);
@@ -331,7 +362,7 @@ function closePeriod(state,year){
 }
 const nextId=state=>Math.max(0,...state.entries.map(entry=>entry.id))+1;
 const $=id=>document.getElementById(id);
-let state=JSON.parse(localStorage.getItem(key)||"null")||blank();
+let state=readCompanyState();
 const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const money=value=>new Intl.NumberFormat("ar-SA",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -353,7 +384,10 @@ function action(callback){
  };
 }
 function save(next){
- localStorage.setItem(key,JSON.stringify(next));
+ if(localStorage.getItem(key)!==companySnapshot)throw Error("تم تحديث بيانات هذه الشركة في تبويب آخر. حدّث الصفحة قبل إعادة الحفظ.");
+ const snapshot=JSON.stringify(next);
+ localStorage.setItem(key,snapshot);
+ companySnapshot=snapshot;
  state=next;
  refresh();
 }
@@ -1030,7 +1064,7 @@ function ledgerGraph(){
 }
 const ledgerCommands={
  back:()=> $("nav").children[Object.keys(sections).indexOf(ledgerPreviousSection)].click(),
- refresh:()=>{state=JSON.parse(localStorage.getItem(key)||"null")||blank();refresh();status("تم تحديث كشف الحساب.");},
+ refresh:()=>{state=readCompanyState();refresh();status("تم تحديث كشف الحساب.");},
  print:ledgerPrint,
  export:()=>{
   ledgerDialog("تصدير كشف الحساب",'<div class="row"><button id="ledgerCsv">CSV لبرنامج Excel</button><button id="ledgerPdf">حفظ PDF من نافذة الطباعة</button></div>');
@@ -1147,6 +1181,21 @@ $("closeYear").onclick=action(()=>{
  status("أُقفلت السنة وحُوّلت نتيجتها إلى الأرباح المحتجزة.");
 });
 $("print").onclick=()=>window.print();
+$("closingMonth").value=today.slice(0,7);
+function updateMonthClosing(){
+ const month=$("closingMonth").value;
+ const valid=dateValid(month+"-01");
+ $("closeMonth").disabled=!valid||isPeriodLocked(state,month+"-01");
+ $("closedMonths").textContent=valid&&isPeriodLocked(state,month+"-01")?"الفترة مقفلة":"الأشهر المقفلة: "+((state.closedMonths||[]).slice().sort().join("، ")||"لا توجد");
+}
+$("closingMonth").oninput=updateMonthClosing;
+$("closeMonth").onclick=action(()=>{
+ const month=$("closingMonth").value;
+ if(!dateValid(month+"-01")||isPeriodLocked(state,month+"-01"))throw Error("اختر شهرًا مفتوحًا صالحًا.");
+ if(!confirm("إقفال "+month+" لهذه الشركة يمنع ترحيل قيود جديدة في هذا الشهر. هل تريد المتابعة؟"))return;
+ save({...state,closedMonths:[...(state.closedMonths||[]),month]});
+ status("أُقفلت الفترة الشهرية "+month+" لهذه الشركة.");
+});
 function refresh(){
  invoiceAccounts();
 
@@ -1157,16 +1206,77 @@ function refresh(){
  $("documents").innerHTML=table(["التاريخ","النوع","رقم المستند","البائع","المشتري","الإجمالي","القيد"],entries.filter(e=>e.doc).map(e=>[e.date,documentTypes[e.doc.type],e.doc.number,e.doc.seller,e.doc.buyer,money(amount(e.doc.total)),e.id]));
  ledger();
  renderReport();
+ updateMonthClosing();
  refreshJournalToolbar();
 }
 const company=$("companyForm");
-company.elements.name.value=state.company.name;
-company.elements.vat.value=state.company.vat;
-company.onsubmit=action(()=>{
- const fields=Object.fromEntries(new FormData(company));
- fields.name=fields.name.trim();
+for(const name of ["name","vat","registration"])company.elements.namedItem(name).value=state.company[name]||"";
+function companyDirectory(){
+ return companyIds().map(id=>{
+  const profile=id===companyId?state.company:JSON.parse(localStorage.getItem(companyKey(id))||"null")?.company;
+  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||""};
+ });
+}
+function renderCompanySwitch(){
+ $("companySwitch").innerHTML=companyDirectory().map(item=>option(item.id,item.name+(item.code?" · "+item.code:""))).join("");
+ $("companySwitch").value=companyId;
+ const logo=$("workspaceLogo"),image=state.company.logo;
+ logo.hidden=!image;
+ if(image)logo.src=image;else logo.removeAttribute("src");
+}
+function openCompany(id){
+ sessionStorage.setItem(companySessionKey,id);
+ sessionStorage.setItem(companySessionKey+".section",activeSection);
+ location.reload();
+}
+$("companySwitch").onchange=()=>{
+ const id=$("companySwitch").value;
+ if(id!==companyId&&leaveChanges())openCompany(id);
+ else $("companySwitch").value=companyId;
+};
+$("openCompany").onclick=()=>{$("newCompanyError").textContent="";$("newCompanyDialog").showModal();};
+$("cancelCompany").onclick=()=>$("newCompanyDialog").close();
+$("newCompanyForm").onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,fields=Object.fromEntries(Array.from(new FormData(form),([name,value])=>[name,value.trim()]));
+ fields.code=fields.code.toUpperCase();
+ const submit=form.querySelector('[type="submit"]')||form.querySelector("button.primary");
+ submit.disabled=true;
+ try{
+  if(!fields.name||!/^[A-Z0-9]{1,10}$/.test(fields.code))throw Error("أدخل اسم الشركة ورمز ترقيم صالحًا.");
+  if(!leaveChanges())return;
+  const create=()=>{
+   if(companyDirectory().some(item=>item.code===fields.code))throw Error("رمز الترقيم مستخدم. اختر رمزًا آخر.");
+   const id=crypto.randomUUID();
+   const registry=companyIds().filter(item=>item!==defaultCompanyId);
+   localStorage.setItem(companyKey(id),JSON.stringify({...blank(),company:fields}));
+   try{localStorage.setItem(companyRegistryKey,JSON.stringify([...registry,id]));}
+   catch(error){localStorage.removeItem(companyKey(id));throw error;}
+   openCompany(id);
+  };
+  if(navigator.locks)await navigator.locks.request(companyRegistryKey,create);else create();
+ }catch(error){$("newCompanyError").textContent=error.name==="QuotaExceededError"?"مساحة المتصفح غير كافية لإنشاء شركة.":error.message;}
+ finally{submit.disabled=false;}
+};
+function readCompanyLogo(file){
+ return new Promise((resolve,reject)=>{
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>256*1024){
+   reject(Error("اختر شعار PNG أو JPEG أو WebP بحجم لا يتجاوز ٢٥٦ كيلوبايت."));return;
+  }
+  const reader=new FileReader();
+  reader.onerror=()=>reject(Error("تعذرت قراءة الشعار."));
+  reader.onload=()=>resolve(reader.result);
+  reader.readAsDataURL(file);
+ });
+}
+company.onsubmit=action(async()=>{
+ const {name,vat,registration,logo}=Object.fromEntries(new FormData(company));
+ const fields={...state.company,name:name.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR"};
  if(!fields.name)throw Error("أدخل اسم المنشأة.");
+ if(logo?.size)fields.logo=await readCompanyLogo(logo);
  save({...state,company:fields});
+ company.elements.logo.value="";
+ renderCompanySwitch();
  applyCompany();
  status("تم حفظ بيانات المنشأة.");
 });
@@ -1174,7 +1284,7 @@ $("backup").onclick=()=>{
  const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
  const link=document.createElement("a");
  link.href=url;
- link.download="daftar-"+today+".json";
+ link.download="daftar-"+(state.company.code||"primary")+"-"+today+".json";
  link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
@@ -1191,13 +1301,15 @@ function progressNumber(data){
  const previous=data.progressSequence||0;
  const existing=new Set(data.entries.map(entry=>entry.doc?.number?.trim().toUpperCase()));
  let sequence=previous,number;
- do{number="INV-PRO-"+String(++sequence).padStart(6,"0");}while(existing.has(number));
+ const prefix=data.company.code?"INV-"+data.company.code+"-":"INV-PRO-";
+ do{number=prefix+String(++sequence).padStart(6,"0");}while(existing.has(number));
  return {sequence,number};
 }
 function refreshProgress(){
  const fields=progressForm.elements;
  if(!fields.seller.value)fields.seller.value=state.company.name;
  if(!fields.sellerVat.value)fields.sellerVat.value=state.company.vat;
+ if(!fields.registration.value)fields.registration.value=state.company.registration||"";
  fields.number.value=progressNumber(state).number;
  const history=$("progressHistory"),selected=history.value;
  history.innerHTML=option("","اختر مستخلصًا محفوظًا")+ordered(state.entries).reverse().filter(entry=>entry.doc?.progress).map(entry=>option(entry.id,entry.doc.number+" · "+entry.doc.buyer)).join("");
@@ -1349,7 +1461,7 @@ progressForm.onsubmit=action(async()=>{
  const button=progressForm.querySelector('[type="submit"]');button.disabled=true;
  try{
   const post=()=>{
-   const current=JSON.parse(localStorage.getItem(key)||"null")||blank();
+   const current=state=readCompanyState();
    const serial=progressNumber(current);
    const savedDoc={...doc,number:serial.number,items};
    save(progressPosting(current,savedDoc,total,serial));
@@ -1457,7 +1569,8 @@ function requireUniqueBill(data,bill){
 function billNumber(data){
  let sequence=data.purchaseSequence||0,voucher;
  const existing=new Set(billRecords(data).map(item=>item.voucher));
- do{voucher="PUR-"+String(++sequence).padStart(6,"0");}while(existing.has(voucher));
+ const prefix=data.company.code?"PUR-"+data.company.code+"-":"PUR-";
+ do{voucher=prefix+String(++sequence).padStart(6,"0");}while(existing.has(voucher));
  return {sequence,voucher};
 }
 function readBillFile(file){
@@ -1512,7 +1625,7 @@ function billPosting(data,bill,approver){
  return {...data,accounts,purchaseDrafts:(data.purchaseDrafts||[]).filter(draft=>draft.voucher!==bill.voucher),entries:[...data.entries,{...entry,id:nextId(data)}]};
 }
 function mutateBill(callback){
- const update=()=>callback(JSON.parse(localStorage.getItem(key)||"null")||blank());
+ const update=()=>callback(state=readCompanyState());
  return navigator.locks?navigator.locks.request(key,update):update();
 }
 function billAction(callback){
@@ -1562,7 +1675,7 @@ $("billPost").onclick=billAction(async()=>{
 $("billOpen").onclick=action(()=>{
  if(billWorking)return;
  const selected=$("billHistory").value;
- state=JSON.parse(localStorage.getItem(key)||"null")||blank();
+ state=readCompanyState();
  const bill=billRecords(state).find(item=>item.voucher===selected);
  if(!bill)throw Error("اختر فاتورة محفوظة.");
  showBill(bill);status("");
@@ -1571,8 +1684,11 @@ $("billNew").onclick=()=>{if(!billWorking){$("billHistory").value="";showBill(nu
 $("billAdd").onclick=()=>{addBillRow();updateBillTotals();};
 billForm.oninput=updateBillTotals;
 billForm.onsubmit=event=>event.preventDefault();
-showBill(null);
+showBill(null);renderCompanySwitch();
 loadJournal();applyCompany();refresh();
+const restoredSection=sessionStorage.getItem(companySessionKey+".section");
+sessionStorage.removeItem(companySessionKey+".section");
+if(Object.hasOwn(sections,restoredSection))$("nav").children[Object.keys(sections).indexOf(restoredSection)].click();
 </script>
 </body>
 </html>

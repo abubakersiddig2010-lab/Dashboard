@@ -240,7 +240,11 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <div class="row"><label>السنة المالية الميلادية<input id="year" type="number" min="1900" max="9998"></label>
 <label>التقرير<select id="reportType"></select></label>
 <button id="closeYear">إقفال السنة</button><button id="print">طباعة التقرير</button></div>
-<div class="row" id="monthClosing"><label>الفترة الشهرية<input id="closingMonth" type="month"></label><button id="closeMonth" type="button">إقفال الشهر</button><output id="closedMonths"></output></div>
+<div class="row" id="monthClosing">
+<label>دورية الإقفال<select id="closingCadence"><option value="1">شهري · شهر واحد</option><option value="3">ربع سنوي · ٣ أشهر</option><option value="6">نصف سنوي · ٦ أشهر</option></select></label>
+<label>شهر ضمن الفترة<input id="closingMonth" type="month"></label>
+<button id="closeMonth" type="button">إقفال الفترة</button><output id="closedMonths" aria-live="polite"></output>
+</div>
 <div id="report"></div>
 </section>
 <section id="settings" hidden>
@@ -1212,19 +1216,35 @@ $("closeYear").onclick=action(()=>{
 });
 $("print").onclick=()=>window.print();
 $("closingMonth").value=today.slice(0,7);
+function closingMonths(month,cadence){
+ if(!dateValid(month+"-01")||![1,3,6].includes(cadence))return [];
+ const year=month.slice(0,4),index=Number(month.slice(5))-1;
+ const first=Math.floor(index/cadence)*cadence;
+ return Array.from({length:cadence},(_,offset)=>year+"-"+String(first+offset+1).padStart(2,"0"));
+}
+function selectedClosingMonths(){
+ return closingMonths($("closingMonth").value,Number($("closingCadence").value));
+}
+function closingRange(months){
+ return months.length>1?months[0]+" إلى "+months.at(-1):months[0];
+}
 function updateMonthClosing(){
- const month=$("closingMonth").value;
- const valid=dateValid(month+"-01");
- $("closeMonth").disabled=!valid||isPeriodLocked(state,month+"-01");
- $("closedMonths").textContent=valid&&isPeriodLocked(state,month+"-01")?"الفترة مقفلة":"الأشهر المقفلة: "+((state.closedMonths||[]).slice().sort().join("، ")||"لا توجد");
+ const months=selectedClosingMonths();
+ const remaining=months.filter(month=>!isPeriodLocked(state,month+"-01")).length;
+ $("closeMonth").disabled=!remaining;
+ $("closedMonths").textContent=!months.length?"اختر شهرًا صالحًا.":"الفترة: "+closingRange(months)+" · "+(remaining?"الأشهر المفتوحة في الفترة: "+remaining:"الفترة مقفلة بالكامل");
 }
 $("closingMonth").oninput=updateMonthClosing;
+$("closingCadence").onchange=updateMonthClosing;
 $("closeMonth").onclick=action(()=>{
- const month=$("closingMonth").value;
- if(!dateValid(month+"-01")||isPeriodLocked(state,month+"-01"))throw Error("اختر شهرًا مفتوحًا صالحًا.");
- if(!confirm("إقفال "+month+" لهذه الشركة يمنع ترحيل قيود جديدة في هذا الشهر. هل تريد المتابعة؟"))return;
- save({...state,closedMonths:[...(state.closedMonths||[]),month]});
- status("أُقفلت الفترة الشهرية "+month+" لهذه الشركة.");
+ const months=selectedClosingMonths();
+ const open=months.filter(month=>!isPeriodLocked(state,month+"-01"));
+ if(!open.length)throw Error("اختر فترة تحتوي على شهر مفتوح.");
+ const range=closingRange(months);
+ if(!confirm("إقفال الفترة "+range+" لهذه الشركة يمنع ترحيل قيود جديدة في الأشهر المشمولة. هل تريد المتابعة؟"))return;
+ const closedMonths=[...new Set([...(state.closedMonths||[]),...open])].sort();
+ save({...state,closedMonths});
+ status("أُقفلت الفترة "+range+" لهذه الشركة.");
 });
 function refresh(){
  invoiceAccounts();

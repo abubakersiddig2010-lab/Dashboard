@@ -242,9 +242,9 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <h2>التقارير والإقفال</h2>
 <div class="row"><label>السنة المالية الميلادية<input id="year" type="number" min="1900" max="9998"></label>
 <label>التقرير<select id="reportType"></select></label>
-<button id="closeYear">إقفال السنة</button><button id="print">طباعة التقرير</button></div>
+<button id="print">طباعة التقرير</button></div>
 <div class="row" id="monthClosing">
-<label>دورية الإقفال<select id="closingCadence"><option value="1">شهري · شهر واحد</option><option value="3">ربع سنوي · ٣ أشهر</option><option value="6">نصف سنوي · ٦ أشهر</option></select></label>
+<label>دورية الإقفال<select id="closingCadence"><option value="1">شهري · شهر واحد</option><option value="3">ربع سنوي · ٣ أشهر</option><option value="6">نصف سنوي · ٦ أشهر</option><option value="12">سنوي · ١٢ شهرًا</option></select></label>
 <label>شهر ضمن الفترة<input id="closingMonth" type="month"></label>
 <button id="closeMonth" type="button">إقفال الفترة</button><output id="closedMonths" aria-live="polite"></output>
 </div>
@@ -1291,20 +1291,13 @@ function renderReport(){
    status("تم حفظ ربط الحسابات لهذه الشركة.");
   });
  }
- $("closeYear").disabled=closed||!period.length;
 }
 $("year").oninput=renderReport;
 $("reportType").onchange=renderReport;
-$("closeYear").onclick=action(()=>{
- const year=$("year").value;
- if(!confirm("إقفال سنة "+year+" يمنع إضافة قيود فيها وفي الفترات السابقة. هل تريد المتابعة؟"))return;
- save(closePeriod(state,year));
- status("أُقفلت السنة وحُوّلت نتيجتها إلى الأرباح المحتجزة.");
-});
 $("print").onclick=()=>window.print();
 $("closingMonth").value=today.slice(0,7);
 function closingMonths(month,cadence){
- if(!dateValid(month+"-01")||![1,3,6].includes(cadence))return [];
+ if(!dateValid(month+"-01")||![1,3,6,12].includes(cadence))return [];
  const year=month.slice(0,4),index=Number(month.slice(5))-1;
  const first=Math.floor(index/cadence)*cadence;
  return Array.from({length:cadence},(_,offset)=>year+"-"+String(first+offset+1).padStart(2,"0"));
@@ -1318,13 +1311,26 @@ function closingRange(months){
 function updateMonthClosing(){
  const months=selectedClosingMonths();
  const remaining=months.filter(month=>!isPeriodLocked(state,month+"-01")).length;
- $("closeMonth").disabled=!remaining;
- $("closedMonths").textContent=!months.length?"اختر شهرًا صالحًا.":"الفترة: "+closingRange(months)+" · "+(remaining?"الأشهر المفتوحة في الفترة: "+remaining:"الفترة مقفلة بالكامل");
+ const annual=months.length===12;
+ const yearLocked=annual&&state.closed.some(year=>year>=months[0].slice(0,4));
+ $("closeMonth").disabled=annual?yearLocked:!remaining;
+ $("closeMonth").textContent=annual?"إقفال السنة":"إقفال الفترة";
+ const detail=annual?(yearLocked?"السنة مقفلة":"تحويل نتيجة السنة إلى الأرباح المحتجزة"):(remaining?"الأشهر المفتوحة في الفترة: "+remaining:"الفترة مقفلة بالكامل");
+ $("closedMonths").textContent=!months.length?"اختر شهرًا صالحًا.":"الفترة: "+closingRange(months)+" · "+detail;
 }
 $("closingMonth").oninput=updateMonthClosing;
 $("closingCadence").onchange=updateMonthClosing;
 $("closeMonth").onclick=action(()=>{
  const months=selectedClosingMonths();
+ if(months.length===12){
+  const year=months[0].slice(0,4);
+  const next=closePeriod(state,year);
+  if(!confirm("إقفال سنة "+year+" يمنع الترحيل فيها وفي الفترات السابقة ويحوّل نتيجتها إلى الأرباح المحتجزة. هل تريد المتابعة؟"))return;
+  save(next);
+  $("year").value=year;renderReport();
+  status("أُقفلت السنة وحُوّلت نتيجتها إلى الأرباح المحتجزة.");
+  return;
+ }
  const open=months.filter(month=>!isPeriodLocked(state,month+"-01"));
  if(!open.length)throw Error("اختر فترة تحتوي على شهر مفتوح.");
  const range=closingRange(months);

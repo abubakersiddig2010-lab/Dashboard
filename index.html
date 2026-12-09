@@ -75,6 +75,12 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #costing .row{margin-bottom:10px}#costWeights{padding:0 10px}#costing details{margin-top:18px}#costing summary{cursor:pointer;font-weight:700;color:#17654c}
 #costProfit th,#costPools th{white-space:nowrap}#costProfit :is(td,th),#costPools :is(td,th){padding:6px 9px}#costProfit td:last-child{font-weight:700;background:#eaf3ee}
 </style>
+<style>
+.analytic-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.analytic-button{min-height:32px;padding:4px 8px;font-size:.8rem;white-space:nowrap}
+#analyticDialog{width:min(92vw,680px);border:1px solid #bacfc4;border-radius:14px;color:inherit}#analyticDialog::backdrop{background:#103a3180}
+#analyticDialog fieldset{border:1px solid #d6e6dc;border-radius:8px;margin:0 0 10px}#analyticDialog .analytic-percent{width:95px}
+#analyticError{color:#a01826}#analyticSetup{margin-bottom:16px}#analyticReport td:last-child{font-weight:700}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -269,6 +275,20 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 </div>
 </section>
 <datalist id="costCenterOptions"></datalist>
+<section id="analytics" hidden>
+<h2>المحاسبة التحليلية</h2>
+<details id="analyticSetup" open><summary>إعداد القوائم والبنود</summary>
+<form id="analyticListForm" class="row"><label>اسم القائمة<input name="name" required maxlength="70" placeholder="مراحل المشروع"></label><button class="primary">إضافة قائمة</button></form>
+<form id="analyticItemForm" class="row"><label>القائمة<select id="analyticItemList" name="axis" required></select></label><label>اسم البند<input name="name" required maxlength="70"></label><button>إضافة بند</button></form>
+<div id="analyticDirectory"></div></details>
+<h3>الربحية حسب البند ومركز التكلفة</h3>
+<div class="row"><label>القائمة التحليلية<select id="analyticReportList"></select></label><label>مركز التكلفة<select id="analyticReportCenter"></select></label><label>من تاريخ<input id="analyticFrom" type="date"></label><label>إلى تاريخ<input id="analyticTo" type="date"></label></div>
+<p class="muted">يعرض التقرير صافي الإيرادات والمصروفات المرحلة قبل التوزيعات الإدارية، وكل قائمة تحلل المبلغ نفسه بصورة مستقلة.</p>
+<div id="analyticReport"></div>
+</section>
+<dialog id="analyticDialog" aria-labelledby="analyticDialogTitle"><form id="analyticSplitForm">
+<h3 id="analyticDialogTitle">تحليل مبلغ السطر</h3><p class="muted">يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة ١٠٠٪.</p><div id="analyticSplitRows"></div><p id="analyticError" role="alert"></p><div class="row"><button class="primary" type="submit">تطبيق التوزيع</button><button id="analyticCancel" type="button">إلغاء</button></div>
+</form></dialog>
 <section id="settings" hidden>
 <h2>المنشأة والمراجع</h2>
 <form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
@@ -363,7 +383,7 @@ function invoiceEntry(state,doc){
  const cash=doc.payment==="cash";
  const lines=[line(cash?"101":sale?"110":"201",sign*gross),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
  if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
- return validateEntry(state,{date:doc.date,memo:documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||""})),doc,signature});
+ return validateEntry(state,{date:doc.date,memo:documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc,signature});
 }
 function decodeQr(encoded){
  const buffer=Uint8Array.from(atob(encoded.replace(/\s/g,"")),value=>value.charCodeAt(0));
@@ -430,12 +450,13 @@ function save(next){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
 sectionIcons.purchaseBills=sectionIcons.progress;
 sectionIcons.costing=sectionIcons.reports;
+sectionIcons.analytics=sectionIcons.ledger;
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
  button.innerHTML=`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sectionIcons[id]}"/></svg>`;
@@ -456,6 +477,7 @@ for(const [id,label] of Object.entries(sections)){
   if(id==="progress")refreshProgress();
   if(id==="purchaseBills")refreshBills();
   if(id==="costing")refreshCosting();
+  if(id==="analytics")refreshAnalytics();
   status("");
  };
  $("nav").append(button);
@@ -496,7 +518,10 @@ function applyCompany(){
 let invoiceSale=field("type").value.startsWith("sale");
 field("type").onchange=()=>{
  const sale=field("type").value.startsWith("sale");
- if(sale!==invoiceSale){field("partyName").value="";field("partyVat").value="";}
+ if(sale!==invoiceSale){
+  field("partyName").value="";field("partyVat").value="";
+  setAnalyticButton(invoice.querySelector("[data-analytics]"));
+ }
  invoiceSale=sale;invoiceAccounts(true);applyCompany();
 };
 invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
@@ -512,6 +537,7 @@ function invoiceData(){
  Object.assign(doc,invoiceParties(doc.type,state.company,partyName,partyVat));
  doc.taxable=field("taxable").checked;
  doc.recover=!field("recover").disabled&&field("recover").checked;
+ doc.analytics=readAnalyticButton(invoice);
  return doc;
 }
 const accountName=code=>state.accounts.find(account=>account.code===code)?.name||code;
@@ -678,7 +704,7 @@ function journalToEntry(state,doc){
    case "inputReverse": debit+=vat;taxLine=line("130",-vat);break;
    case "outputReverse": credit+=vat;taxLine=line("210",vat);break;
   }
-  return [line(row.debit,debit),line(row.credit,-credit),...(taxLine?[taxLine]:[])].map(item=>({...item,center:row.center,reference:row.reference,remarks:row.remarks,row:index+1}));
+  return [line(row.debit,debit),line(row.credit,-credit),...(taxLine?[taxLine]:[])].map(item=>({...item,center:row.center,reference:row.reference,remarks:row.remarks,row:index+1,analytics:row.analytics}));
  });
  if(doc.stock&&!lines.some(item=>state.accounts.some(account=>account.code===item.code&&account.group==="inventory")))throw Error("يتطلب ربط الحركة المخزنية وجود حساب مخزون في القيد.");
  if(doc.reverseOf){
@@ -699,7 +725,8 @@ function oldJournalRows(entry){
  while(d<debit.length&&c<credit.length){
   const first=debit[d],second=credit[c];
   const value=Math.min(first.debit,second.credit);
-  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:entry.memo});
+  const classified=first.analytics?first:second.analytics?second:first;
+  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:entry.memo,center:classified.center||first.center||second.center||"",analytics:classified.analytics});
   first.debit-=value;second.credit-=value;
   if(!first.debit)d++;
   if(!second.credit)c++;
@@ -760,6 +787,7 @@ function renderJournalRow(data){
   if(name==="center")control.setAttribute("list","costCenterOptions");
   control.value=data[name]||"";
   cell.append(control);
+  if(name==="center")cell.append(analyticButton(data.analytics));
  }
  const button=document.createElement("button");
  button.type="button";
@@ -770,7 +798,7 @@ function renderJournalRow(data){
 }
 function readJournal(){
  const fields=Object.fromEntries(["date","memo","kind","flow","stock"].map(name=>[name,journalFields.namedItem(name).value.trim()]));
- const rows=[...$("journalRows").rows].map(tr=>Object.fromEntries([...tr.querySelectorAll("[data-field]")].map(control=>[control.dataset.field,control.value.trim()])));
+ const rows=[...$("journalRows").rows].map(tr=>({...Object.fromEntries([...tr.querySelectorAll("[data-field]")].map(control=>[control.dataset.field,control.value.trim()])),analytics:readAnalyticButton(tr)}));
  return {...fields,basis:journalBasis,reverseOf,rows};
 }
 const meaningfulRows=rows=>rows.filter(row=>journalKeys.some(name=>name==="tax"?row.tax!=="none":row[name]));
@@ -1366,6 +1394,7 @@ $("closeMonth").onclick=action(()=>{
 function refresh(){
  invoiceAccounts();
  refreshCosting();
+ refreshAnalytics();
 
  setAccountOptions($("ledgerAccount"));
  if(!$("ledgerAccount").value)$("ledgerAccount").value="101";
@@ -1487,6 +1516,7 @@ function addProgressLine(){
  const row=$("progressRows").insertRow();
  row.innerHTML='<td><input data-item="code" aria-label="كود البند" maxlength="40" required></td><td><input data-item="description" aria-label="وصف البند" maxlength="400" required></td><td><input data-item="quantity" aria-label="الكمية" type="number" min=".001" step=".001" value="1" required></td><td><input data-item="rate" aria-label="سعر الوحدة" type="number" min=".01" step=".01" value="1.00" required></td><td data-line-total></td><td><button type="button" aria-label="حذف البند">حذف</button></td>';
  row.querySelector("button").onclick=()=>{row.remove();if(!$("progressRows").rows.length)addProgressLine();updateProgress();};
+ row.cells[0].append(analyticButton());
 }
 function progressTotals(items,retentionRate){
  const rate=amount(retentionRate||"0");
@@ -1510,7 +1540,7 @@ function progressTotals(items,retentionRate){
  return {lines,subtotal,vat,gross,retention,net:gross-retention};
 }
 function progressItems(){
- return Array.from($("progressRows").rows,row=>Object.fromEntries(Array.from(row.querySelectorAll("[data-item]"),input=>[input.dataset.item,input.value.trim()])));
+ return Array.from($("progressRows").rows,row=>({...Object.fromEntries(Array.from(row.querySelectorAll("[data-item]"),input=>[input.dataset.item,input.value.trim()])),analytics:readAnalyticButton(row)}));
 }
 function progressTotalsTable(total,rate){
  return table(["البند / Item","ر.س / SAR"],[["الإجمالي قبل الضريبة / Total",money(total.subtotal)],["ضريبة القيمة المضافة / VAT 15%",money(total.vat)],["الإجمالي الشامل / Gross",money(total.gross)],["حجز الضمان / Retention "+(rate||"0")+"%",money(total.retention)],["الصافي المستحق / Net",money(total.net)]]);
@@ -1594,7 +1624,8 @@ function progressPosting(data,doc,total,serial){
   accounts=[...accounts,retentionAccount].sort((a,b)=>a.code.localeCompare(b.code));
  }
  const invoiceDoc={type:"sale",number:serial.number,seller:doc.seller,sellerVat:doc.sellerVat,buyer:doc.buyer,buyerVat:doc.buyerVat,date:doc.date,original:"",activity:doc.project,taxable:true,payment:"credit",account:"401",total:centsText(total.gross),vat:centsText(total.vat),retention:centsText(total.retention),progress:{...doc,number:serial.number}};
- const lines=[line("110",total.net),line("401",-total.subtotal),line("210",-total.vat)];
+ const revenueLines=total.lines.some(item=>item.analytics)?total.lines.map(item=>({...line("401",-item.total),analytics:item.analytics})): [line("401",-total.subtotal)];
+ const lines=[line("110",total.net),...revenueLines,line("210",-total.vat)];
  if(total.retention)lines.push(line(retentionAccount.code,total.retention));
  const entry=validateEntry({...data,accounts},{kind:"invoice",date:doc.date,flow:"",memo:doc.narration,doc:invoiceDoc,signature:JSON.stringify(["sale",doc.sellerVat,serial.number.toLowerCase()]),lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center,reference:serial.number,remarks:doc.project}))});
  return {...data,accounts,progressSequence:serial.sequence,entries:[...data.entries,{...entry,id:nextId(data)}]};
@@ -1675,9 +1706,10 @@ function addBillRow(item={account:"",description:"",quantity:"1",rate:"1.00"}){
  row.querySelector("select").innerHTML=option("","اختر حسابًا")+state.accounts.filter(billEligible).map(account=>option(account.code,account.code+" · "+account.name)).join("");
  for(const control of row.querySelectorAll("[data-bill-item]"))control.value=item[control.dataset.billItem]??"";
  row.querySelector("button").onclick=()=>{row.remove();if(!billRows.rows.length)addBillRow();updateBillTotals();};
+ row.cells[0].append(analyticButton(item.analytics));
 }
 function billItems(){
- return Array.from(billRows.rows,row=>Object.fromEntries(Array.from(row.querySelectorAll("[data-bill-item]"),input=>[input.dataset.billItem,input.value.trim()])));
+ return Array.from(billRows.rows,row=>({...Object.fromEntries(Array.from(row.querySelectorAll("[data-bill-item]"),input=>[input.dataset.billItem,input.value.trim()])),analytics:readAnalyticButton(row)}));
 }
 function updateBillTotals(){
  const rate=billForm.elements.retentionRate.value;
@@ -1782,7 +1814,7 @@ function billPosting(data,bill,approver){
   cumulative+=item.total;
   const through=bill.recover?0:Number((BigInt(total.vat)*BigInt(cumulative)+BigInt(Math.floor(total.subtotal/2)))/BigInt(total.subtotal));
   const vatShare=through-allocated;allocated=through;
-  return {...line(item.account,item.total+vatShare),...details,remarks:item.description};
+  return {...line(item.account,item.total+vatShare),...details,remarks:item.description,analytics:item.analytics};
  });
  if(bill.recover&&total.vat)lines.push({...line("130",total.vat),...details});
  if(total.retention)lines.push({...line(retained.code,-total.retention),...details});
@@ -1991,6 +2023,151 @@ $("costAllocate").onclick=action(()=>{
  status("اعتُمد توزيع مصروفات "+month+" في تقرير الربحية.");
 });
 for(const form of [progressForm,billForm])form.elements.center.setAttribute("list","costCenterOptions");
+function analyticAxes(){return state.analyticAxes||[];}
+let activeAnalyticButton;
+function readAnalyticButton(scope){
+ const value=scope.querySelector("[data-analytics]")?.dataset.analytics;
+ return value?JSON.parse(value):undefined;
+}
+function setAnalyticButton(button,values){
+ button.dataset.analytics=values&&Object.keys(values).length?JSON.stringify(values):"";
+ button.textContent=button.dataset.analytics?"تعديل التحليل":"تحليل السطر";
+}
+function analyticButton(values){
+ const button=document.createElement("button");
+ button.type="button";button.className="analytic-button";
+ setAnalyticButton(button,values);
+ button.hidden=!analyticAxes().some(axis=>axis.items.length);
+ button.onclick=()=>openAnalyticDialog(button);
+ return button;
+}
+function appendAnalyticSplit(fieldset,axis,split={}){
+ const row=document.createElement("div");
+ row.className="analytic-controls";row.dataset.split="";
+ row.innerHTML='<label>البند<select name="item">'+option("","اختر بندًا")+axis.items.map(item=>option(item.id,item.name)).join("")+'</select></label><label>النسبة %<input class="analytic-percent" name="percent" type="number" min=".01" max="100" step=".01"></label><button type="button" class="analytic-button">حذف التوزيع</button>';
+ row.querySelector("select").value=split.item||"";
+ row.querySelector("input").value=split.weight?centsText(split.weight):"100";
+ row.querySelector("button").onclick=()=>row.remove();
+ fieldset.insertBefore(row,fieldset.querySelector("[data-add-split]"));
+}
+function openAnalyticDialog(button){
+ const box=$("analyticSplitRows"),values=button.dataset.analytics?JSON.parse(button.dataset.analytics):{};
+ box.replaceChildren();$("analyticError").textContent="";
+ for(const axis of analyticAxes().filter(axis=>axis.items.length)){
+  const fieldset=document.createElement("fieldset"),legend=document.createElement("legend"),add=document.createElement("button");
+  fieldset.dataset.axis=axis.id;legend.textContent=axis.name;add.type="button";add.dataset.addSplit="";add.textContent="إضافة توزيع";add.className="analytic-button";
+  add.onclick=()=>appendAnalyticSplit(fieldset,axis,{weight:0});
+  fieldset.append(legend,add);box.append(fieldset);
+  for(const split of values[axis.id]||[{}])appendAnalyticSplit(fieldset,axis,split);
+ }
+ activeAnalyticButton=button;
+ $("analyticDialog").showModal();
+}
+$("analyticCancel").onclick=()=>$("analyticDialog").close();
+$("analyticSplitForm").onsubmit=event=>{
+ event.preventDefault();
+ const values={};
+ try{
+  for(const fieldset of $("analyticSplitRows").querySelectorAll("fieldset")){
+   const splits=[];
+   for(const row of fieldset.querySelectorAll("[data-split]")){
+    const item=row.querySelector("select").value;
+    if(!item)continue;
+    const weight=amount(row.querySelector("input").value);
+    if(!weight||weight>10000||splits.some(split=>split.item===item))throw Error("اختر بنودًا مختلفة وأدخل نسبة صحيحة لكل بند.");
+    splits.push({item,weight});
+   }
+   if(splits.length&&splits.reduce((sum,split)=>sum+split.weight,0)!==10000)throw Error("يجب أن يكون مجموع نسب "+fieldset.querySelector("legend").textContent+" مساويًا لـ ١٠٠٪.");
+   if(splits.length)values[fieldset.dataset.axis]=splits;
+  }
+  setAnalyticButton(activeAnalyticButton,values);
+  activeAnalyticButton.dispatchEvent(new Event("input",{bubbles:true}));
+  $("analyticDialog").close();
+ }catch(error){$("analyticError").textContent=error.message;}
+};
+function analyticCenter(entry,line){
+ return String(line.center||entry.doc?.center||"").trim().toUpperCase();
+}
+function analyticResults(data,axis,filter){
+ const accountGroups=new Map(data.accounts.map(account=>[account.code,account.group]));
+ const report=new Map();
+ const itemNames=new Map(axis.items.map(item=>[item.id,item.name]));
+ for(const entry of data.entries){
+  if(entry.kind==="close"||filter.from&&entry.date<filter.from||filter.to&&entry.date>filter.to)continue;
+  for(const line of entry.lines){
+   const group=accountGroups.get(line.code);
+   if(!temporary.includes(group))continue;
+   const center=analyticCenter(entry,line);
+   if(filter.center!=="*"&&center!==filter.center)continue;
+   const splits=line.analytics?.[axis.id]||[];
+   const filtered=splits.filter(split=>itemNames.has(split.item)&&Number.isSafeInteger(split.weight)&&split.weight>0);
+   const allocations=filtered.length&&filtered.reduce((sum,split)=>sum+split.weight,0)===10000?filtered:[{item:"",weight:10000}];
+   const isRevenue=group==="revenue";
+   const values=distributeCost(isRevenue?line.credit-line.debit:line.debit-line.credit,allocations.map(split=>split.weight));
+   for(const [index,split] of allocations.entries()){
+    const key=JSON.stringify([split.item,center]);
+    if(!report.has(key))report.set(key,{item:itemNames.get(split.item)||"غير مصنّف",center,revenue:0,expense:0});
+    const row=report.get(key);
+    if(isRevenue)row.revenue+=values[index];else row.expense+=values[index];
+   }
+  }
+ }
+ return [...report.values()].sort((a,b)=>a.item.localeCompare(b.item,"ar")||a.center.localeCompare(b.center));
+}
+function renderAnalyticReport(){
+ const axis=analyticAxes().find(item=>item.id===$("analyticReportList").value);
+ const from=$("analyticFrom").value,to=$("analyticTo").value,center=$("analyticReportCenter").value;
+ const target=$("analyticReport");
+ if(!axis){target.textContent="أضف قائمة تحليلية لعرض التقرير.";return;}
+ if(from&&to&&from>to){target.textContent="اختر فترة يكون تاريخ بدايتها قبل تاريخ نهايتها.";return;}
+ const centers=new Map((state.costing?.centers||[]).map(item=>[item.code,item.name]));
+ const rows=analyticResults(state,axis,{from,to,center});
+ const values=rows.map(row=>[row.item,centers.has(row.center)?row.center+" · "+centers.get(row.center):row.center||"بلا مركز",money(row.revenue),money(row.expense),money(row.revenue-row.expense)]);
+ if(rows.length){
+  const revenue=rows.reduce((sum,row)=>sum+row.revenue,0),expense=rows.reduce((sum,row)=>sum+row.expense,0);
+  values.push(["الإجمالي","",money(revenue),money(expense),money(revenue-expense)]);
+ }
+ target.innerHTML=table(["البند","مركز التكلفة","الإيرادات","المصروفات","صافي الربح"],values);
+}
+function refreshAnalytics(){
+ const axes=analyticAxes();
+ const assigned=axes.some(axis=>axis.items.length);
+ for(const button of document.querySelectorAll("[data-analytics]"))button.hidden=!assigned;
+ for(const id of ["analyticItemList","analyticReportList"]){
+  const select=$(id),previous=select.value;
+  select.innerHTML=axes.map(axis=>option(axis.id,axis.name)).join("");
+  if(axes.some(axis=>axis.id===previous))select.value=previous;
+ }
+ $("analyticListForm").querySelector("button").disabled=axes.length>=3;
+ $("analyticListForm").elements.name.disabled=axes.length>=3;
+ $("analyticItemForm").querySelector("button").disabled=!axes.length;
+ $("analyticDirectory").innerHTML=table(["القائمة","البنود"],axes.map(axis=>[axis.name,axis.items.map(item=>item.name).join("، ")||"—"]));
+ const centers=new Map((state.costing?.centers||[]).map(center=>[center.code,center.code+" · "+center.name]));
+ for(const entry of state.entries)for(const line of entry.lines){
+  const center=analyticCenter(entry,line);if(center&&!centers.has(center))centers.set(center,center);
+ }
+ const select=$("analyticReportCenter"),previous=select.value;
+ select.innerHTML=option("*","جميع المراكز")+option("","بلا مركز")+Array.from(centers,([code,label])=>option(code,label)).join("");
+ if(previous==="*"||previous===""&&select.dataset.initialized||centers.has(previous))select.value=previous;
+ select.dataset.initialized="true";
+ renderAnalyticReport();
+}
+$("analyticListForm").onsubmit=action(event=>{
+ const form=event.currentTarget,name=form.elements.name.value.trim(),axes=analyticAxes();
+ if(!name||axes.length>=3||axes.some(axis=>axis.name.toLowerCase()===name.toLowerCase()))throw Error("أدخل اسمًا مختلفًا. الحد الأقصى ثلاث قوائم.");
+ save({...state,analyticAxes:[...axes,{id:crypto.randomUUID(),name,items:[]}]});form.reset();status("تمت إضافة القائمة.");
+});
+$("analyticItemForm").onsubmit=action(event=>{
+ const form=event.currentTarget,name=form.elements.name.value.trim(),id=form.elements.axis.value;
+ const axes=analyticAxes(),axis=axes.find(item=>item.id===id);
+ if(!axis||!name||axis.items.some(item=>item.name.toLowerCase()===name.toLowerCase()))throw Error("اختر قائمة وأدخل اسم بند مختلفًا.");
+ save({...state,analyticAxes:axes.map(item=>item.id===id?{...item,items:[...item.items,{id:crypto.randomUUID(),name}]}:item)});
+ form.elements.name.value="";status("تمت إضافة البند.");
+});
+$("analyticFrom").value=today.slice(0,7)+"-01";
+$("analyticTo").value=today;
+for(const id of ["analyticReportList","analyticReportCenter","analyticFrom","analyticTo"])$(id).onchange=renderAnalyticReport;
+field("center").closest("label").append(analyticButton());
 showBill(null);renderCompanySwitch();
 loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");

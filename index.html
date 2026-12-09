@@ -68,6 +68,9 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 @container (min-width:810px){.journal-meta{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.55fr) minmax(0,.95fr) minmax(0,1.25fr) minmax(0,1.08fr)}}
 @media(pointer:coarse){.journal-meta :is(input,select){min-height:40px}}
 </style>
+<style>
+.analysis-report h4{margin:18px 0 7px}.analysis-report table td:nth-child(2){min-width:8rem}.analysis-config{margin-top:14px}.analysis-config summary{cursor:pointer;color:#17654c;font-weight:700}.analysis-config form{margin-top:10px}.analysis-config select{min-width:0}.analysis-config button{margin-top:10px}@media print{.analysis-config{display:none}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -1151,11 +1154,98 @@ function reportData(state,year){
   cashStart:group(openingValues,["cash"]),cashEnd:group(values,["cash"])
  };
 }
+const analysisRoles={
+ prepaid:"مصروفات مدفوعة مقدمًا",overdraft:"تمويل بنكي قصير الأجل",
+ noncashExpense:"إهلاك أو مخصصات غير نقدية",noncashIncome:"إيرادات غير نقدية أو رد مخصصات",
+ disposalExpense:"القيمة الدفترية للأصل المباع",disposalIncome:"حصيلة بيع أصل",
+ financingExpense:"مصروفات تمويل أو ضرائب",otherIncome:"إيراد آخر خارج المبيعات",nonoperatingIncome:"إيراد غير تشغيلي"
+};
+function analysisRoleOptions(account){
+ if(account.group==="currentAsset")return ["prepaid"];
+ if(account.group==="currentLiability")return ["overdraft"];
+ if(["cost","expense"].includes(account.group))return ["noncashExpense","disposalExpense","financingExpense"];
+ if(account.group==="revenue")return ["noncashIncome","disposalIncome","otherIncome","nonoperatingIncome"];
+ return [];
+}
+function analysisRole(data,account){
+ return data.analysisRoles?.[account.code]??(account.code==="520"&&account.group==="expense"?"noncashExpense":"");
+}
+function financialIndicators(data,report){
+ const {group,movement,openingValues,values,revenue,cost,profit,assets,openingAssets,liabilities,shortLiabilities}=report;
+ const average=(a,b)=>(a+b)/2;
+ const roleSum=(balances,roles)=>data.accounts.reduce((sum,account)=>roles.includes(analysisRole(data,account))?sum+(balances.get(account.code)||0):sum,0);
+ const position=balances=>{
+  const cashBalances=data.accounts.filter(a=>a.group==="cash").map(a=>balances.get(a.code)||0);
+  const cash=cashBalances.reduce((sum,value)=>sum+Math.max(0,value),0);
+  const cashOverdraft=cashBalances.reduce((sum,value)=>sum+Math.max(0,-value),0);
+  const overdraft=-roleSum(balances,["overdraft"])+cashOverdraft;
+  const currentAssets=group(balances,["cash","receivable","inventory","currentAsset"])+cashOverdraft;
+  const currentLiabilities=-group(balances,["currentLiability"])+cashOverdraft;
+  const longLiabilities=-group(balances,["longLiability"]);
+  const fixed=group(balances,["fixedAsset"]);
+  const equity=-group(balances,["equity",...temporary]);
+  const working=equity+longLiabilities-fixed;
+  const need=(currentAssets-cash)-(currentLiabilities-overdraft);
+  return {cash,overdraft,currentAssets,currentLiabilities,longLiabilities,fixed,equity,working,need};
+ };
+ const end=position(values),start=position(openingValues);
+ const turnover=revenue+roleSum(movement,["noncashIncome","disposalIncome","otherIncome","nonoperatingIncome"]);
+ const operating=profit+roleSum(movement,["disposalExpense","financingExpense","disposalIncome","nonoperatingIncome"]);
+ const selfFinance=profit+roleSum(movement,["noncashExpense","noncashIncome","disposalExpense","disposalIncome"]);
+ const treasury=end.working-end.need;
+ const inventory=group(values,["inventory"]);
+ const treasuryCheck=end.cash-end.overdraft;
+ return {end,start,turnover,operating,selfFinance,treasury,treasuryCheck,treasuryDifference:treasury-treasuryCheck,inventory,
+  quick:end.currentAssets-inventory-roleSum(values,["prepaid"]),
+  invested:average(start.fixed+start.need,end.fixed+end.need),equityAverage:average(start.equity,end.equity),
+  inventoryAverage:average(group(openingValues,["inventory"]),inventory),
+  balanceTotal:end.equity+end.currentLiabilities+end.longLiabilities,
+  liabilities:end.currentLiabilities+end.longLiabilities,
+  assets:assets+end.currentAssets-report.operatingAssets,
+  averageAssets:average(openingAssets+start.currentAssets-group(openingValues,["cash","receivable","inventory","currentAsset"]),assets+end.currentAssets-report.operatingAssets),
+  revenue,cost,profit
+ };
+}
+function renderFinancialAnalysis(data,report){
+ const m=financialIndicators(data,report),e=m.end;
+ const value=n=>money(n)+" ر.س";
+ const percentage=new Intl.NumberFormat("ar-SA",{style:"percent",maximumFractionDigits:2});
+ const decimal=new Intl.NumberFormat("ar-SA",{maximumFractionDigits:2});
+ const ratio=(n,d,percent=false)=>d>0?(percent?percentage:decimal).format(n/d)+(percent?"":" مرة"):"غير متاحة";
+ const block=(title,rows)=>"<h4>"+esc(title)+"</h4>"+table(["المؤشر","القيمة","المعادلة والتفسير"],rows);
+ const classified=data.accounts.filter(account=>analysisRoleOptions(account).length);
+ const links=classified.length?'<details class="analysis-config"><summary>ربط الحسابات بمؤشرات التحليل</summary><form id="analysisMapping"><div class="grid">'+classified.map(account=>'<label>'+esc(account.code+" · "+account.name)+'<select name="'+esc(account.code)+'">'+option("","التصنيف المحاسبي الأساسي")+analysisRoleOptions(account).map(role=>option(role,analysisRoles[role])).join("")+'</select></label>').join("")+'</div><button class="primary">حفظ الربط</button></form></details>':"";
+ return '<div class="analysis-report" lang="ar">'+
+ block("التوازن المالي",[
+ ["رأس المال العامل",value(e.working),"حقوق الملكية + الالتزامات غير المتداولة − الأصول غير المتداولة."],
+ ["الاحتياج في رأس المال العامل",value(e.need),"(الأصول المتداولة − خزينة الأصول) − (الالتزامات المتداولة − خزينة الخصوم)."],
+ ["الخزينة الصافية",value(m.treasury),"رأس المال العامل − الاحتياج في رأس المال العامل."],
+ ["مطابقة الخزينة الصافية",m.treasuryDifference===0?"مطابقة":"فرق "+value(m.treasuryDifference),"خزينة الأصول "+value(e.cash)+" − خزينة الخصوم "+value(e.overdraft)+" = "+value(m.treasuryCheck)+"."]])+
+ block("السيولة",[
+ ["السيولة العامة",ratio(e.currentAssets,e.currentLiabilities),"الأصول المتداولة ÷ الالتزامات المتداولة."],
+ ["السيولة السريعة",ratio(m.quick,e.currentLiabilities),"(الأصول المتداولة − المخزون − المصروفات المقدمة المصنفة) ÷ الالتزامات المتداولة."],
+ ["السيولة الفورية",ratio(e.cash,e.currentLiabilities),"خزينة الأصول ÷ الالتزامات المتداولة."]])+
+ block("الملاءة والاستقلالية المالية",[
+ ["الاستقلالية المالية",ratio(e.equity,m.balanceTotal,true),"حقوق الملكية ÷ إجمالي الالتزامات وحقوق الملكية."],
+ ["المديونية (الرافعة المالية)",ratio(m.liabilities,e.equity,true),"إجمالي الالتزامات ÷ حقوق الملكية."],
+ ["الالتزامات إلى الأصول",ratio(m.liabilities,m.assets,true),"إجمالي الالتزامات ÷ إجمالي الأصول."]])+
+ block("الربحية ورقم الأعمال والتمويل الذاتي",[
+ ["رقم الأعمال",value(m.turnover),"صافي الإيرادات المصنفة كمبيعات خلال السنة."],
+ ["الربحية الاقتصادية",ratio(m.operating,m.invested,true),"نتيجة التشغيل قبل التمويل والضرائب وبنود الاستبعاد المصنفة ÷ متوسط رأس المال المستثمر. رأس المال المستثمر هو الأصول غير المتداولة مضافًا إليها الاحتياج في رأس المال العامل."],
+ ["الربحية المالية",ratio(m.profit,m.equityAverage,true),"صافي نتيجة السنة ÷ متوسط حقوق الملكية أول وآخر السنة."],
+ ["هامش الربح الصافي",ratio(m.profit,m.turnover,true),"صافي نتيجة السنة ÷ صافي المبيعات."],
+ ["هامش مجمل الربح",ratio(m.revenue-m.cost,m.revenue,true),"مجمل الربح ÷ إجمالي الإيرادات."],
+ ["العائد على الأصول",ratio(m.profit,m.averageAssets,true),"صافي نتيجة السنة ÷ متوسط إجمالي الأصول."],
+ ["دوران المخزون",ratio(m.cost,m.inventoryAverage),"تكلفة المبيعات ÷ متوسط المخزون."],
+ ["القدرة على التمويل الذاتي",value(m.selfFinance),"صافي نتيجة السنة + المصروفات غير النقدية − الإيرادات غير النقدية + القيمة الدفترية للأصول المباعة − حصيلة بيعها. تعتمد الدقة على ربط الحسابات، وتفيد في تقييم إمكانية تمويل الاستثمار والنمو وسداد الديون."]])+
+ '<p class="muted">تظهر النسبة غير متاحة عند عدم وجود مقام موجب. تُعرض النسب المئوية مباشرة، ونسب السيولة ودوران المخزون بعدد المرات.</p>'+links+"</div>";
+}
 function renderReport(){
  const year=$("year").value;
  if(!dateValid(year+"-01-01")){$("report").textContent="أدخل سنة مالية صحيحة.";return;}
  const report=$("reportType").value;
- const {start,period,ordinary,through,adjusted,group,movement,openingValues,values,revenue,cost,expense,profit,closed,incomeToDate,openingIncome,operatingAssets,assets,openingAssets,liabilities,shortLiabilities,cashStart,cashEnd}=reportData(state,year);
+ const data=reportData(state,year);
+ const {start,period,ordinary,through,adjusted,group,movement,openingValues,values,revenue,cost,expense,profit,closed,incomeToDate,openingIncome,assets,liabilities,cashStart,cashEnd}=data;
  const equity=-group(values,["equity"])+incomeToDate;
  const openingEquity=-group(openingValues,["equity"])+openingIncome;
  const valueTable=rows=>table(["البند","المبلغ (ر.س)"],rows.map(([label,value])=>[label,money(value)]));
@@ -1189,21 +1279,18 @@ function renderReport(){
   const net=Object.values(flows).reduce((sum,flow)=>sum+flow.in-flow.out,0);
   body=valueTable([["النقد أول السنة",cashStart],...Object.entries(flows).flatMap(([type,flow])=>[[flowNames[type]+" — المقبوضات",flow.in],[flowNames[type]+" — المدفوعات",-flow.out],[flowNames[type]+" — الصافي",flow.in-flow.out]]),["صافي الحركة",net],["النقد آخر السنة",cashEnd],["فرق المطابقة",cashEnd-cashStart-net]]);
  }else{
-  const quick=group(values,["cash","receivable"]);
-  const inventoryAverage=(group(values,["inventory"])+group(openingValues,["inventory"]))/2;
-  const ratio=(n,d,percent=false)=>d>0?new Intl.NumberFormat("ar-SA",{style:percent?"percent":"decimal",maximumFractionDigits:2}).format(n/d)+(percent?"":" مرة"):"غير متاحة";
-  body=table(["النسبة","القيمة","الصيغة والتفسير"],[
-   ["التداول",ratio(operatingAssets,shortLiabilities),"الأصول المتداولة ÷ الالتزامات المتداولة. يقيس تغطية الالتزامات القصيرة الأجل."],
-   ["السيولة السريعة",ratio(quick,shortLiabilities),"النقد والذمم المدينة ÷ الالتزامات المتداولة. يقيس التغطية بالأصول الأسرع تحوّلًا إلى نقد."],
-   ["هامش مجمل الربح",ratio(revenue-cost,revenue,true),"مجمل الربح ÷ الإيرادات. يبيّن المتبقي بعد تكلفة المبيعات."],
-   ["هامش صافي الربح",ratio(profit,revenue,true),"صافي الربح ÷ الإيرادات. يبيّن المتبقي بعد المصروفات المثبتة."],
-   ["الالتزامات إلى الأصول",ratio(liabilities,assets,true),"إجمالي الالتزامات ÷ إجمالي الأصول. يبين حصة تمويل الأصول بالالتزامات."],
-   ["العائد على الأصول",ratio(profit,(openingAssets+assets)/2,true),"صافي الربح ÷ متوسط أصول أول وآخر السنة. يقيس الربح مقابل الأصول المستخدمة."],
-   ["العائد على حقوق الملكية",ratio(profit,(openingEquity+equity)/2,true),"صافي الربح ÷ متوسط حقوق الملكية أول وآخر السنة. يقيس العائد للملاك."],
-   ["دوران المخزون",ratio(cost,inventoryAverage),"تكلفة المبيعات ÷ متوسط مخزون أول وآخر السنة. يقيس عدد مرات دوران المخزون."]
-  ])+"<p class='muted'>تظهر النسبة غير متاحة عند عدم وجود مقام موجب.</p>";
+  body=renderFinancialAnalysis(state,data);
  }
  $("report").innerHTML="<h3>"+reportTypes[report]+" · "+esc(year)+"</h3><p>"+(closed?"سنة مقفلة":"سنة مفتوحة")+"</p>"+body;
+ const mapping=$("analysisMapping");
+ if(mapping){
+  for(const input of mapping.querySelectorAll("select"))input.value=analysisRole(state,state.accounts.find(account=>account.code===input.name));
+  mapping.onsubmit=action(event=>{
+   save({...state,analysisRoles:Object.fromEntries(new FormData(event.currentTarget))});
+   $("analysisMapping").closest("details").open=true;
+   status("تم حفظ ربط الحسابات لهذه الشركة.");
+  });
+ }
  $("closeYear").disabled=closed||!period.length;
 }
 $("year").oninput=renderReport;

@@ -88,11 +88,12 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <details><summary>إدخال محتوى رمز QR كنص</summary>
 <div class="row"><label>محتوى رمز QR<input id="qr" dir="ltr"></label><button id="decode">قراءة الرمز</button></div>
 </details>
-<p class="muted">رمز الفاتورة السعودي يعبّئ بيانات البائع والتاريخ والإجمالي والضريبة. راجع الحقول المقترحة وأكمل بيانات المشتري ورقم المستند والنشاط من النص أو يدويًا.</p>
+<p class="muted">يقرأ رمز QR بيانات المُصدر والتاريخ والإجمالي والضريبة. في المبيعات، أكمل بيانات العميل يدويًا أو استخرجها من نص الفاتورة.</p>
 <label id="ocrBox" hidden>النص المستخرج للمراجعة<textarea id="ocrText"></textarea></label>
 </div>
 <form id="invoiceForm" class="invoice-manual">
 <h3>بيانات الفاتورة</h3>
+<p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
 <div class="row invoice-actions"><button class="primary">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
 </form>
@@ -424,8 +425,7 @@ for(const [id,label] of Object.entries(sections)){
 }
 const fields=[
  ["type","نوع المستند","<select>"+options(documentTypes)+"</select>"],
- ["seller","اسم المورد / البائع","text",true],["sellerVat","الرقم الضريبي للمورد","text"],
- ["buyer","اسم الشركة المشترية","text",true],["buyerVat","الرقم الضريبي للشركة المشترية","text"],
+ ["partyName","اسم الشركة","text",true],["partyVat","الرقم الضريبي","text"],
  ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
  ["original","مرجع الفاتورة الأصلية للإشعار","text"],["total","الإجمالي شامل الضريبة","number",true],
  ["vat","مبلغ الضريبة","number"],["activity","نوع النشاط","text"],
@@ -452,12 +452,25 @@ function invoiceAccounts(reset=false){
 }
 function applyCompany(){
  const sale=field("type").value.startsWith("sale");
- for(const [name,value] of [[sale?"seller":"buyer",state.company.name],[sale?"sellerVat":"buyerVat",state.company.vat]])if(!field(name).value)field(name).value=value;
+ $("invoiceCompanyHint").textContent=(sale?"أدخل بيانات العميل. ":"أدخل بيانات المورد. ")+(state.company.name?"المنشأة النشطة: "+state.company.name+".":"أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل الترحيل.");
 }
-field("type").onchange=()=>{invoiceAccounts(true);applyCompany();};
+let invoiceSale=field("type").value.startsWith("sale");
+field("type").onchange=()=>{
+ const sale=field("type").value.startsWith("sale");
+ if(sale!==invoiceSale){field("partyName").value="";field("partyVat").value="";}
+ invoiceSale=sale;invoiceAccounts(true);applyCompany();
+};
 invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
+function invoiceParties(type,company,partyName,partyVat){
+ const own=company.name.trim(),vat=company.vat.trim(),name=partyName.trim(),number=partyVat.trim();
+ return type.startsWith("sale")
+  ?{seller:own,sellerVat:vat,buyer:name,buyerVat:number}
+  :{seller:name,sellerVat:number,buyer:own,buyerVat:vat};
+}
 function invoiceData(){
- const doc=Object.fromEntries(new FormData(invoice));
+ if(!state.company.name.trim())throw Error("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل اعتماد الفاتورة.");
+ const {partyName,partyVat,...doc}=Object.fromEntries(new FormData(invoice));
+ Object.assign(doc,invoiceParties(doc.type,state.company,partyName,partyVat));
  doc.taxable=field("taxable").checked;
  doc.recover=!field("recover").disabled&&field("recover").checked;
  return doc;
@@ -473,14 +486,21 @@ invoice.onsubmit=action(()=>{
  $("invoicePreview").innerHTML=entryLines(entry);
  status("تم اعتماد المستند وترحيل القيد.");
 });
+function invoiceImportValues(data,sale){
+ const {seller,sellerVat,buyer,buyerVat,...values}=data;
+ return {...values,partyName:sale?buyer:seller,partyVat:sale?buyerVat:sellerVat};
+}
 function applyQr(raw){
  const data=decodeQr(raw);
- for(const [name,value] of Object.entries(data)){
+ const sale=field("type").value.startsWith("sale");
+ if(sale&&state.company.vat&&data.sellerVat!==state.company.vat)throw Error("الرقم الضريبي في الرمز يخص مُصدرًا آخر. راجع نوع المستند والمنشأة النشطة.");
+ for(const [name,value] of Object.entries(invoiceImportValues(data,sale))){
+  if(value==null)continue;
   if(name==="taxable")field(name).checked=value;
   else field(name).value=value;
  }
  $("invoicePreview").replaceChildren();
- status("تمت قراءة الرمز. راجع بيانات البائع وأكمل بقية الحقول.");
+ status(sale?"تمت قراءة الرمز. أكمل بيانات العميل.":"تمت قراءة الرمز. راجع بيانات المورد وأكمل بقية الحقول.");
 }
 $("decode").onclick=action(()=>applyQr($("qr").value));
 let image,stream;
@@ -579,7 +599,8 @@ $("ocr").onclick=action(async()=>{
   const result=await worker.recognize(image);
   $("ocrText").value=result.data.text;
   $("ocrBox").hidden=false;
-  for(const [name,value] of Object.entries(invoiceCandidates(result.data.text)))if(value&&(!field(name).value||(name==="date"&&field(name).value===today&&dateValid(value))))field(name).value=value;
+  const values=invoiceImportValues(invoiceCandidates(result.data.text),field("type").value.startsWith("sale"));
+  for(const [name,value] of Object.entries(values))if(value&&(!field(name).value||(name==="date"&&field(name).value===today&&dateValid(value))))field(name).value=value;
   status("راجع النص والحقول المقترحة قبل الترحيل.");
  }finally{
   $("ocr").disabled=false;

@@ -59,6 +59,15 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #newCompanyDialog{border:1px solid #bacfc4;border-radius:14px;padding:18px;width:min(95vw,610px);color:inherit}#newCompanyDialog::backdrop{background:#103a3180}#newCompanyError{color:#a01826}
 @media print{#monthClosing,#newCompanyDialog{display:none!important}}
 </style>
+<style>
+#journalForm{container-type:inline-size}
+.journal-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 9px}
+.journal-meta label{min-width:0;gap:3px;font-size:.77rem;line-height:1.4}
+.journal-meta :is(input,select){width:100%;min-width:0;min-height:34px;padding:3px 6px;font-size:.8rem;border-radius:7px}
+@container (min-width:480px){.journal-meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr)}}
+@container (min-width:810px){.journal-meta{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.55fr) minmax(0,.95fr) minmax(0,1.25fr) minmax(0,1.08fr)}}
+@media(pointer:coarse){.journal-meta :is(input,select){min-height:40px}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -175,7 +184,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <h2>قيود اليومية</h2>
 <div id="journalToolbar" class="journal-toolbar" aria-label="أدوات قيود اليومية"></div>
 <form id="journalForm"><fieldset id="journalFields">
-<div class="grid">
+<div class="journal-meta">
 <label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
 <label>البيان<input name="memo" required></label>

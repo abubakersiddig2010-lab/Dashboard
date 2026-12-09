@@ -71,6 +71,10 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <style>
 .analysis-report h4{margin:18px 0 7px}.analysis-report table td:nth-child(2){min-width:8rem}.analysis-config{margin-top:14px}.analysis-config summary{cursor:pointer;color:#17654c;font-weight:700}.analysis-config form{margin-top:10px}.analysis-config select{min-width:0}.analysis-config button{margin-top:10px}@media print{.analysis-config{display:none}}
 </style>
+<style>
+#costing .row{margin-bottom:10px}#costWeights{padding:0 10px}#costing details{margin-top:18px}#costing summary{cursor:pointer;font-weight:700;color:#17654c}
+#costProfit th,#costPools th{white-space:nowrap}#costProfit :is(td,th),#costPools :is(td,th){padding:6px 9px}#costProfit td:last-child{font-weight:700;background:#eaf3ee}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -87,6 +91,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
 <label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"></label>
 <label>العملة<select name="currency" required><option value="SAR">الريال السعودي (SAR)</option></select></label>
+<label>قطاع النشاط<select name="sector" id="newCompanySector" required></select></label>
 </div><p class="muted">تبدأ الشركة بدليل حسابات قياسي وعدادات مستقلة.</p><p id="newCompanyError" role="alert"></p><div class="row"><button class="primary">إنشاء وفتح الشركة</button><button id="cancelCompany" type="button">إلغاء</button></div></form>
 </dialog>
 <output id="status" role="status" aria-live="polite"></output>
@@ -250,6 +255,20 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 </div>
 <div id="report"></div>
 </section>
+<section id="costing" hidden>
+<h2>محرك التكاليف والربحية</h2>
+<div id="costTemplate" class="ledger-panel" hidden><p>اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.</p><form id="costTemplateForm" class="row"><label>القطاع<select name="sector" id="costSector"></select></label><button class="primary">تهيئة المراكز</button></form></div>
+<div id="costWorkspace" hidden>
+<div class="row"><label>شهر التقرير<input id="costMonth" type="month"></label><label>أساس التوزيع<select id="costDriver"></select></label><button id="costAllocate" class="primary" type="button">اعتماد توزيع الشهر</button></div>
+<p id="costNotice" class="muted" aria-live="polite"></p>
+<div id="costWeights"></div>
+<h3>ربحية المراكز الرئيسية</h3><div id="costProfit"></div>
+<h3>المراكز المساعدة</h3><div id="costPools"></div>
+<details><summary>شجرة مراكز التكلفة</summary><div id="costTree"></div>
+<form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button>إضافة مركز</button></form></details>
+</div>
+</section>
+<datalist id="costCenterOptions"></datalist>
 <section id="settings" hidden>
 <h2>المنشأة والمراجع</h2>
 <form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
@@ -344,7 +363,7 @@ function invoiceEntry(state,doc){
  const cash=doc.payment==="cash";
  const lines=[line(cash?"101":sale?"110":"201",sign*gross),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
  if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
- return validateEntry(state,{date:doc.date,memo:documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit),doc,signature});
+ return validateEntry(state,{date:doc.date,memo:documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||""})),doc,signature});
 }
 function decodeQr(encoded){
  const buffer=Uint8Array.from(atob(encoded.replace(/\s/g,"")),value=>value.charCodeAt(0));
@@ -411,11 +430,12 @@ function save(next){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
 sectionIcons.purchaseBills=sectionIcons.progress;
+sectionIcons.costing=sectionIcons.reports;
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
  button.innerHTML=`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sectionIcons[id]}"/></svg>`;
@@ -435,6 +455,7 @@ for(const [id,label] of Object.entries(sections)){
   if(id!=="invoice")stopCamera();
   if(id==="progress")refreshProgress();
   if(id==="purchaseBills")refreshBills();
+  if(id==="costing")refreshCosting();
   status("");
  };
  $("nav").append(button);
@@ -445,6 +466,7 @@ const fields=[
  ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
  ["original","مرجع الفاتورة الأصلية للإشعار","text"],["total","الإجمالي شامل الضريبة","number",true],
  ["vat","مبلغ الضريبة","number"],["activity","نوع النشاط","text"],
+ ["center","مركز التكلفة","text"],
  ["retention","الاستقطاع للعرض في الكشف","number"],
  ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
  ["payment","التسوية",'<select><option value="credit">آجل</option><option value="cash">نقدي</option></select>'],
@@ -457,6 +479,7 @@ $("invoiceFields").innerHTML=fields.map(([name,label,input,required])=>{
 }).join("");
 const invoice=$("invoiceForm");
 const field=name=>invoice.elements.namedItem(name);
+field("center").setAttribute("list","costCenterOptions");
 field("date").value=today;
 function invoiceAccounts(reset=false){
  const sale=field("type").value.startsWith("sale");
@@ -734,6 +757,7 @@ function renderJournalRow(data){
    if(data[name]&&!state.accounts.some(a=>a.code===data[name]))control.add(new Option(data[name],data[name]));
   }
   if(name==="amount")control.inputMode="decimal";
+  if(name==="center")control.setAttribute("list","costCenterOptions");
   control.value=data[name]||"";
   cell.append(control);
  }
@@ -1341,6 +1365,7 @@ $("closeMonth").onclick=action(()=>{
 });
 function refresh(){
  invoiceAccounts();
+ refreshCosting();
 
  setAccountOptions($("ledgerAccount"));
  if(!$("ledgerAccount").value)$("ledgerAccount").value="101";
@@ -1392,7 +1417,7 @@ $("newCompanyForm").onsubmit=async event=>{
    if(companyDirectory().some(item=>item.code===fields.code))throw Error("رمز الترقيم مستخدم. اختر رمزًا آخر.");
    const id=crypto.randomUUID();
    const registry=companyIds().filter(item=>item!==defaultCompanyId);
-   localStorage.setItem(companyKey(id),JSON.stringify({...blank(),company:fields}));
+   localStorage.setItem(companyKey(id),JSON.stringify({...blank(),company:fields,costing:costTemplate(fields.sector)}));
    try{localStorage.setItem(companyRegistryKey,JSON.stringify([...registry,id]));}
    catch(error){localStorage.removeItem(companyKey(id));throw error;}
    openCompany(id);
@@ -1827,6 +1852,145 @@ $("billNew").onclick=()=>{if(!billWorking){$("billHistory").value="";showBill(nu
 $("billAdd").onclick=()=>{addBillRow();updateBillTotals();};
 billForm.oninput=updateBillTotals;
 billForm.onsubmit=event=>event.preventDefault();
+const costSectors={
+ industry:{name:"صناعي",driver:"machine",main:[["PRD-01","خط الإنتاج ١"],["PRD-02","خط الإنتاج ٢"]],support:[["MNT","الصيانة"],["QAC","الجودة والإدارة"]]},
+ trade:{name:"تجاري",driver:"sales",main:[["BR-01","الفرع ١"],["BR-02","الفرع ٢"]],support:[["WH","المستودع"],["ADM","الإدارة"]]},
+ construction:{name:"مقاولات",driver:"labor",main:[["PRJ-01","المشروع ١"],["PRJ-02","المشروع ٢"]],support:[["EQP","المعدات المشتركة"],["ENG","الإدارة الهندسية"]]},
+ dining:{name:"مطاعم",driver:"meals",main:[["BR-01","الفرع أو الوجبة ١"],["BR-02","الفرع أو الوجبة ٢"]],support:[["KIT","المطبخ المركزي"],["ADM","الإدارة"]]},
+ service:{name:"خدمي",driver:"labor",main:[["CTR-01","العقد أو الخدمة ١"],["CTR-02","العقد أو الخدمة ٢"]],support:[["OPS","الدعم التشغيلي"],["ADM","الإدارة"]]}
+};
+const costDrivers={machine:"ساعات تشغيل الآلات",sales:"صافي المبيعات المسجّلة",labor:"ساعات العمل",meals:"عدد الوجبات",equal:"توزيع متساوٍ"};
+function costTemplate(sector){
+ const template=costSectors[sector];
+ if(!template)throw Error("اختر قطاع نشاط صالحًا.");
+ const centers=["main","support"].flatMap(type=>template[type].map(([code,name])=>({code,name,type})));
+ return {sector,driver:template.driver,centers,periods:{}};
+}
+function costActivity(data,month){
+ const groupsByCode=new Map(data.accounts.map(account=>[account.code,account.group]));
+ const result=new Map(data.costing.centers.map(center=>[center.code,{...center,revenue:0,expense:0}]));
+ for(const entry of data.entries){
+  if(entry.kind==="close"||entry.date.slice(0,7)!==month)continue;
+  for(const item of entry.lines){
+   const group=groupsByCode.get(item.code);
+   if(!temporary.includes(group))continue;
+   const center=String(item.center??entry.doc?.center??"").trim().toUpperCase();
+   const key=result.has(center)?center:"unassigned:"+center;
+   if(!result.has(key))result.set(key,{code:center,name:center||"بلا مركز تكلفة",type:"unassigned",revenue:0,expense:0});
+   const row=result.get(key);
+   if(group==="revenue")row.revenue+=item.credit-item.debit;
+   else row.expense+=item.debit-item.credit;
+  }
+ }
+ return [...result.values()];
+}
+function distributeCost(cents,weights){
+ const denominator=weights.reduce((sum,weight)=>sum+BigInt(weight),0n);
+ if(!denominator)return weights.map(()=>0);
+ const unsigned=BigInt(Math.abs(cents));
+ const parts=weights.map((weight,index)=>{
+  const product=unsigned*BigInt(weight);
+  return {index,cents:product/denominator,remainder:product%denominator};
+ });
+ let balance=unsigned-parts.reduce((sum,part)=>sum+part.cents,0n);
+ const priority=[...parts].sort((a,b)=>a.remainder===b.remainder?a.index-b.index:a.remainder>b.remainder?-1:1);
+ for(const part of priority){if(!balance)break;part.cents++;balance--;}
+ return parts.map(part=>Number(part.cents)*Math.sign(cents));
+}
+function costReport(data,month,driver,inputs){
+ const rows=costActivity(data,month),main=rows.filter(row=>row.type==="main"),pools=rows.filter(row=>row.type==="support");
+ const weights=main.map(row=>driver==="sales"?Math.max(0,row.revenue):driver==="equal"?1:inputs[row.code]||0);
+ const canAllocate=weights.some(Boolean);
+ const allocated=new Map(main.map(row=>[row.code,0]));
+ const details=pools.map(pool=>{
+  const shares=distributeCost(pool.expense,weights);
+  for(const [index,row] of main.entries())allocated.set(row.code,allocated.get(row.code)+shares[index]);
+  return {...pool,shares,remaining:pool.expense-shares.reduce((sum,value)=>sum+value,0)};
+ });
+ const signature=JSON.stringify([driver,weights,rows.map(row=>[row.code,row.type,row.revenue,row.expense])]);
+ return {main,details,allocated,unassigned:rows.filter(row=>row.type==="unassigned"),canAllocate,signature};
+}
+function readCostInputs(){
+ return Object.fromEntries([...$("costWeights").querySelectorAll("input[data-center]")].map(input=>{
+  if(!input.checkValidity())throw Error("أدخل أوزانًا موجبة أو صفرًا بحد أقصى ثلاث منازل عشرية.");
+  return [input.dataset.center,Math.round(Number(input.value)*1000)];
+ }));
+}
+function renderCostReport(){
+ const month=$("costMonth").value,driver=$("costDriver").value;
+ const valid=dateValid(month+"-01");
+ let inputs;
+ try{inputs=readCostInputs();}catch(error){
+  $("costNotice").textContent=error.message;$("costAllocate").disabled=true;
+  $("costProfit").replaceChildren();$("costPools").replaceChildren();return;
+ }
+ if(!valid){
+  $("costNotice").textContent="اختر شهرًا صالحًا.";
+  $("costAllocate").disabled=true;$("costProfit").replaceChildren();$("costPools").replaceChildren();return;
+ }
+ const report=costReport(state,month,driver,inputs),saved=state.costing.periods[month];
+ const approved=saved?.signature===report.signature;
+ const hasPool=report.details.some(pool=>pool.expense!==0);
+ $("costAllocate").disabled=!hasPool||!report.canAllocate||approved;
+ $("costNotice").textContent=approved?"توزيع معتمد لهذا الشهر.":hasPool&&!report.canAllocate?"توجد مصروفات غير موزعة. أدخل أوزان المراكز أو اختر أساس توزيع آخر.":saved?"تغيّرت البيانات أو الأوزان منذ آخر اعتماد. تظهر معاينة التوزيع الجديد.":hasPool?"معاينة التوزيع قبل الاعتماد.":"لا توجد مصروفات مساعدة للتوزيع في هذا الشهر.";
+ $("costProfit").innerHTML=table(["المركز","الإيراد","التكلفة المباشرة","الربح قبل التوزيع","المصروفات المحمّلة","الربح بعد التوزيع"],report.main.map(row=>{
+  const allocated=report.allocated.get(row.code);
+  return [row.code+" · "+row.name,money(row.revenue),money(row.expense),money(row.revenue-row.expense),money(allocated),money(row.revenue-row.expense-allocated)];
+ }));
+ const poolTable=table(["المركز المساعد","الإيراد المسجّل","المصروفات",...report.main.map(row=>row.code),"غير موزّع"],report.details.map(row=>[row.name,money(row.revenue),money(row.expense),...row.shares.map(money),money(row.remaining)]));
+ $("costPools").innerHTML=poolTable+(report.unassigned.length?"<h3>حركات خارج توزيع المراكز</h3>"+table(["مرجع المركز","الإيراد","المصروفات"],report.unassigned.map(row=>[row.name,money(row.revenue),money(row.expense)])):"");
+}
+function renderCostWeights(inputs={}){
+ const driver=$("costDriver").value;
+ const box=$("costWeights");
+ box.className="row";
+ box.innerHTML=["sales","equal"].includes(driver)?"":state.costing.centers.filter(center=>center.type==="main").map(center=>'<label>'+esc(center.code+" · "+center.name)+'<input aria-label="'+esc(costDrivers[driver]+" — "+center.name)+'" data-center="'+esc(center.code)+'" type="number" min="0" max="1000000000" step=".001" value="'+esc((inputs[center.code]||0)/1000)+'"></label>').join("");
+ renderCostReport();
+}
+function costPeriodChange(){
+ if(!state.costing)return;
+ const saved=state.costing.periods[$("costMonth").value];
+ $("costDriver").value=saved?.driver||state.costing.driver;
+ renderCostWeights(saved?.inputs);
+}
+function refreshCosting(){
+ const config=state.costing;
+ $("costCenterOptions").innerHTML=(config?.centers||[]).map(center=>option(center.code,center.name)).join("");
+ $("costTemplate").hidden=Boolean(config);$("costWorkspace").hidden=!config;
+ if(!config)return;
+ $("costTree").innerHTML=table(["المجموعة","رمز المركز","الاسم"],config.centers.map(center=>[center.type==="main"?"رئيسي":"مساعد",center.code,center.name]));
+ if(activeSection==="costing")costPeriodChange();
+}
+const costSectorOptions=option("","اختر قطاع النشاط")+Object.entries(costSectors).map(([key,sector])=>option(key,sector.name)).join("");
+for(const id of ["newCompanySector","costSector"])$(id).innerHTML=costSectorOptions;
+$("costDriver").innerHTML=options(costDrivers);
+$("costMonth").value=today.slice(0,7);
+$("costMonth").oninput=costPeriodChange;
+$("costDriver").onchange=()=>renderCostWeights();
+$("costWeights").oninput=renderCostReport;
+$("costTemplateForm").onsubmit=action(event=>{
+ if(state.costing)throw Error("سبق إعداد قالب لهذه الشركة.");
+ const sector=new FormData(event.currentTarget).get("sector");
+ save({...state,company:{...state.company,sector},costing:costTemplate(sector)});
+ status("تم إنشاء شجرة مراكز التكلفة وقاعدة التوزيع.");
+});
+$("costCenterForm").onsubmit=action(event=>{
+ const {code,name,type}=Object.fromEntries(new FormData(event.currentTarget));
+ const normalized=code.trim().toUpperCase();
+ if(!/^[A-Z0-9-]{1,24}$/.test(normalized)||!name.trim()||!["main","support"].includes(type)||state.costing.centers.some(center=>center.code===normalized))throw Error("أدخل اسمًا ورمز مركز فريدًا.");
+ save({...state,costing:{...state.costing,centers:[...state.costing.centers,{code:normalized,name:name.trim(),type}]}});
+ event.target.reset();status("تمت إضافة مركز التكلفة.");
+});
+$("costAllocate").onclick=action(()=>{
+ const month=$("costMonth").value,driver=$("costDriver").value,inputs=readCostInputs(),config=state.costing;
+ if(!dateValid(month+"-01")||!Object.hasOwn(costDrivers,driver))throw Error("راجع الشهر وأساس التوزيع.");
+ const report=costReport(state,month,driver,inputs);
+ if(!report.canAllocate||!report.details.some(pool=>pool.expense!==0))throw Error("أكمل الأوزان وتحقق من وجود مصروفات مساعدة.");
+ const record={driver,inputs,signature:report.signature,approvedAt:new Date().toISOString()};
+ save({...state,costing:{...config,periods:{...config.periods,[month]:record}}});
+ status("اعتُمد توزيع مصروفات "+month+" في تقرير الربحية.");
+});
+for(const form of [progressForm,billForm])form.elements.center.setAttribute("list","costCenterOptions");
 showBill(null);renderCompanySwitch();
 loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");

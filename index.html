@@ -229,7 +229,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
 <label>البيان<input name="memo" required></label>
-<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="invoice" disabled>مستند</option><option value="close" disabled>إقفال</option></select></label>
+<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option></select></label>
 <label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
 <label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
 </div>
@@ -283,6 +283,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label><span>السماح بعكس طبيعة الرصيد</span><input type="checkbox" name="allow_negative_balance"></label>
 <label><span>مركز التكلفة إلزامي</span><input type="checkbox" name="require_cost_center"></label>
 <label><span>حساب تشغيلي افتراضي للفرع</span><input type="checkbox" name="operational_default" id="accountOperational"></label>
+<label>دور الحساب في اليومية<select name="journal_role"><option value="">حسب التصنيف</option><option value="inventoryVariance">فروقات الجرد</option><option value="closing">ملخص الدخل والإقفال</option></select></label>
 <label>الحالة<select name="is_active" id="accountActive"><option value="yes">نشط</option><option value="no">موقوف</option></select></label>
 <button class="primary" id="saveAccount">إضافة حساب</button><button type="button" id="cancelAccount" hidden>إلغاء التعديل</button><button type="button" id="removeAccount" hidden>حذف الحساب</button>
 </form>
@@ -355,7 +356,9 @@ const defaultAccounts=[
 ];
 const documentTypes={sale:"فاتورة مبيعات",purchase:"فاتورة مشتريات",saleCredit:"إشعار دائن مبيعات",purchaseCredit:"إشعار دائن مشتريات"};
 const flowNames={operating:"الأنشطة التشغيلية",investing:"الأنشطة الاستثمارية",financing:"الأنشطة التمويلية"};
-const entryTypes={normal:"يومية",adjust:"تسوية",invoice:"مستند",close:"إقفال"};
+const entryTypes={normal:"يومية",adjust:"تسوية",voucher:"مستند",journalClose:"إقفال",invoice:"مستند فاتورة",close:"إقفال سنوي آلي"};
+const editableJournalTypes=new Set(["normal","adjust","voucher","journalClose"]);
+const isClosingEntry=entry=>entry.kind==="close"||entry.kind==="journalClose";
 const assetGroups=["cash","receivable","inventory","currentAsset","fixedAsset"];
 const liabilityGroups=["currentLiability","longLiability"];
 const temporary=["revenue","cost","expense"];
@@ -808,6 +811,27 @@ function rowAccountPolicy(data,row){
   blockedVat:noVat||sides.length===2&&sides.every(accountIsCash)
  };
 }
+function stockJournalAccount(account){
+ return account.group==="inventory"||account.journal_role==="inventoryVariance"||/فروق(?:ات)?\s+(?:ال)?جرد|inventory variance/i.test(account.name);
+}
+function closeJournalAccount(account){
+ return account.journal_role==="closing"||/ملخص\s+(?:الدخل|الإيرادات)|الأرباح\s+والخسائر|income summary|profit and loss/i.test(account.name);
+}
+function journalContext(accounts,rows){
+ const codes=new Set(journalAccountCodes(rows));
+ const selected=accounts.filter(account=>codes.has(account.code));
+ const stock=selected.some(stockJournalAccount),cash=selected.some(accountIsCash);
+ const closing=selected.some(closeJournalAccount);
+ return {stock,cash,type:stock?"adjust":closing?"journalClose":cash?"voucher":"normal"};
+}
+function validateJournalType(data,doc){
+ if(!editableJournalTypes.has(doc.kind))throw Error("اختر نوع قيد يدويًا صالحًا.");
+ const {stock,cash}=journalContext(data.accounts,doc.rows);
+ const isClosing=doc.kind==="journalClose";
+ if(doc.stock&&(doc.kind!=="adjust"||!stock))throw Error("مرجع الحركة متاح لتسوية مرتبطة بالمخزون أو فروقات الجرد.");
+ if(isClosing&&(cash||doc.flow))throw Error("قيد الإقفال اليدوي يتطلب أطرافًا غير نقدية ودون حركة نقدية.");
+ if((stock||isClosing)&&doc.rows.some(row=>row.tax!=="none"))throw Error("تسويات المخزون وقيود الإقفال تُسجل دون ضريبة.");
+}
 const anomalyMessage="تنبيه محاسبي: هذا القيد يربط بين حسابين غير مترابطين عادةً بدون حركة نقدية. يرجى تأكيد صحة العملية.";
 function journalRowIssue(policy,row,number,withoutCash){
  if(policy.unavailable)return "الحساب "+policy.unavailable.code+" في السطر "+number+" تجميعي أو موقوف.";
@@ -824,6 +848,7 @@ function inspectJournalRows(data,rows){
  return {withoutCash,policies,rare:withoutCash&&policies.some(policy=>policy.rare)};
 }
 function validateJournalRows(doc,data){
+ validateJournalType(data,doc);
  const inspection=inspectJournalRows(data,doc.rows);
  for(const [index,row] of doc.rows.entries()){
   const issue=journalRowIssue(inspection.policies[index],row,index+1,inspection.withoutCash);
@@ -847,7 +872,6 @@ function journalToEntry(state,doc){
   }
   return [line(row.debit,debit),line(row.credit,-credit),...(taxLine?[taxLine]:[])].map(item=>({...item,center:row.center,reference:row.reference,remarks:row.remarks,row:index+1,analytics:row.analytics}));
  });
- if(doc.stock&&!lines.some(item=>state.accounts.some(account=>account.code===item.code&&account.group==="inventory")))throw Error("يتطلب ربط الحركة المخزنية وجود حساب مخزون في القيد.");
  if(doc.reverseOf){
   const original=state.entries.find(entry=>entry.id===doc.reverseOf&&entry.kind!=="close");
   if(!original||state.entries.some(entry=>entry.journalDoc?.reverseOf===doc.reverseOf))throw Error("القيد الأصلي غير متاح أو سبق عكسه.");
@@ -942,7 +966,7 @@ function renderJournalRow(data){
  const button=document.createElement("button");
  button.type="button";
  button.textContent="حذف السطر";
- button.onclick=()=>{tr.remove();refreshJournalTotals();};
+ button.onclick=()=>{tr.remove();applyAutomaticJournalType();refreshJournalTotals();refreshJournalToolbar();};
  tr.insertCell().append(button);
  $("journalRows").append(tr);
  updateJournalRowAmounts(tr,data);
@@ -981,11 +1005,12 @@ function journalAccountCodes(rows){
 function syncJournalFlow(rows,preferred){
  const control=journalFields.namedItem("flow");
  const locked=journalLocked();
- const codes=journalAccountCodes(rows),mode=cashFlowCase(state.accounts,codes);
+ const codes=journalAccountCodes(rows);
+ const mode=!locked&&journalFields.namedItem("kind").value==="journalClose"?"none":cashFlowCase(state.accounts,codes);
  const selection=JSON.stringify([...new Set(codes)].sort());
- const changed=control.dataset.accounts!==selection;
- const allowed=locked?Object.keys(journalFlowLabels):mode==="external"?["",...Object.keys(flowNames)]:[mode==="transfer"?"transfer":""];
  const choices=locked?"all":mode;
+ const changed=control.dataset.accounts!==selection||control.dataset.choices!==choices;
+ const allowed=locked?Object.keys(journalFlowLabels):mode==="external"?["",...Object.keys(flowNames)]:[mode==="transfer"?"transfer":""];
  if(control.dataset.choices!==choices){
   control.innerHTML=allowed.map(value=>option(value,mode==="external"&&!locked&&!value?"اختر النشاط":journalFlowLabels[value])).join("");
   control.dataset.choices=choices;
@@ -998,8 +1023,32 @@ function syncJournalFlow(rows,preferred){
  control.disabled=locked||mode!=="external";
  control.required=!locked&&mode==="external";
 }
+function applyJournalTypeContext(rows,normalize=false){
+ const context=journalContext(state.accounts,rows);
+ const kind=journalFields.namedItem("kind").value;
+ const closing=kind==="journalClose";
+ const stock=journalFields.namedItem("stock");
+ stock.readOnly=journalLocked()||kind!=="adjust"||!context.stock;
+ if(normalize&&!journalLocked()){
+  if(stock.readOnly)stock.value="";
+  if(context.stock||closing){
+   for(const tax of $("journalRows").querySelectorAll('[data-field="tax"]'))tax.value="none";
+  }
+ }
+ return {noTax:context.stock||closing,canLinkStock:!stock.readOnly};
+}
+function applyAutomaticJournalType(){
+ if(journalLocked())return;
+ const rows=readJournal().rows;
+ const context=journalContext(state.accounts,rows);
+ const flow=journalFields.namedItem("flow").value;
+ journalFields.namedItem("kind").value=context.type;
+ applyJournalTypeContext(rows,true);
+ if(context.type==="voucher"&&!flow&&cashFlowCase(state.accounts,journalAccountCodes(rows))==="external")syncJournalFlow(rows,"operating");
+}
 function refreshJournalTotals(){
  const rows=readJournal().rows;
+ const context=applyJournalTypeContext(rows);
  syncJournalFlow(rows);
  const {policies,withoutCash,rare}=inspectJournalRows(state,rows);
  const issues=[];
@@ -1009,8 +1058,8 @@ function refreshJournalTotals(){
   tr.querySelector('[data-field="center"]').required=policy.center;
   tr.querySelector('[data-field="remarks"]').required=withoutCash&&policy.rare;
   const tax=tr.querySelector('[data-field="tax"]');
-  tax.disabled=policy.blockedVat;
-  tax.setCustomValidity(policy.blockedVat&&row.tax!=="none"?"رمز الضريبة غير مسموح لهذه الحسابات.":"");
+  tax.disabled=policy.blockedVat||context.noTax;
+  tax.setCustomValidity(tax.disabled&&row.tax!=="none"?"رمز الضريبة غير مسموح لهذه الحسابات.":"");
   const issue=journalRowIssue(policy,row,i+1,withoutCash);
   if(issue)issues.push(issue);
   const value=updateJournalRowAmounts(tr,row);
@@ -1033,6 +1082,8 @@ function refreshJournalToolbar(){
  const records=recordList(), index=records.findIndex(record=>record.id===journalId);
  const current=journalStatus(), locked=journalLocked(), posted=current==="posted";
  const disabled={save:locked,delete:!journalId||posted,previous:!records.length||index===0,next:!records.length||index===records.length-1,suspend:locked,authorize:locked,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
+ const {canLinkStock}=applyJournalTypeContext(readJournal().rows);
+ disabled.stock=!canLinkStock;
  for(const button of $("journalToolbar").querySelectorAll("button"))button.disabled=Boolean(disabled[button.dataset.command]);
  $("journalFields").disabled=locked;
  $("journalList").replaceChildren(...records.map(record=>{
@@ -1154,7 +1205,7 @@ const journalCommands={
  previous:()=>navigateJournal(-1),next:()=>navigateJournal(1),
  suspend:()=>{if(!journalId||journalDirty())throw Error("احفظ المسودة أولًا أو استخدم «تعليق وحفظ».");return storeDraft("suspended");},
  authorize:postJournal,reject:()=>storeDraft("rejected"),stop:()=>storeDraft("stopped"),resume:()=>storeDraft("draft"),
- copy:()=>{const original=readJournal();loadJournal({...original,date:today,stock:"",kind:original.kind==="adjust"?"adjust":"normal",reverseOf:undefined},null,true);},
+ copy:()=>{const original=readJournal();loadJournal({...original,date:today,stock:"",kind:editableJournalTypes.has(original.kind)?original.kind:"normal",reverseOf:undefined},null,true);},
  revert:()=>loadJournal(activeRecord()?.data||blankJournal(),journalId),
  print:printJournal,
  clipboard:async()=>{
@@ -1174,7 +1225,7 @@ const journalCommands={
   const text=$("journalPaste").value;
   for(const row of clipboardRows(text,state.accounts))renderJournalRow(row);
   for(const tr of [...$("journalRows").rows])if(![...tr.querySelectorAll("[data-field]")].some(control=>control.dataset.field==="tax"?control.value!=="none":control.value))tr.remove();
-  refreshJournalTotals();refreshJournalToolbar();
+  applyAutomaticJournalType();refreshJournalTotals();refreshJournalToolbar();
  },
  posting:postingDetails,
  stock:async()=>{
@@ -1186,7 +1237,7 @@ const journalCommands={
  reverse:()=>{
   const entry=activeRecord().entry, source=journalDocument(entry);
   const taxReverse={input:"inputReverse",output:"outputReverse",inputReverse:"input",outputReverse:"output"};
-  loadJournal({...source,date:today,memo:"عكس القيد "+entry.id+" · "+entry.memo,kind:entry.kind==="adjust"?"adjust":"normal",stock:"",reverseOf:entry.id,rows:source.rows.map(row=>({...row,debit:row.credit,credit:row.debit,tax:taxReverse[row.tax]||row.tax}))},null,true);
+  loadJournal({...source,date:today,memo:"عكس القيد "+entry.id+" · "+entry.memo,kind:editableJournalTypes.has(entry.kind)?entry.kind:"normal",stock:"",reverseOf:entry.id,rows:source.rows.map(row=>({...row,debit:row.credit,credit:row.debit,tax:taxReverse[row.tax]||row.tax}))},null,true);
   status("أُعدّ القيد العكسي. اعتمده بعد مراجعة التاريخ والمبالغ.");
  },
  xml:journalXml,
@@ -1224,7 +1275,15 @@ for(const [name,commands] of journalGroups){
 journal.onsubmit=event=>event.preventDefault();
 journal.addEventListener("input",event=>{
  const fieldName=event.target.dataset.field;
+ if(fieldName==="debit"||fieldName==="credit"||event.target===journalFields.namedItem("kind"))return;
  if(fieldName==="net"||fieldName==="gross")event.target.closest("tr").dataset.amountBasis=fieldName;
+ refreshJournalTotals();refreshJournalToolbar();
+});
+journal.addEventListener("change",event=>{
+ const name=event.target.dataset.field;
+ if(name==="debit"||name==="credit")applyAutomaticJournalType();
+ else if(event.target!==journalFields.namedItem("kind"))return;
+ else applyJournalTypeContext(readJournal().rows,true);
  refreshJournalTotals();refreshJournalToolbar();
 });
 $("journalAdd").onclick=()=>{renderJournalRow(blankJournalRow());refreshJournalToolbar();};
@@ -1303,7 +1362,7 @@ function updateChartForm(reset=false){
  chartField("ifrs18_category").disabled=Boolean(locked||parent||!income);
  chartField("default_cash_flow").disabled=Boolean(locked||parent||chartField("is_cash_equivalent").checked);
  chartField("default_cash_flow").querySelector('[value="transfer"]').hidden=!chartField("is_cash_equivalent").checked;
- for(const name of ["parent","allow_manual_entry","is_taxable","allow_negative_balance","require_cost_center","operational_default","is_summary"])chartField(name).disabled=Boolean(locked);
+ for(const name of ["parent","allow_manual_entry","is_taxable","allow_negative_balance","require_cost_center","operational_default","is_summary","journal_role"])chartField(name).disabled=Boolean(locked);
  if(parent?.allow_manual_entry===false)chartField("allow_manual_entry").disabled=true;
  chartField("code").disabled=Boolean(locked||existing&&(coreAccountCodes.has(existing.code)||state.accounts.some(child=>child.parent===existing.code)||chartReferenced(state,existing.code)));
  chartField("is_active").querySelector('[value="yes"]').disabled=Boolean(locked&&existing.is_active===false);
@@ -1384,7 +1443,7 @@ function chartUpdate(data,oldCode,fields){
  return normalizeChart([...data.accounts.filter(account=>account.code!==oldCode),next].sort((a,b)=>a.code.localeCompare(b.code)));
 }
 chartForm.onsubmit=action(()=>{
- const fields=Object.fromEntries(["code","name","parent","group","nature","ifrs18_category","default_cash_flow"].map(name=>[name,chartField(name).value.trim()]));
+ const fields=Object.fromEntries(["code","name","parent","group","nature","ifrs18_category","default_cash_flow","journal_role"].map(name=>[name,chartField(name).value.trim()]));
  for(const name of ["allow_manual_entry","is_taxable","is_active"])fields[name]=chartField(name).value==="yes";
  for(const name of ["is_cash_equivalent","allow_negative_balance","require_cost_center","operational_default","is_summary"])fields[name]=chartField(name).checked;
  const accounts=chartUpdate(state,editingAccount,fields);
@@ -1407,7 +1466,7 @@ function ordered(entries){
 const ledgerHeaders={number:"#",date:"التاريخ",voucher:"رقم السند",counter:"الحساب المقابل",debit:"مدين",credit:"دائن",balance:"الرصيد",remarks:"ملاحظات",invoice:"رقم فاتورة المورد",narration:"البيان",retention:"الاستقطاع",vat:"الضريبة"};
 const ledgerNumbers=new Set(["number","date","voucher","debit","credit","balance","retention","vat"]);
 const ledgerBalance=value=>money(Math.abs(value))+(value<0?" Cr":value>0?" Dr":"");
-const ledgerVoucher=entry=>entry.doc?.voucher||(({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",close:"CLS"}[entry.kind]||"NV")+" "+entry.id);
+const ledgerVoucher=entry=>entry.doc?.voucher||(({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",voucher:"VOU",close:"CLS",journalClose:"CLS"}[entry.kind]||"NV")+" "+entry.id);
 let ledgerFilter={},ledgerView,ledgerSelection="";
 const ledgerVisible=()=>Array.from($("ledgerColumns").querySelectorAll("input:checked"),input=>input.value);
 for(const [key,label] of Object.entries(ledgerHeaders)){
@@ -1591,7 +1650,7 @@ function reportData(state,year){
  const start=year+"-01-01",end=year+"-12-31";
  const opening=state.entries.filter(entry=>entry.date<start);
  const period=state.entries.filter(entry=>entry.date>=start&&entry.date<=end);
- const ordinary=period.filter(entry=>entry.kind!=="close");
+ const ordinary=period.filter(entry=>!isClosingEntry(entry));
  const through=[...opening,...period];
  const adjusted=[...opening,...ordinary];
  const group=(values,categories)=>state.accounts.filter(a=>categories.includes(a.group)).reduce((sum,a)=>sum+values.get(a.code),0);
@@ -2310,7 +2369,7 @@ function costActivity(data,month){
  const groupsByCode=new Map(data.accounts.map(account=>[account.code,account.group]));
  const result=new Map(data.costing.centers.map(center=>[center.code,{...center,revenue:0,expense:0}]));
  for(const entry of data.entries){
-  if(entry.kind==="close"||entry.date.slice(0,7)!==month)continue;
+  if(isClosingEntry(entry)||entry.date.slice(0,7)!==month)continue;
   for(const item of entry.lines){
    const group=groupsByCode.get(item.code);
    if(!temporary.includes(group))continue;
@@ -2501,7 +2560,7 @@ function analyticResults(data,axis,filter){
  const report=new Map();
  const itemNames=new Map(axis.items.map(item=>[item.id,item.name]));
  for(const entry of data.entries){
-  if(entry.kind==="close"||filter.from&&entry.date<filter.from||filter.to&&entry.date>filter.to)continue;
+  if(isClosingEntry(entry)||filter.from&&entry.date<filter.from||filter.to&&entry.date>filter.to)continue;
   for(const line of entry.lines){
    const group=accountGroups.get(line.code);
    if(!temporary.includes(group))continue;

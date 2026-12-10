@@ -262,6 +262,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label>اسم الحساب<input name="name" required></label>
 <label>التصنيف<select name="group" id="groups"></select></label>
 <label><span>نقد أو ما يعادله</span><input type="checkbox" name="is_cash_equivalent" id="cashEquivalent"></label>
+<label>نشاط التدفق الافتراضي<select name="default_cash_flow" id="defaultCashFlow"></select></label>
 <button class="primary">إضافة حساب</button>
 </form>
 <div id="chart"></div>
@@ -343,18 +344,33 @@ const requestedCompany=sessionStorage.getItem(companySessionKey);
 const companyId=companyIds().includes(requestedCompany)?requestedCompany:defaultCompanyId;
 const companyKey=id=>id===defaultCompanyId?legacyKey:legacyKey+"."+id;
 const key=companyKey(companyId);
-const blank=()=>({company:{name:"",vat:"",registration:"",currency:"SAR"},accounts:defaultAccounts.map(([code,name,group])=>({code,name,group,is_cash_equivalent:group==="cash"})),entries:[],closed:[],closedMonths:[]});
+const blank=()=>({company:{name:"",vat:"",registration:"",currency:"SAR"},accounts:defaultAccounts.map(([code,name,group])=>withCashDefaults({code,name,group})),entries:[],closed:[],closedMonths:[]});
 let companySnapshot;
 function readCompanyState(){
  companySnapshot=localStorage.getItem(key);
  const data=JSON.parse(companySnapshot||"null")||blank();
- return {...data,accounts:data.accounts.map(account=>({...account,is_cash_equivalent:accountIsCash(account)}))};
+ return {...data,accounts:data.accounts.map(withCashDefaults)};
 }
 function isPeriodLocked(data,date){
  return data.closed.some(year=>date<=year+"-12-31")||(data.closedMonths||[]).includes(date.slice(0,7));
 }
 function accountIsCash(account){
  return account?.is_cash_equivalent??account?.group==="cash";
+}
+function defaultCashFlow(account){
+ if(accountIsCash(account))return "";
+ if(Object.hasOwn(flowNames,account.default_cash_flow))return account.default_cash_flow;
+ if(account.group==="fixedAsset")return "investing";
+ if(["longLiability","equity"].includes(account.group))return "financing";
+ return "operating";
+}
+function withCashDefaults(account){
+ return {...account,is_cash_equivalent:accountIsCash(account),default_cash_flow:defaultCashFlow(account)};
+}
+function suggestCashFlow(accounts,codes){
+ const selected=new Set(codes);
+ const suggestions=new Set(accounts.filter(account=>selected.has(account.code)&&!accountIsCash(account)).map(defaultCashFlow));
+ return suggestions.size===1?[...suggestions][0]:suggestions.size?"":"operating";
 }
 const isCash=(accounts,code)=>accountIsCash(accounts.find(account=>account.code===code));
 function cashFlowCase(accounts,codes){
@@ -795,26 +811,32 @@ function readJournal(){
 const meaningfulRows=rows=>rows.filter(row=>journalKeys.some(name=>name==="tax"?row.tax!=="none":row[name]));
 const journalDirty=()=>JSON.stringify(readJournal())!==journalBaseline;
 const journalFlowLabels={"":"دون حركة نقدية",operating:"تشغيلي",investing:"استثماري",financing:"تمويلي",transfer:"تحويل بين حسابات النقد"};
-function journalFlowCase(rows){
- return cashFlowCase(state.accounts,rows.flatMap(row=>[row.debit,row.credit]).filter(Boolean));
+function journalAccountCodes(rows){
+ return rows.flatMap(row=>[row.debit,row.credit]).filter(Boolean);
 }
-function syncJournalFlow(mode,preferred){
+function syncJournalFlow(rows,preferred){
  const control=journalFields.namedItem("flow");
  const locked=journalLocked();
- const allowed=locked?Object.keys(journalFlowLabels):mode==="external"?Object.keys(flowNames):[mode==="transfer"?"transfer":""];
- const previous=preferred??control.value;
- const signature=allowed.join(",");
- if(control.dataset.choices!==signature){
-  control.innerHTML=allowed.map(value=>option(value,journalFlowLabels[value])).join("");
-  control.dataset.choices=signature;
+ const codes=journalAccountCodes(rows),mode=cashFlowCase(state.accounts,codes);
+ const selection=JSON.stringify([...new Set(codes)].sort());
+ const changed=control.dataset.accounts!==selection;
+ const allowed=locked?Object.keys(journalFlowLabels):mode==="external"?["",...Object.keys(flowNames)]:[mode==="transfer"?"transfer":""];
+ const choices=locked?"all":mode;
+ if(control.dataset.choices!==choices){
+  control.innerHTML=allowed.map(value=>option(value,mode==="external"&&!locked&&!value?"اختر النشاط":journalFlowLabels[value])).join("");
+  control.dataset.choices=choices;
  }
- control.value=allowed.includes(previous)?previous:allowed[0];
+ const previous=preferred??(changed?"":control.value);
+ if(mode==="external"&&!locked){
+  control.value=Object.hasOwn(flowNames,previous)?previous:changed||preferred!==undefined?suggestCashFlow(state.accounts,codes):"";
+ }else control.value=allowed.includes(previous)?previous:allowed[0];
+ control.dataset.accounts=selection;
  control.disabled=locked||mode!=="external";
  control.required=!locked&&mode==="external";
 }
 function refreshJournalTotals(){
  const rows=readJournal().rows;
- syncJournalFlow(journalFlowCase(rows));
+ syncJournalFlow(rows);
  const total={net:0,vat:0};
  rows.forEach((row,i)=>{
   const cell=$("journalRows").rows[i].querySelector("[data-vat]");
@@ -852,7 +874,7 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
  $("journalTaxHint").textContent=(journalBasis==="gross"?"المبلغ المدخل شامل الضريبة.":"المبلغ المدخل قبل الضريبة.")+" يحتسب النظام الضريبة من رمز كل سطر. الحالة: "+journalStates[journalStatus()];
  $("journalPosting").hidden=true;
- syncJournalFlow(journalFlowCase(doc.rows),doc.flow||"");
+ syncJournalFlow(doc.rows,doc.flow||"");
  journalBaseline=dirty?"":JSON.stringify(readJournal());
  refreshJournalTotals();
  refreshJournalToolbar();
@@ -863,7 +885,7 @@ function leaveChanges(){
 function storeDraft(nextStatus){
  const data=readJournal();
  if(!dateValid(data.date))throw Error("أدخل تاريخًا صالحًا.");
- validateCashFlow(journalFlowCase(data.rows),data.flow);
+ validateCashFlow(cashFlowCase(state.accounts,journalAccountCodes(data.rows)),data.flow);
  const id=journalId||crypto.randomUUID();
  const next={id,data:{...data,id},status:nextStatus};
  save({...state,journalDrafts:[...drafts().filter(record=>record.id!==id),next]});
@@ -1002,17 +1024,27 @@ journal.onsubmit=event=>event.preventDefault();
 journal.addEventListener("input",()=>{refreshJournalTotals();refreshJournalToolbar();});
 $("journalAdd").onclick=()=>{renderJournalRow(blankJournalRow());refreshJournalToolbar();};
 $("groups").innerHTML=options(groups);
-$("groups").onchange=()=>{$("cashEquivalent").checked=$("groups").value==="cash";};
-$("cashEquivalent").checked=$("groups").value==="cash";
+$("defaultCashFlow").innerHTML=Object.keys(flowNames).map(value=>option(value,journalFlowLabels[value])).join("");
+function updateAccountFlowDefault(){
+ const cash=$("cashEquivalent").checked;
+ $("defaultCashFlow").disabled=cash;
+ $("defaultCashFlow").value=defaultCashFlow({group:$("groups").value,is_cash_equivalent:cash});
+}
+$("groups").onchange=()=>{
+ $("cashEquivalent").checked=$("groups").value==="cash";
+ updateAccountFlowDefault();
+};
+$("cashEquivalent").onchange=updateAccountFlowDefault;
+$("groups").onchange();
 $("accountForm").onsubmit=action(event=>{
  const account=Object.fromEntries(new FormData(event.currentTarget));
  account.name=account.name.trim();
  account.is_cash_equivalent=$("cashEquivalent").checked;
  if(account.is_cash_equivalent&&!["cash","currentAsset","receivable"].includes(account.group))throw Error("اختر تصنيف أصول متداولة للحساب النقدي.");
  if(!account.name||state.accounts.some(existing=>existing.code===account.code))throw Error("أدخل اسم حساب ورمزًا فريدًا.");
- save({...state,accounts:[...state.accounts,account].sort((a,b)=>a.code.localeCompare(b.code))});
+ save({...state,accounts:[...state.accounts,withCashDefaults(account)].sort((a,b)=>a.code.localeCompare(b.code))});
  event.target.reset();
- $("cashEquivalent").checked=$("groups").value==="cash";
+ $("groups").onchange();
  status("تمت إضافة الحساب.");
 });
 function ordered(entries){
@@ -1416,7 +1448,10 @@ function refresh(){
 
  setAccountOptions($("ledgerAccount"));
  if(!$("ledgerAccount").value)$("ledgerAccount").value="101";
- $("chart").innerHTML=table(["رمز الحساب","الاسم","التصنيف","نقد أو ما يعادله"],state.accounts.map(a=>[a.code,a.name,groups[a.group],accountIsCash(a)?"نعم":"—"]));
+ $("chart").innerHTML=table(["رمز الحساب","الاسم","التصنيف","نقد أو ما يعادله","نشاط التدفق الافتراضي"],state.accounts.map(account=>{
+  const cash=accountIsCash(account);
+  return [account.code,account.name,groups[account.group],cash?"نعم":"—",cash?"—":journalFlowLabels[defaultCashFlow(account)]];
+ }));
  const entries=ordered(state.entries).reverse();
  $("documents").innerHTML=table(["التاريخ","النوع","رقم المستند","البائع","المشتري","الإجمالي","القيد"],entries.filter(e=>e.doc).map(e=>[e.date,documentTypes[e.doc.type],e.doc.number,e.doc.seller,e.doc.buyer,money(amount(e.doc.total)),e.id]));
  ledger();
@@ -1638,7 +1673,7 @@ function progressPosting(data,doc,total,serial){
  let accounts=data.accounts,retentionAccount=accounts.find(account=>account.name===name&&account.group==="currentAsset");
  if(total.retention&&!retentionAccount){
   let code=132;while(accounts.some(account=>account.code===String(code)))code++;
-  retentionAccount={code:String(code),name,group:"currentAsset",is_cash_equivalent:false};
+  retentionAccount=withCashDefaults({code:String(code),name,group:"currentAsset"});
   accounts=[...accounts,retentionAccount].sort((a,b)=>a.code.localeCompare(b.code));
  }
  const invoiceDoc={type:"sale",number:serial.number,seller:doc.seller,sellerVat:doc.sellerVat,buyer:doc.buyer,buyerVat:doc.buyerVat,date:doc.date,original:"",activity:doc.project,taxable:true,payment:"credit",account:"401",total:centsText(total.gross),vat:centsText(total.vat),retention:centsText(total.retention),progress:{...doc,number:serial.number}};
@@ -1823,7 +1858,7 @@ function billPosting(data,bill,approver){
  let retained=accounts.find(account=>account.name==="محتجزات ضمان للموردين"&&account.group==="currentLiability");
  if(total.retention&&!retained){
   let code=230;while(accounts.some(account=>account.code===String(code)))code++;
-  retained={code:String(code),name:"محتجزات ضمان للموردين",group:"currentLiability",is_cash_equivalent:false};
+  retained=withCashDefaults({code:String(code),name:"محتجزات ضمان للموردين",group:"currentLiability"});
   accounts=[...accounts,retained].sort((a,b)=>a.code.localeCompare(b.code));
  }
  const details={center:bill.center,reference:bill.voucher};

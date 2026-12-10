@@ -81,6 +81,13 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #analyticDialog fieldset{border:1px solid #d6e6dc;border-radius:8px;margin:0 0 10px}#analyticDialog .analytic-percent{width:95px}
 #analyticError{color:#a01826}#analyticSetup{margin-bottom:16px}#analyticReport td:last-child{font-weight:700}
 </style>
+<style>
+#invoiceDrop{display:block;padding:16px;border:2px dashed #92b8a8;border-radius:10px;background:#f7fbf8;cursor:pointer}#invoiceDrop.drag-over{background:#d9f2e4}#invoiceDrop input{display:block;margin-top:7px}
+.scan-review{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.scan-review:has(#scanImage:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#scanImage{margin:0;min-width:0;align-self:start;position:sticky;top:12px;background:#edf6f0;padding:10px;border-radius:10px}#scanImage img{display:block;width:100%;max-height:75vh;object-fit:contain}#scanImage figcaption{overflow-wrap:anywhere}
+.scan-badge{width:max-content;font-size:.73rem;padding:1px 6px;border-radius:12px}.scan-badge[data-source=qr]{background:#d0efde;color:#164b39}.scan-badge[data-source=ocr]{background:#e0ecff;color:#184a91}#scanChecks{color:#745700;background:#fff4cd;padding:8px;border-radius:7px}
+@media(max-width:880px){.scan-review:has(#scanImage:not([hidden])){grid-template-columns:1fr}#scanImage{position:static}}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -104,9 +111,12 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <section id="invoice">
 <h2>استيراد فاتورة</h2>
 <p class="section-intro">اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.</p>
+<div class="row"><label>صندوق المراجعة المحلي<select id="scanInbox"></select></label><button id="scanOpen" type="button">فتح المسودة</button><button id="scanDiscard" type="button">استبعاد المسودة</button></div>
 <div class="invoice-source">
 <h3>مسح الفاتورة</h3>
-<div class="row"><label>صورة الفاتورة أو رمز QR<input id="image" type="file" accept="image/*"></label><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط الصورة وقراءة الرمز</button><button id="ocr">استخراج النص من الصورة</button></div>
+<label id="invoiceDrop">اسحب الصور أو ملفات PDF هنا، أو اختر ملفات<input id="image" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
+<div class="row"><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط ومسح</button></div>
+<output id="scanStage" aria-live="polite"></output>
 <video id="video" playsinline muted hidden></video>
 <details><summary>إدخال محتوى رمز QR كنص</summary>
 <div class="row"><label>محتوى رمز QR<input id="qr" dir="ltr"></label><button id="decode">قراءة الرمز</button></div>
@@ -114,12 +124,15 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <p class="muted">يقرأ رمز QR بيانات المُصدر والتاريخ والإجمالي والضريبة. في المبيعات، أكمل بيانات العميل يدويًا أو استخرجها من نص الفاتورة.</p>
 <label id="ocrBox" hidden>النص المستخرج للمراجعة<textarea id="ocrText"></textarea></label>
 </div>
-<form id="invoiceForm" class="invoice-manual">
+<div class="scan-review"><form id="invoiceForm" class="invoice-manual">
 <h3>بيانات الفاتورة</h3>
 <p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
+<p id="scanChecks" role="status" hidden></p>
+<details id="scanItems" hidden><summary>بنود مقترحة من OCR</summary><div id="scanItemRows"></div></details>
 <div class="row invoice-actions"><button class="primary">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
 </form>
+<figure id="scanImage" hidden><img id="scanPreviewImage" alt="معاينة المستند الممسوح"><figcaption id="scanCaption"></figcaption></figure></div>
 <div id="invoicePreview"></div>
 <h3>المستندات المرحلة</h3><div id="documents"></div>
 </section>
@@ -294,6 +307,13 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
+<details><summary>دليل العملاء والموردين</summary><form id="scanPartyForm" class="row">
+<label>الصفة<select name="kind"><option value="purchase">مورد</option><option value="sale">عميل</option></select></label>
+<label>اسم الشركة<input name="name" required maxlength="160"></label>
+<label>الرقم الضريبي<input name="vat" required pattern="[0-9]{15}" maxlength="15" inputmode="numeric" dir="ltr"></label>
+<label>النشاط المقترح<input name="activity" maxlength="100"></label>
+<label>مركز التكلفة المقترح<input name="center" list="costCenterOptions" maxlength="80"></label>
+<button type="submit">حفظ الطرف</button></form><div id="scanPartyList"></div></details>
 <p>مساحات محلية · صلاحيات المستخدمين وربط زاتكا غير مفعّلين على هذا الإصدار.</p>
 <h3>أساس إعداد التقارير</h3><p>يعرض النظام تقارير داخلية على أساس الاستحقاق وبالريال السعودي، مع استخدام الطريقة المباشرة لتصنيف حركات النقد. اختر حساب المشتريات بحسب طبيعة العملية وقابلية استرداد الضريبة. سجل تكلفة المبيعات والإهلاك والاستحقاقات يدويًا وفق سياسة المنشأة. القوائم المعروضة تحتاج إلى مراجعة محاسبية وإفصاحات قبل اعتمادها.</p>
 <ul><li><a href="https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf">هيئة الزكاة والضريبة والجمارك — دليل الفوترة الإلكتروني</a></li><li><a href="https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/">IAS 7 — التدفقات النقدية</a></li><li><a href="https://www.ifrs.org/supporting-implementation/supporting-materials-by-ifrs-standards/ifrs-18/key-terms/">IFRS 18 — العرض والإفصاح</a></li></ul>
@@ -488,6 +508,7 @@ const fields=[
  ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
  ["original","مرجع الفاتورة الأصلية للإشعار","text"],["total","الإجمالي شامل الضريبة","number",true],
  ["vat","مبلغ الضريبة","number"],["activity","نوع النشاط","text"],
+ ["base","المبلغ قبل الضريبة للمطابقة","number"],
  ["center","مركز التكلفة","text"],
  ["retention","الاستقطاع للعرض في الكشف","number"],
  ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
@@ -547,7 +568,10 @@ $("preview").onclick=action(()=>{
 });
 invoice.onsubmit=action(()=>{
  const entry=invoiceEntry(state,invoiceData());
- addEntry(entry);
+ if(scanSelected){
+  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}],scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)});
+  scanSelected=null;refreshScanInbox();
+ }else addEntry(entry);
  $("invoicePreview").innerHTML=entryLines(entry);
  status("تم اعتماد المستند وترحيل القيد.");
 });
@@ -565,6 +589,7 @@ function applyQr(raw){
   else field(name).value=value;
  }
  $("invoicePreview").replaceChildren();
+ checkScan();
  status(sale?"تمت قراءة الرمز. أكمل بيانات العميل.":"تمت قراءة الرمز. راجع بيانات المورد وأكمل بقية الحقول.");
 }
 $("decode").onclick=action(()=>applyQr($("qr").value));
@@ -598,15 +623,6 @@ function loadScript(url){
  }));
  return scripts.get(url);
 }
-async function readImage(){
- await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
- const context=image.getContext("2d",{willReadFrequently:true});
- const pixels=context.getImageData(0,0,image.width,image.height);
- const result=window.jsQR(pixels.data,image.width,image.height,{inversionAttempts:"attemptBoth"});
- if(!result){status("لم يظهر رمز قابل للقراءة. يمكنك استخراج النص أو إدخال البيانات يدويًا.");return;}
- $("qr").value=result.data;
- applyQr(result.data);
-}
 function setImage(source,width,height){
  image=document.createElement("canvas");
  const scale=Math.min(1,2200/Math.max(width,height));
@@ -614,22 +630,6 @@ function setImage(source,width,height){
  image.height=Math.max(1,Math.round(height*scale));
  image.getContext("2d").drawImage(source,0,0,image.width,image.height);
 }
-$("capture").onclick=action(async()=>{
- const video=$("video");
- if(!video.videoWidth)throw Error("انتظر حتى تظهر معاينة الكاميرا.");
- setImage(video,video.videoWidth,video.videoHeight);
- stopCamera();
- await readImage();
-});
-$("image").onchange=action(async()=>{
- const file=$("image").files[0];
- if(!file)return;
- if(file.size>25*1024*1024)throw Error("اختر صورة بحجم أقل من 25 ميغابايت.");
- const bitmap=await createImageBitmap(file);
- setImage(bitmap,bitmap.width,bitmap.height);
- bitmap.close();
- await readImage();
-});
 function normalizeDigits(text){
  return text.replace(/[٠-٩۰-۹]/g,char=>String(char.charCodeAt(0)%16)).replace(/٫/g,".").replace(/[٬,](?=\d{3}(?:\D|$))/g,"");
 }
@@ -648,30 +648,6 @@ function invoiceCandidates(text){
   activity:value(/(?:نوع النشاط|business activity)\s*[:：]?\s*([^\n]+)/i)
  };
 }
-$("ocr").onclick=action(async()=>{
- if(!image)throw Error("اختر صورة أو التقطها أولًا.");
- $("ocr").disabled=true;
- status("جارٍ تجهيز استخراج النص محليًا…");
- let worker;
- try{
-  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
-  worker=await window.Tesseract.createWorker("ara+eng",1,{
-   workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
-   corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
-   langPath:"https://tessdata.projectnaptha.com/4.0.0_fast",
-   logger:message=>{if(message.status==="recognizing text")status("استخراج النص "+Math.round(message.progress*100)+"٪");}
-  });
-  const result=await worker.recognize(image);
-  $("ocrText").value=result.data.text;
-  $("ocrBox").hidden=false;
-  const values=invoiceImportValues(invoiceCandidates(result.data.text),field("type").value.startsWith("sale"));
-  for(const [name,value] of Object.entries(values))if(value&&(!field(name).value||(name==="date"&&field(name).value===today&&dateValid(value))))field(name).value=value;
-  status("راجع النص والحقول المقترحة قبل الترحيل.");
- }finally{
-  $("ocr").disabled=false;
-  if(worker)await worker.terminate();
- }
-});
 function setAccountOptions(select){
  const previous=select.value;
  select.innerHTML=option("","اختر حسابًا")+state.accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
@@ -2168,6 +2144,222 @@ $("analyticFrom").value=today.slice(0,7)+"-01";
 $("analyticTo").value=today;
 for(const id of ["analyticReportList","analyticReportCenter","analyticFrom","analyticTo"])$(id).onchange=renderAnalyticReport;
 field("center").closest("label").append(analyticButton());
+let scanSelected=null,scanning=false;
+function refreshScanInbox(){
+ const select=$("scanInbox"),previous=select.value;
+ select.innerHTML=option("","اختر مسودة")+(state.scanDrafts||[]).map(draft=>option(draft.id,draft.name)).join("");
+ if((state.scanDrafts||[]).some(draft=>draft.id===previous))select.value=previous;
+ $("scanOpen").disabled=!(state.scanDrafts||[]).length;
+ $("scanDiscard").disabled=$("scanOpen").disabled;
+}
+function scanDirectoryParty(vat,sale){
+ const type=sale?"sale":"purchase";
+ const record=(state.scanParties||[]).find(item=>item.kind===type&&item.vat===vat);
+ if(record)return record;
+ const vatKey=sale?"buyerVat":"sellerVat";
+ const doc=state.entries.slice().reverse().find(entry=>entry.doc?.type?.startsWith(type)&&entry.doc[vatKey]===vat)?.doc;
+ if(doc)return {name:doc[sale?"buyer":"seller"],activity:doc.activity,center:doc.center||doc.bill?.center||doc.progress?.center};
+}
+function refreshScanParties(){
+ $("scanPartyList").innerHTML=table(["الصفة","الشركة","الرقم الضريبي","النشاط","مركز التكلفة"],(state.scanParties||[]).map(item=>[item.kind==="sale"?"عميل":"مورد",item.name,item.vat,item.activity,item.center]));
+}
+$("scanPartyForm").onsubmit=action(event=>{
+ const form=event.currentTarget;
+ const party=Object.fromEntries(Array.from(new FormData(form),([key,value])=>[key,value.trim()]));
+ if(!party.name||!/^\d{15}$/.test(party.vat))throw Error("أدخل اسم الشركة ورقمًا ضريبيًا من ١٥ رقمًا.");
+ const others=(state.scanParties||[]).filter(item=>item.kind!==party.kind||item.vat!==party.vat);
+ save({...state,scanParties:[...others,party]});form.reset();refreshScanParties();checkScan();status("تم حفظ الطرف في الدليل.");
+});
+function checkScan(){
+ const notes=[];
+ const values=["base","vat","total"].map(key=>field(key).value);
+ if(values.every(value=>value!=="")){
+  try{const [base,vat,total]=values.map(amount);if(base+vat!==total)notes.push("المبلغ قبل الضريبة + الضريبة لا يساوي الإجمالي.");}
+  catch{notes.push("راجع صيغة المبالغ.");}
+ }
+ const sale=field("type").value.startsWith("sale"),vat=field("partyVat").value.trim();
+ const party=vat&&scanDirectoryParty(vat,sale);
+ if(vat&&!/^\d{15}$/.test(vat))notes.push("الرقم الضريبي غير مكتمل.");
+ else if(vat&&scanSelected&&!party)notes.push("الرقم الضريبي غير موجود في دليل الأطراف أو الفواتير المرحلة.");
+ else if(party&&field("partyName").value.trim()!==party.name)notes.push("الاسم المسجّل لهذا الرقم: "+party.name+".");
+ $("scanChecks").textContent=notes.join(" ");$("scanChecks").hidden=!notes.length;
+ return party;
+}
+function scanFill(name,value,source){
+ const control=field(name);
+ if(!control||value==null)return;
+ if(control.type==="checkbox")control.checked=Boolean(value);else control.value=value;
+ if(!control.value&&control.type!=="checkbox")return;
+ const label=control.closest("label");
+ let badge=label.querySelector(".scan-badge");
+ if(!badge){badge=document.createElement("span");badge.className="scan-badge";label.append(badge);}
+ badge.dataset.source=source;badge.textContent=source==="qr"?"QR":"AI‑OCR";
+}
+function openScanDraft(draft){
+ scanSelected=draft.id;
+ for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","retention"])field(name).value="";
+ field("taxable").checked=false;field("recover").checked=false;
+ setAnalyticButton(invoice.querySelector("[data-analytics]"));
+ for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();
+ const sale=field("type").value.startsWith("sale");
+ const qrMismatch=Boolean(draft.qr&&sale&&state.company.vat&&draft.qr.sellerVat!==state.company.vat);
+ const qr=draft.qr&&!qrMismatch?invoiceImportValues(draft.qr,sale):{};
+ const ocr=invoiceImportValues(draft.ocr,sale);
+ for(const [name,value] of Object.entries(ocr)){
+  if(value==null||qr[name]!=null||name==="date"&&!dateValid(value))continue;
+  scanFill(name,value,"ocr");
+ }
+ for(const [name,value] of Object.entries(qr))scanFill(name,value,"qr");
+ if(!field("date").value)field("date").value=today;
+ if(!qr.taxable&&(field("partyVat").value||Number(field("vat").value)>0))scanFill("taxable",true,"ocr");
+ const party=checkScan();
+ if(party){
+  const values={partyName:party.name,activity:party.activity,center:party.center};
+  for(const [name,value] of Object.entries(values))if(value&&!field(name).value)field(name).value=value;
+ }
+ $("ocrText").value=draft.text;
+ $("ocrBox").hidden=!draft.text;
+ $("scanItems").hidden=!(draft.items||[]).length;
+ $("scanItemRows").innerHTML=table(["الوصف المقترح","المبلغ الأخير المقروء"],draft.items||[]);
+ $("qr").value=draft.raw||"";
+ $("scanPreviewImage").src=draft.preview;
+ $("scanCaption").textContent=draft.name+(draft.pages>1?" · معاينة الصفحة الأولى من "+draft.pages:"");
+ $("scanImage").hidden=!draft.preview;
+ $("invoicePreview").replaceChildren();
+ checkScan();
+ $("scanStage").textContent=qrMismatch?"رقم مُصدر QR يختلف عن المنشأة النشطة. راجع نوع الفاتورة.":draft.note||"راجع الحقول قبل الاعتماد والترحيل.";
+}
+invoice.addEventListener("input",event=>{
+ event.target.closest("label")?.querySelector(".scan-badge")?.remove();
+ checkScan();
+});
+const previousInvoiceTypeChange=field("type").onchange;
+field("type").onchange=()=>{
+ previousInvoiceTypeChange();
+ const selected=(state.scanDrafts||[]).find(draft=>draft.id===scanSelected);
+ if(selected)openScanDraft(selected);
+};
+$("scanOpen").onclick=action(()=>{
+ const draft=(state.scanDrafts||[]).find(item=>item.id===$("scanInbox").value);
+ if(draft)openScanDraft(draft);
+});
+$("scanDiscard").onclick=action(()=>{
+ const id=$("scanInbox").value;
+ if(!id||!confirm("هل تريد استبعاد المسودة المحددة من صندوق المراجعة؟"))return;
+ save({...state,scanDrafts:(state.scanDrafts||[]).filter(item=>item.id!==id)});
+ if(scanSelected===id){
+  scanSelected=null;$("scanImage").hidden=true;$("scanItems").hidden=true;$("ocrBox").hidden=true;
+  for(const name of ["partyName","partyVat","number","base","total","vat","activity","center","original","retention"])field(name).value="";
+  field("date").value=today;field("taxable").checked=false;field("recover").checked=false;$("qr").value="";
+  for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();
+  $("invoicePreview").replaceChildren();checkScan();
+ }
+ refreshScanInbox();$("scanStage").textContent="تم استبعاد المسودة.";
+});
+const invoiceDrop=$("invoiceDrop");
+invoiceDrop.ondragover=event=>{event.preventDefault();invoiceDrop.classList.add("drag-over");};
+invoiceDrop.ondragleave=()=>invoiceDrop.classList.remove("drag-over");
+invoiceDrop.ondrop=action(async event=>{
+ invoiceDrop.classList.remove("drag-over");await scanFiles(Array.from(event.dataTransfer.files));
+});
+async function scanPages(file){
+ if(file.canvas)return [file.canvas];
+ if(file.size>25*1024*1024)throw Error("الحد الأقصى للملف ٢٥ ميغابايت.");
+ if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
+  const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+  lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const task=lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false});
+  try{
+   const pdf=await task.promise;
+   if(pdf.numPages>10)throw Error("الحد الأقصى ١٠ صفحات لكل ملف PDF.");
+   const pages=[];
+   for(let index=1;index<=pdf.numPages;index++){
+    const page=await pdf.getPage(index),size=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:Math.min(3,2200/Math.max(size.width,size.height))});
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+    pages.push(canvas);page.cleanup();
+   }
+   return pages;
+  }finally{await task.destroy();}
+ }
+ const bitmap=await createImageBitmap(file);
+ try{setImage(bitmap,bitmap.width,bitmap.height);return [image];}
+ finally{bitmap.close();}
+}
+async function scanTextWorker(){
+ await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+ return window.Tesseract.createWorker("ara+eng",1,{
+  workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+  corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+  langPath:"https://tessdata.projectnaptha.com/4.0.0_fast",
+  logger:message=>{if(message.status==="recognizing text")$("scanStage").textContent="OCR · "+Math.round(message.progress*100)+"٪";}
+ });
+}
+async function scanFiles(files){
+ if(scanning||!files.length)return;
+ scanning=true;$("image").disabled=true;$("capture").disabled=true;
+ let worker,workerUnavailable=false;
+ const errors=[];
+ try{
+  const drafts=[];
+  for(const file of files){
+   try{
+    $("scanStage").textContent="فحص QR · "+file.name;
+    const pages=await scanPages(file);
+    let qr,raw,text="",note="";
+    try{
+     await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
+     for(const page of pages){
+      const pixels=page.getContext("2d").getImageData(0,0,page.width,page.height);
+      const code=window.jsQR(pixels.data,page.width,page.height,{inversionAttempts:"attemptBoth"})?.data;
+      if(code){try{qr=decodeQr(code);raw=code;break;}catch{note="تعذرت مطابقة QR مع بيانات الفاتورة السعودية.";}}
+     }
+    }catch{note="قارئ QR غير متاح.";}
+    $("scanStage").textContent=qr?"قُرئ رمز QR. جارٍ استكمال الحقول من النص…":"جارٍ قراءة المستند عبر OCR…";
+    try{
+     if(workerUnavailable)throw Error("OCR غير متاح");
+     worker ||= await scanTextWorker();
+     for(const page of pages){const result=await worker.recognize(page);text+=result.data.text+"\n";}
+    }catch{note+=" تعذرت قراءة بعض النصوص آليًا. أكمل الحقول يدويًا.";if(!worker)workerUnavailable=true;}
+    const normalized=normalizeDigits(text);
+    const ocr=invoiceCandidates(text);
+    ocr.base=normalized.match(/(?:الإجمالي قبل الضريبة|المبلغ قبل الضريبة|subtotal|total excluding vat)[ \t]*[:：#]?[ \t]*(\d+(?:\.\d{1,2})?)/i)?.[1];
+    const thumb=document.createElement("canvas"),source=pages[0],scale=Math.min(1,1250/Math.max(source.width,source.height));
+    thumb.width=Math.max(1,Math.round(source.width*scale));thumb.height=Math.max(1,Math.round(source.height*scale));
+    thumb.getContext("2d").drawImage(source,0,0,thumb.width,thumb.height);
+    const items=[];
+    let itemSection=false;
+    for(const line of normalized.split(/\r?\n/)){
+     if(/(?:الوصف|الصنف|description|item).*(?:الكمية|السعر|qty|price|amount)/i.test(line)){itemSection=true;continue;}
+     if(/(?:subtotal|grand total|vat amount|الإجمالي|مبلغ الضريبة)/i.test(line))itemSection=false;
+     const match=itemSection&&line.trim().match(/^(.{3,}?)\s+(\d+(?:\.\d{1,2})?)$/);
+     if(match&&items.length<60)items.push([match[1],match[2]]);
+    }
+    drafts.push({id:crypto.randomUUID(),name:file.name,qr,raw,ocr,items,text:text.slice(0,30000),preview:thumb.toDataURL("image/jpeg",.62),pages:pages.length,note:note.trim()});
+   }catch(error){errors.push(file.name+" · "+error.message);}
+  }
+  if(drafts.length){
+   save({...state,scanDrafts:[...drafts,...(state.scanDrafts||[])]});
+   refreshScanInbox();$("scanInbox").value=drafts[0].id;openScanDraft(drafts[0]);
+  }
+  if(errors.length)$("scanStage").textContent=errors.join("، ");
+ }finally{
+  scanning=false;$("image").disabled=false;$("capture").disabled=false;
+  if(worker)await worker.terminate();
+ }
+}
+$("image").onchange=action(async()=>{
+ const files=Array.from($("image").files);$("image").value="";await scanFiles(files);
+});
+$("capture").onclick=action(async()=>{
+ const video=$("video");
+ if(!video.videoWidth)throw Error("انتظر حتى تظهر معاينة الكاميرا.");
+ setImage(video,video.videoWidth,video.videoHeight);stopCamera();
+ await scanFiles([{canvas:image,name:"صورة الكاميرا"}]);
+});
+refreshScanInbox();refreshScanParties();
 showBill(null);renderCompanySwitch();
 loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");

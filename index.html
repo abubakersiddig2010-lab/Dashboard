@@ -92,6 +92,11 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #cameraFrame::after{content:"";position:absolute;inset:12%;border:2px solid #c8f2dc;border-radius:10px;box-shadow:0 0 0 100vmax #10272040;pointer-events:none}
 @media(max-width:880px){.scan-review:has(#scanImage:not([hidden])){grid-template-columns:1fr}#scanImage{position:static}}
 </style>
+<style>
+#accountForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:start;gap:8px 12px}
+#accountForm label{min-width:0}#accountForm :is(input:not([type=checkbox]),select){width:100%;min-width:0}
+#accountForm small{font-weight:400;line-height:1.4}.account-feedback{color:#815817}.account-summary{align-self:center}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -259,13 +264,14 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <details id="ledgerDirectory"><summary>دليل الحسابات وإضافة حساب</summary>
 <form id="accountForm" class="row">
 <label>الحساب الأب<select id="accountParent" name="parent"></select></label>
-<label>رمز الحساب<input name="code" required pattern="[0-9]{3,8}"></label>
-<label>اسم الحساب<input name="name" required></label>
-<label>التصنيف<select name="group" id="groups"></select></label>
+<label>التصنيف الرئيسي<select name="group" id="groups"></select></label>
+<label>رمز الحساب<input name="code" required pattern="[0-9]{3,8}" maxlength="8" inputmode="numeric" dir="ltr" aria-describedby="accountCodeFeedback"><small id="accountCodeFeedback" class="account-feedback" aria-live="polite"></small></label>
+<label>اسم الحساب<input name="name" required aria-describedby="accountNameFeedback"><small id="accountNameFeedback" class="account-feedback" aria-live="polite"></small></label>
 <label><span>نقد أو ما يعادله</span><input type="checkbox" name="is_cash_equivalent" id="cashEquivalent"></label>
 <label>نشاط التدفق الافتراضي<select name="default_cash_flow" id="defaultCashFlow"></select></label>
 <label>الطبيعة<select id="accountNature" name="nature"><option value="debit">مدين</option><option value="credit">دائن</option></select></label>
-<label>فئة IFRS 18<select id="accountIfrs" name="ifrs18_category"></select></label>
+<label id="accountIfrsField">فئة قائمة الدخل (IFRS 18)<select id="accountIfrs" name="ifrs18_category"></select></label>
+<label class="account-summary"><span>حساب رئيسي (تجميعي)</span><input type="checkbox" name="is_summary" id="accountSummary"></label>
 <label>الترحيل اليدوي<select name="allow_manual_entry" id="accountManual"><option value="yes">مسموح</option><option value="no">رقابي</option></select></label>
 <label>رمز الضريبة<select name="allows_vat" id="accountVat"><option value="yes">مسموح عند انطباقه</option><option value="no">محظور</option></select></label>
 <label><span>سحب على المكشوف</span><input type="checkbox" name="allow_overdraft" id="accountOverdraft"></label>
@@ -367,7 +373,7 @@ function accountIsCash(account){
  return account?.is_cash_equivalent??account?.group==="cash";
 }
 function defaultCashFlow(account){
- if(accountIsCash(account))return "";
+ if(accountIsCash(account))return "transfer";
  if(Object.hasOwn(flowNames,account.default_cash_flow))return account.default_cash_flow;
  if(account.group==="fixedAsset")return "investing";
  if(["longLiability","equity"].includes(account.group))return "financing";
@@ -382,9 +388,11 @@ const coreAccountCodes=new Set(["101","110","130","201","210","310","401"]);
 function accountDefaults(account){
  const normalized=withCashDefaults(account);
  const credit=([...liabilityGroups,"equity","revenue"].includes(account.group)&&account.code!=="320")||account.code==="151";
- return {...normalized,parent:account.parent||"",nature:account.nature|| (credit?"credit":"debit"),
-  statement:temporary.includes(account.group)?"income":"position",
-  ifrs18_category:account.ifrs18_category||"operating",
+ const income=temporary.includes(account.group),parent=account.parent_id||account.parent||"";
+ return {...normalized,parent,parent_id:parent||null,nature:account.nature|| (credit?"credit":"debit"),
+  statement:income?"income":"position",
+  ifrs18_category:income?(account.ifrs18_category||"operating"):null,
+  is_summary:account.is_summary===true,
   is_active:account.is_active!==false,
   allow_manual_entry:account.allow_manual_entry??(!controlledCodes.has(account.code)&&!["inventory","receivable","fixedAsset"].includes(account.group)),
   allows_vat:account.allows_vat??(!["longLiability","equity","cash"].includes(account.group)&&!account.is_cash_equivalent&&!/رواتب|أجور|salary|payroll|قروض/i.test(account.name)),
@@ -392,17 +400,19 @@ function accountDefaults(account){
   operational_default:account.operational_default===true};
 }
 function normalizeChart(accounts){
- const parents=new Set(accounts.map(account=>account.parent).filter(Boolean));
- const raw=new Map(accounts.map(account=>[account.code,account])),resolved=new Map();
+ const normalizedAccounts=accounts.map(accountDefaults);
+ const parents=new Set(normalizedAccounts.map(account=>account.parent).filter(Boolean));
+ const raw=new Map(normalizedAccounts.map(account=>[account.code,account])),resolved=new Map();
  function resolve(account,path=new Set()){
   if(resolved.has(account.code))return resolved.get(account.code);
   const parent=raw.get(account.parent);
   if(path.has(account.code))throw Error("توجد حلقة غير صالحة في شجرة الحسابات.");
   const inherited=parent?accountInheritance(resolve(parent,new Set([...path,account.code]))):{};
-  const normalized={...accountDefaults({...account,...inherited}),is_postable:!parents.has(account.code)};
+  for(const property of ["nature","default_cash_flow","ifrs18_category"])if(account.inherited_overrides?.includes(property))delete inherited[property];
+  const normalized={...accountDefaults({...account,...inherited}),is_postable:!account.is_summary&&!parents.has(account.code)};
   resolved.set(account.code,normalized);return normalized;
  }
- return accounts.map(account=>resolve(account));
+ return normalizedAccounts.map(account=>resolve(account));
 }
 function accountInheritance(parent){
  const {group,nature,ifrs18_category,is_cash_equivalent,default_cash_flow,statement}=parent;
@@ -1126,7 +1136,7 @@ journal.onsubmit=event=>event.preventDefault();
 journal.addEventListener("input",()=>{refreshJournalTotals();refreshJournalToolbar();});
 $("journalAdd").onclick=()=>{renderJournalRow(blankJournalRow());refreshJournalToolbar();};
 $("groups").innerHTML=options(groups);
-$("defaultCashFlow").innerHTML=Object.keys(flowNames).map(value=>option(value,journalFlowLabels[value])).join("");
+$("defaultCashFlow").innerHTML=[...Object.keys(flowNames),"transfer"].map(value=>option(value,journalFlowLabels[value])).join("");
 $("accountIfrs").innerHTML=options(ifrsCategories);
 const chartForm=$("accountForm"),chartField=name=>chartForm.elements.namedItem(name);
 let editingAccount="";
@@ -1140,29 +1150,74 @@ function chartReferenced(data,code){
  return (data.journalDrafts||[]).some(draft=>draft.data.rows.some(row=>row.debit===code||row.credit===code))||
   (data.purchaseDrafts||[]).some(draft=>draft.items.some(item=>item.account===code));
 }
+const codeBands={cash:[101,109],receivable:[110,119],inventory:[120,129],currentAsset:[130,149],fixedAsset:[150,199],currentLiability:[201,249],longLiability:[250,299],equity:[301,399],revenue:[401,499],cost:[501,509],expense:[510,599]};
+function suggestChartCode(accounts,group,parent){
+ const used=new Set(accounts.map(account=>account.code));
+ const band=codeBands[group];
+ if(!band)return "";
+ const peers=accounts.filter(account=>parent?account.parent===parent:!account.parent&&account.group===group);
+ const existingBand=parent&&peers.some(account=>Number(account.code)>=band[0]&&Number(account.code)<=band[1])&&!peers.some(account=>Number(account.code)>band[1]);
+ const [first,last]=parent&&!existingBand?[Number(parent)*10+1,99999999]:band;
+ const highest=peers.reduce((max,account)=>Number(account.code)>=first&&Number(account.code)<=last?Math.max(max,Number(account.code)):max,first-1);
+ let next=highest+1;
+ while(next<=last&&used.has(String(next)))next++;
+ if(next<=last)return String(next);
+ if(parent&&!existingBand)return "";
+ next=Number(parent||band[0])*10+1;
+ while(next<=99999999&&used.has(String(next)))next++;
+ return next<=99999999?String(next):"";
+}
+function accountNameKey(name){
+ return name.normalize("NFKC").toLowerCase().replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\p{L}\p{N}]/gu,"");
+}
+function similarAccountNames(first,second){
+ if(first===second)return true;
+ if(Math.min(first.length,second.length)<4||Math.abs(first.length-second.length)>1)return false;
+ const [shorter,longer]=first.length<=second.length?[first,second]:[second,first];
+ let index=0;while(index<shorter.length&&shorter[index]===longer[index])index++;
+ return shorter.length===longer.length?shorter.slice(index+1)===longer.slice(index+1):shorter.slice(index)===longer.slice(index+1);
+}
+function refreshChartFeedback(){
+ const code=chartField("code"),value=code.value.trim();
+ const duplicate=state.accounts.some(account=>account.code===value&&account.code!==editingAccount);
+ const codeMessage=duplicate?"هذا الرمز مستخدم في الشركة.":"";
+ code.setCustomValidity(codeMessage);$("accountCodeFeedback").textContent=codeMessage;
+ const name=accountNameKey(chartField("name").value.trim());
+ const similar=name&&state.accounts.find(account=>account.code!==editingAccount&&similarAccountNames(name,accountNameKey(account.name)));
+ $("accountNameFeedback").textContent=similar?"اسم مشابه: "+similar.code+" · "+similar.name:"";
+}
 function updateChartForm(reset=false){
  const existing=state.accounts.find(account=>account.code===editingAccount);
  const locked=existing&&chartStructureLocked(state,existing.code);
  const parent=state.accounts.find(account=>account.code===chartField("parent").value);
  if(parent){
   for(const [name,value] of Object.entries(accountInheritance(parent))){
-   const input=chartField(name);if(!input)continue;
+   const input=chartField(name);if(!input||!reset&&["nature","ifrs18_category","default_cash_flow"].includes(name))continue;
    if(input.type==="checkbox")input.checked=value;else input.value=typeof value==="boolean"?(value?"yes":"no"):value;
   }
  }else if(reset){
   const defaults=accountDefaults({code:chartField("code").value,name:chartField("name").value,group:chartField("group").value});
-  for(const name of ["nature","ifrs18_category","default_cash_flow"])chartField(name).value=defaults[name];
+  for(const name of ["nature","ifrs18_category","default_cash_flow"])chartField(name).value=defaults[name]||"operating";
   chartField("is_cash_equivalent").checked=defaults.is_cash_equivalent;
   chartField("allow_manual_entry").value=defaults.allow_manual_entry?"yes":"no";
   chartField("allows_vat").value=defaults.allows_vat?"yes":"no";
  }
- for(const name of ["group","nature","ifrs18_category","is_cash_equivalent","default_cash_flow"])chartField(name).disabled=Boolean(locked||parent||name==="default_cash_flow"&&chartField("is_cash_equivalent").checked);
- for(const name of ["parent","allow_manual_entry","allows_vat","operational_default"])chartField(name).disabled=Boolean(locked);
+ const income=temporary.includes(chartField("group").value);
+ $("accountIfrsField").hidden=!income;
+ if(income&&!chartField("ifrs18_category").value)chartField("ifrs18_category").value="operating";
+ for(const name of ["group","is_cash_equivalent"])chartField(name).disabled=Boolean(locked||parent);
+ chartField("nature").disabled=Boolean(locked);
+ chartField("ifrs18_category").disabled=Boolean(locked||!income);
+ chartField("default_cash_flow").disabled=Boolean(locked||chartField("is_cash_equivalent").checked);
+ chartField("default_cash_flow").querySelector('[value="transfer"]').hidden=!chartField("is_cash_equivalent").checked;
+ for(const name of ["parent","allow_manual_entry","allows_vat","operational_default","is_summary"])chartField(name).disabled=Boolean(locked);
  if(parent?.allow_manual_entry===false)chartField("allow_manual_entry").disabled=true;
  chartField("allow_overdraft").disabled=Boolean(locked||!chartField("is_cash_equivalent").checked);
- chartField("code").disabled=Boolean(locked||existing&&(coreAccountCodes.has(existing.code)||!existing.is_postable||chartReferenced(state,existing.code)));
+ chartField("code").disabled=Boolean(locked||existing&&(coreAccountCodes.has(existing.code)||state.accounts.some(child=>child.parent===existing.code)||chartReferenced(state,existing.code)));
  chartField("is_active").querySelector('[value="yes"]').disabled=Boolean(locked&&existing.is_active===false);
- $("accountPolicyHint").textContent=locked?"توجد حركات مرحلة على الحساب أو فروعه. يمكنك تعديل الاسم أو إيقاف الحساب.":parent?"ترث الطبيعة والقائمة وتصنيف IFRS 18 والنقدية والنشاط الافتراضي من الحساب الأب.":"";
+ if(reset&&!existing)chartField("code").value=suggestChartCode(state.accounts,chartField("group").value,parent?.code);
+ $("accountPolicyHint").textContent=locked?"توجد حركات مرحلة على الحساب أو فروعه. يمكنك تعديل الاسم أو إيقاف الحساب.":parent?"تُقترح الطبيعة ونشاط التدفق وفئة قائمة الدخل من الحساب الأب. يمكنك تعديلها قبل الحفظ.":"";
+ refreshChartFeedback();
 }
 function chartParentOptions(){
  const select=$("accountParent"),previous=select.value;
@@ -1177,12 +1232,12 @@ function openChartAccount(account){
   for(const [name,value] of Object.entries(account)){
    const input=chartField(name);if(!input)continue;
    if(input.type==="checkbox")input.checked=Boolean(value);
-   else input.value=typeof value==="boolean"?(value?"yes":"no"):value;
+   else input.value=typeof value==="boolean"?(value?"yes":"no"):value??"";
   }
  }
  $("saveAccount").textContent=account?"حفظ التعديل":"إضافة حساب";
  $("cancelAccount").hidden=!account;
- $("removeAccount").hidden=!account||chartHasPosted(state,account.code)||!account.is_postable||coreAccountCodes.has(account.code)||chartReferenced(state,account.code);
+ $("removeAccount").hidden=!account||chartHasPosted(state,account.code)||state.accounts.some(child=>child.parent===account.code)||coreAccountCodes.has(account.code)||chartReferenced(state,account.code);
  updateChartForm(!account);
 }
 function renderChartAccounts(){
@@ -1191,7 +1246,7 @@ function renderChartAccounts(){
  function visit(parent,depth){
   for(const account of state.accounts.filter(item=>item.parent===parent)){
    const name="  ".repeat(depth)+(depth?"↳ ":"")+account.name;
-   rows.push([account.code,name,groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category],accountIsCash(account)?"نعم":"—",accountIsCash(account)?"—":journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",account.code]);
+   rows.push([account.code,name,groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category]||"—",accountIsCash(account)?"نعم":"—",journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",account.code]);
    visit(account.code,depth+1);
   }
  }
@@ -1209,11 +1264,13 @@ function renderChartAccounts(){
 $("groups").onchange=()=>updateChartForm(true);
 $("accountParent").onchange=()=>updateChartForm(true);
 $("cashEquivalent").onchange=()=>{
- if(chartField("is_cash_equivalent").checked)chartField("default_cash_flow").value="";
+ if(chartField("is_cash_equivalent").checked)chartField("default_cash_flow").value="transfer";
  else chartField("default_cash_flow").value=defaultCashFlow({group:chartField("group").value,is_cash_equivalent:false});
  updateChartForm();
 };
 $("cancelAccount").onclick=()=>openChartAccount();
+chartField("code").oninput=refreshChartFeedback;
+chartField("name").oninput=refreshChartFeedback;
 function chartUpdate(data,oldCode,fields){
  const existing=data.accounts.find(account=>account.code===oldCode);
  const name=fields.name.trim();
@@ -1224,11 +1281,17 @@ function chartUpdate(data,oldCode,fields){
  }
  const {code,parent}=fields;
  if(!/^\d{3,8}$/.test(code)||code!==oldCode&&data.accounts.some(account=>account.code===code))throw Error("أدخل رمز حساب فريدًا من ٣ إلى ٨ أرقام.");
- if(existing&&code!==oldCode&&(coreAccountCodes.has(oldCode)||!existing.is_postable||chartReferenced(data,oldCode)))throw Error("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.");
+ if(existing&&code!==oldCode&&(coreAccountCodes.has(oldCode)||data.accounts.some(child=>child.parent===oldCode)||chartReferenced(data,oldCode)))throw Error("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.");
  const parentAccount=data.accounts.find(account=>account.code===parent);
  if(parent&&(!parentAccount||parent===code||oldCode&&chartDescends(data.accounts,parent,oldCode)))throw Error("اختر حسابًا أب صالحًا.");
- const next=accountDefaults({...fields,name,...(parentAccount?accountInheritance(parentAccount):{})});
- if(!Object.hasOwn(groups,next.group)||!Object.hasOwn(ifrsCategories,next.ifrs18_category)||!["debit","credit"].includes(next.nature))throw Error("راجع تصنيف الحساب وطبيعته.");
+ const inherited=parentAccount?accountInheritance(parentAccount):{};
+ const inherited_overrides=[];
+ for(const property of ["nature","default_cash_flow","ifrs18_category"]){
+  const supplied=fields[property];
+  if(parentAccount&&supplied&&supplied!==inherited[property]){delete inherited[property];inherited_overrides.push(property);}
+ }
+ const next=accountDefaults({...fields,name,...inherited,parent_id:parent||null,inherited_overrides});
+ if(!Object.hasOwn(groups,next.group)||next.statement==="income"&&!Object.hasOwn(ifrsCategories,next.ifrs18_category)||!["debit","credit"].includes(next.nature))throw Error("راجع تصنيف الحساب وطبيعته.");
  if(next.is_cash_equivalent&&!["cash","currentAsset","receivable"].includes(next.group))throw Error("اختر تصنيف أصول متداولة للحساب النقدي.");
  if(next.operational_default&&!parent)throw Error("الحساب التشغيلي الافتراضي يجب أن يكون حسابًا فرعيًا.");
  return normalizeChart([...data.accounts.filter(account=>account.code!==oldCode),next].sort((a,b)=>a.code.localeCompare(b.code)));
@@ -1236,7 +1299,7 @@ function chartUpdate(data,oldCode,fields){
 chartForm.onsubmit=action(()=>{
  const fields=Object.fromEntries(["code","name","parent","group","nature","ifrs18_category","default_cash_flow"].map(name=>[name,chartField(name).value.trim()]));
  for(const name of ["allow_manual_entry","allows_vat","is_active"])fields[name]=chartField(name).value==="yes";
- for(const name of ["is_cash_equivalent","allow_overdraft","operational_default"])fields[name]=chartField(name).checked;
+ for(const name of ["is_cash_equivalent","allow_overdraft","operational_default","is_summary"])fields[name]=chartField(name).checked;
  const accounts=chartUpdate(state,editingAccount,fields);
  const analysisRoles={...state.analysisRoles};
  if(editingAccount&&fields.code!==editingAccount&&Object.hasOwn(analysisRoles,editingAccount)){
@@ -1246,7 +1309,7 @@ chartForm.onsubmit=action(()=>{
 });
 $("removeAccount").onclick=action(()=>{
  const account=state.accounts.find(item=>item.code===editingAccount);
- if(!account||chartHasPosted(state,account.code)||!account.is_postable||coreAccountCodes.has(account.code)||chartReferenced(state,account.code))throw Error("الحساب مرتبط بحركات أو حسابات أخرى.");
+ if(!account||chartHasPosted(state,account.code)||state.accounts.some(child=>child.parent===account.code)||coreAccountCodes.has(account.code)||chartReferenced(state,account.code))throw Error("الحساب مرتبط بحركات أو حسابات أخرى.");
  if(!confirm("هل تريد حذف الحساب "+account.code+"؟"))return;
  save({...state,accounts:normalizeChart(state.accounts.filter(item=>item.code!==account.code))});
  openChartAccount();status("تم حذف الحساب.");

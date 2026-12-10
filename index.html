@@ -114,8 +114,8 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <div class="row"><label>صندوق المراجعة المحلي<select id="scanInbox"></select></label><button id="scanOpen" type="button">فتح المسودة</button><button id="scanDiscard" type="button">استبعاد المسودة</button></div>
 <div class="invoice-source">
 <h3>مسح الفاتورة</h3>
-<label id="invoiceDrop">اسحب الصور أو ملفات PDF هنا، أو اختر ملفات<input id="image" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
-<div class="row"><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط ومسح</button></div>
+<label id="invoiceDrop">اسحب صور الفواتير هنا، أو اختر الصور<input id="image" type="file" accept="image/*" multiple></label>
+<div class="row" hidden><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط ومسح</button></div>
 <output id="scanStage" aria-live="polite"></output>
 <video id="video" playsinline muted hidden></video>
 <details><summary>إدخال محتوى رمز QR كنص</summary>
@@ -2307,6 +2307,7 @@ async function scanFiles(files){
   for(const file of files){
    try{
     $("scanStage").textContent="فحص QR · "+file.name;
+    if(file.type==="application/pdf"||/\.pdf$/i.test(file.name))throw Error("ارفع صورة للفاتورة. دعم PDF مؤجل.");
     const pages=await scanPages(file);
     let qr,raw,text="",note="";
     try{

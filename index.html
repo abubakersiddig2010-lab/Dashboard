@@ -86,6 +86,10 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 .scan-review{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.scan-review:has(#scanImage:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #scanImage{margin:0;min-width:0;align-self:start;position:sticky;top:12px;background:#edf6f0;padding:10px;border-radius:10px}#scanImage img{display:block;width:100%;max-height:75vh;object-fit:contain}#scanImage figcaption{overflow-wrap:anywhere}
 .scan-badge{width:max-content;font-size:.73rem;padding:1px 6px;border-radius:12px}.scan-badge[data-source=qr]{background:#d0efde;color:#164b39}.scan-badge[data-source=ocr]{background:#e0ecff;color:#184a91}#scanChecks{color:#745700;background:#fff4cd;padding:8px;border-radius:7px}
+.scan-badge[data-source=pdf]{background:#e0ecff;color:#184a91}
+#cameraFrame{position:relative;max-width:620px;margin-top:8px;background:#16342d;border-radius:12px;overflow:hidden}
+#cameraFrame video{display:block;width:100%;max-height:65vh;margin:0;object-fit:contain}
+#cameraFrame::after{content:"";position:absolute;inset:12%;border:2px solid #c8f2dc;border-radius:10px;box-shadow:0 0 0 100vmax #10272040;pointer-events:none}
 @media(max-width:880px){.scan-review:has(#scanImage:not([hidden])){grid-template-columns:1fr}#scanImage{position:static}}
 </style>
 </head>
@@ -114,10 +118,10 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <div class="row"><label>صندوق المراجعة المحلي<select id="scanInbox"></select></label><button id="scanOpen" type="button">فتح المسودة</button><button id="scanDiscard" type="button">استبعاد المسودة</button></div>
 <div class="invoice-source">
 <h3>مسح الفاتورة</h3>
-<label id="invoiceDrop">اسحب صور الفواتير هنا، أو اختر الصور<input id="image" type="file" accept="image/*" multiple></label>
-<div class="row" hidden><button id="camera">فتح الكاميرا</button><button id="capture" hidden>التقاط ومسح</button></div>
+<label id="invoiceDrop">اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات<input id="image" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
+<div class="row"><button id="camera" type="button">فتح الكاميرا</button><button id="capture" type="button" hidden>التقاط صورة</button><button id="switchCamera" type="button" hidden>تبديل الكاميرا</button><button id="cameraTorch" type="button" aria-pressed="false" hidden>تشغيل الفلاش</button></div>
 <output id="scanStage" aria-live="polite"></output>
-<video id="video" playsinline muted hidden></video>
+<div id="cameraFrame" hidden><video id="video" aria-label="بث الكاميرا المباشر" playsinline muted></video></div>
 <details><summary>إدخال محتوى رمز QR كنص</summary>
 <div class="row"><label>محتوى رمز QR<input id="qr" dir="ltr"></label><button id="decode">قراءة الرمز</button></div>
 </details>
@@ -132,7 +136,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <details id="scanItems" hidden><summary>بنود مقترحة من OCR</summary><div id="scanItemRows"></div></details>
 <div class="row invoice-actions"><button class="primary">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
 </form>
-<figure id="scanImage" hidden><img id="scanPreviewImage" alt="معاينة المستند الممسوح"><figcaption id="scanCaption"></figcaption></figure></div>
+<figure id="scanImage" hidden><img id="scanPreviewImage" alt="معاينة المستند الممسوح"><figcaption id="scanCaption"></figcaption><div class="row" id="scanPageNav" hidden><button id="scanPrevPage" type="button">الصفحة السابقة</button><button id="scanNextPage" type="button">الصفحة التالية</button></div></figure></div>
 <div id="invoicePreview"></div>
 <h3>المستندات المرحلة</h3><div id="documents"></div>
 </section>
@@ -593,25 +597,22 @@ function applyQr(raw){
  status(sale?"تمت قراءة الرمز. أكمل بيانات العميل.":"تمت قراءة الرمز. راجع بيانات المورد وأكمل بقية الحقول.");
 }
 $("decode").onclick=action(()=>applyQr($("qr").value));
-let image,stream;
+let image,stream,cameraGeneration=0,cameraTimer,cameraDevices=[],cameraDevice="",torchEnabled=false;
 function stopCamera(){
+ cameraGeneration++;
+ clearTimeout(cameraTimer);
  stream?.getTracks().forEach(track=>track.stop());
  stream=null;
  $("video").srcObject=null;
- $("video").hidden=true;
+ $("cameraFrame").hidden=true;
  $("capture").hidden=true;
+ $("switchCamera").hidden=true;
+ $("cameraTorch").hidden=true;
+ $("cameraTorch").setAttribute("aria-pressed","false");
+ $("cameraTorch").textContent="تشغيل الفلاش";
+ torchEnabled=false;
  $("camera").textContent="فتح الكاميرا";
 }
-$("camera").onclick=action(async()=>{
- if(stream){stopCamera();return;}
- if(!navigator.mediaDevices?.getUserMedia)throw Error("تحتاج الكاميرا إلى HTTPS أو localhost. يمكنك اختيار صورة محفوظة.");
- stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
- $("video").srcObject=stream;
- $("video").hidden=false;
- await $("video").play();
- $("capture").hidden=false;
- $("camera").textContent="إيقاف الكاميرا";
-});
 const scripts=new Map();
 function loadScript(url){
  if(!scripts.has(url))scripts.set(url,new Promise((resolve,reject)=>{
@@ -2193,7 +2194,7 @@ function scanFill(name,value,source){
  const label=control.closest("label");
  let badge=label.querySelector(".scan-badge");
  if(!badge){badge=document.createElement("span");badge.className="scan-badge";label.append(badge);}
- badge.dataset.source=source;badge.textContent=source==="qr"?"QR":"AI‑OCR";
+ badge.dataset.source=source;badge.textContent=source==="qr"?"QR":source==="pdf"?"نص PDF":"AI‑OCR";
 }
 function openScanDraft(draft){
  scanSelected=draft.id;
@@ -2207,11 +2208,11 @@ function openScanDraft(draft){
  const ocr=invoiceImportValues(draft.ocr,sale);
  for(const [name,value] of Object.entries(ocr)){
   if(value==null||qr[name]!=null||name==="date"&&!dateValid(value))continue;
-  scanFill(name,value,"ocr");
+  scanFill(name,value,draft.textSource||"ocr");
  }
  for(const [name,value] of Object.entries(qr))scanFill(name,value,"qr");
  if(!field("date").value)field("date").value=today;
- if(!qr.taxable&&(field("partyVat").value||Number(field("vat").value)>0))scanFill("taxable",true,"ocr");
+ if(!qr.taxable&&(field("partyVat").value||Number(field("vat").value)>0))scanFill("taxable",true,draft.textSource||"ocr");
  const party=checkScan();
  if(party){
   const values={partyName:party.name,activity:party.activity,center:party.center};
@@ -2223,7 +2224,10 @@ function openScanDraft(draft){
  $("scanItemRows").innerHTML=table(["الوصف المقترح","المبلغ الأخير المقروء"],draft.items||[]);
  $("qr").value=draft.raw||"";
  $("scanPreviewImage").src=draft.preview;
- $("scanCaption").textContent=draft.name+(draft.pages>1?" · معاينة الصفحة الأولى من "+draft.pages:"");
+ $("scanCaption").textContent=draft.name+(draft.pages>1?" · الصفحة "+(draft.page||1)+" من "+draft.pages:"");
+ $("scanPageNav").hidden=!draft.pdfId||draft.pages<2;
+ $("scanPrevPage").disabled=(draft.page||1)<=1;
+ $("scanNextPage").disabled=(draft.page||1)>=draft.pages;
  $("scanImage").hidden=!draft.preview;
  $("invoicePreview").replaceChildren();
  checkScan();
@@ -2263,30 +2267,99 @@ invoiceDrop.ondrop=action(async event=>{
  invoiceDrop.classList.remove("drag-over");await scanFiles(Array.from(event.dataTransfer.files));
 });
 async function scanPages(file){
- if(file.canvas)return [file.canvas];
+ if(file.canvas)return {canvas:file.canvas,raw:file.raw,pages:1,page:1,camera:true};
  if(file.size>25*1024*1024)throw Error("الحد الأقصى للملف ٢٥ ميغابايت.");
- if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
+ if(isScanPdf(file)){
   const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
   lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
   const task=lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false});
   try{
    const pdf=await task.promise;
-   if(pdf.numPages>10)throw Error("الحد الأقصى ١٠ صفحات لكل ملف PDF.");
-   const pages=[];
-   for(let index=1;index<=pdf.numPages;index++){
-    const page=await pdf.getPage(index),size=page.getViewport({scale:1});
-    const viewport=page.getViewport({scale:Math.min(3,2200/Math.max(size.width,size.height))});
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
-    pages.push(canvas);page.cleanup();
-   }
-   return pages;
-  }finally{await task.destroy();}
+   const pageNumber=file.page||1;
+   const page=await pdf.getPage(pageNumber),size=page.getViewport({scale:1});
+   const viewport=page.getViewport({scale:Math.max(2,Math.min(3,2400/Math.max(size.width,size.height)))});
+   if(viewport.width*viewport.height>20000000)throw Error("أبعاد صفحة PDF كبيرة جدًا للمسح في المتصفح.");
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+   return {
+    canvas,pages:pdf.numPages,page:pageNumber,
+    readText:async()=>pdfTextLines((await page.getTextContent()).items),
+    close:()=>task.destroy()
+   };
+  }catch(error){await task.destroy();throw error;}
  }
  const bitmap=await createImageBitmap(file);
- try{setImage(bitmap,bitmap.width,bitmap.height);return [image];}
+ try{setImage(bitmap,bitmap.width,bitmap.height);return {canvas:image,pages:1,page:1};}
  finally{bitmap.close();}
+}
+function isScanPdf(file){return file.type==="application/pdf"||/\.pdf$/i.test(file.name);}
+function pdfTextLines(items){
+ let output="",previousY;
+ for(const item of items){
+  if(typeof item.str!=="string")continue;
+  const y=item.transform?.[5];
+  if(output&&!output.endsWith("\n"))output+=previousY!=null&&y!=null&&Math.abs(y-previousY)>3?"\n":" ";
+  output+=item.str+(item.hasEOL?"\n":"");
+  previousY=y;
+ }
+ return output;
+}
+const scanPdfMemory=new Map();
+let scanPdfDatabase;
+function pdfStorage(){
+ if(!scanPdfDatabase)scanPdfDatabase=new Promise((resolve,reject)=>{
+  const request=indexedDB.open("daftar-scan-pdf",1);
+  request.onupgradeneeded=()=>request.result.createObjectStore("files");
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+ return scanPdfDatabase;
+}
+async function writeScanPdf(id,file){
+ scanPdfMemory.set(id,file);
+ const db=await pdfStorage();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction("files","readwrite");
+  tx.objectStore("files").put(file,companyId+":"+id);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+ });
+}
+async function loadScanPdf(id){
+ if(scanPdfMemory.has(id))return scanPdfMemory.get(id);
+ const db=await pdfStorage();
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction("files","readonly").objectStore("files").get(companyId+":"+id);
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function changeScanPage(offset){
+ if(scanning)return;
+ const draft=(state.scanDrafts||[]).find(item=>item.id===scanSelected);
+ if(!draft?.pdfId)return;
+ const page=(draft.page||1)+offset;
+ if(page<1||page>draft.pages)return;
+ const cached=(state.scanDrafts||[]).find(item=>item.pdfId===draft.pdfId&&item.page===page);
+ if(cached){$("scanInbox").value=cached.id;openScanDraft(cached);return;}
+ const source=await loadScanPdf(draft.pdfId).catch(()=>null);
+ if(!source)throw Error("أعد رفع ملف PDF لقراءة هذه الصفحة.");
+ await scanFiles([{name:draft.pdfName||draft.name,type:"application/pdf",size:source.size,arrayBuffer:()=>source.arrayBuffer(),page,pdfId:draft.pdfId}]);
+}
+$("scanPrevPage").onclick=action(()=>changeScanPage(-1));
+$("scanNextPage").onclick=action(()=>changeScanPage(1));
+async function scanQr(canvas){
+ await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
+ const pixels=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height);
+ const raw=window.jsQR(pixels.data,canvas.width,canvas.height,{inversionAttempts:"attemptBoth"})?.data;
+ return raw?{raw,qr:decodeQr(raw)}:{};
+}
+function enhanceCameraImage(source){
+ const canvas=document.createElement("canvas");
+ canvas.width=source.width;canvas.height=source.height;
+ const context=canvas.getContext("2d");
+ context.filter="grayscale(100%) contrast(135%)";
+ context.drawImage(source,0,0);
+ return canvas;
 }
 async function scanTextWorker(){
  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
@@ -2299,35 +2372,38 @@ async function scanTextWorker(){
 }
 async function scanFiles(files){
  if(scanning||!files.length)return;
+ if(stream)stopCamera();
  scanning=true;$("image").disabled=true;$("capture").disabled=true;
  let worker,workerUnavailable=false;
  const errors=[];
  try{
   const drafts=[];
   for(const file of files){
+   let pageResource;
    try{
     $("scanStage").textContent="فحص QR · "+file.name;
-    if(file.type==="application/pdf"||/\.pdf$/i.test(file.name))throw Error("ارفع صورة للفاتورة. دعم PDF مؤجل.");
-    const pages=await scanPages(file);
-    let qr,raw,text="",note="";
+    pageResource=await scanPages(file);
+    const {canvas:source,pages,page,readText}=pageResource;
+    let qr,raw,text="",textSource="ocr",note="";
     try{
-     await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
-     for(const page of pages){
-      const pixels=page.getContext("2d").getImageData(0,0,page.width,page.height);
-      const code=window.jsQR(pixels.data,page.width,page.height,{inversionAttempts:"attemptBoth"})?.data;
-      if(code){try{qr=decodeQr(code);raw=code;break;}catch{note="تعذرت مطابقة QR مع بيانات الفاتورة السعودية.";}}
+     if(pageResource.raw){raw=pageResource.raw;qr=decodeQr(raw);}
+     else ({raw,qr}=await scanQr(source));
+    }catch{note="تعذرت قراءة رمز QR سعودي صالح.";}
+    $("scanStage").textContent=qr?"قُرئ رمز QR. جارٍ استكمال الحقول من النص…":"جارٍ استخراج النص…";
+    try{
+     const native=readText?await readText().catch(()=>""):"";
+     if((native.match(/[\p{L}\p{N}]/gu)||[]).length>=12){text=native;textSource="pdf";}
+     else{
+      if(workerUnavailable)throw Error("OCR غير متاح");
+      worker ||= await scanTextWorker();
+      const result=await worker.recognize(pageResource.camera?enhanceCameraImage(source):source);
+      text=result.data.text;
      }
-    }catch{note="قارئ QR غير متاح.";}
-    $("scanStage").textContent=qr?"قُرئ رمز QR. جارٍ استكمال الحقول من النص…":"جارٍ قراءة المستند عبر OCR…";
-    try{
-     if(workerUnavailable)throw Error("OCR غير متاح");
-     worker ||= await scanTextWorker();
-     for(const page of pages){const result=await worker.recognize(page);text+=result.data.text+"\n";}
     }catch{note+=" تعذرت قراءة بعض النصوص آليًا. أكمل الحقول يدويًا.";if(!worker)workerUnavailable=true;}
     const normalized=normalizeDigits(text);
     const ocr=invoiceCandidates(text);
     ocr.base=normalized.match(/(?:الإجمالي قبل الضريبة|المبلغ قبل الضريبة|subtotal|total excluding vat)[ \t]*[:：#]?[ \t]*(\d+(?:\.\d{1,2})?)/i)?.[1];
-    const thumb=document.createElement("canvas"),source=pages[0],scale=Math.min(1,1250/Math.max(source.width,source.height));
+    const thumb=document.createElement("canvas"),scale=Math.min(1,1500/Math.max(source.width,source.height));
     thumb.width=Math.max(1,Math.round(source.width*scale));thumb.height=Math.max(1,Math.round(source.height*scale));
     thumb.getContext("2d").drawImage(source,0,0,thumb.width,thumb.height);
     const items=[];
@@ -2338,8 +2414,11 @@ async function scanFiles(files){
      const match=itemSection&&line.trim().match(/^(.{3,}?)\s+(\d+(?:\.\d{1,2})?)$/);
      if(match&&items.length<60)items.push([match[1],match[2]]);
     }
-    drafts.push({id:crypto.randomUUID(),name:file.name,qr,raw,ocr,items,text:text.slice(0,30000),preview:thumb.toDataURL("image/jpeg",.62),pages:pages.length,note:note.trim()});
+    const pdfId=isScanPdf(file)?file.pdfId||crypto.randomUUID():undefined;
+    if(pdfId&&!file.pdfId)await writeScanPdf(pdfId,file).catch(()=>{note+=" التنقل بين الصفحات متاح خلال فتح الشاشة.";});
+    drafts.push({id:crypto.randomUUID(),name:pages>1?file.name+" · ص "+page:file.name,pdfName:file.name,pdfId,qr,raw,ocr,items,textSource,text:text.slice(0,30000),preview:thumb.toDataURL("image/jpeg",.68),pages,page,note:note.trim()});
    }catch(error){errors.push(file.name+" · "+error.message);}
+   finally{await pageResource?.close?.().catch(()=>{});}
   }
   if(drafts.length){
    save({...state,scanDrafts:[...drafts,...(state.scanDrafts||[])]});
@@ -2354,12 +2433,96 @@ async function scanFiles(files){
 $("image").onchange=action(async()=>{
  const files=Array.from($("image").files);$("image").value="";await scanFiles(files);
 });
-$("capture").onclick=action(async()=>{
+function cameraError(error){
+ if(["NotAllowedError","PermissionDeniedError","SecurityError"].includes(error.name))return "تعذر الوصول إلى الكاميرا. اسمح للموقع باستخدامها من إعدادات المتصفح.";
+ if(["NotFoundError","OverconstrainedError"].includes(error.name))return "لم يتم العثور على الكاميرا المطلوبة.";
+ if(error.name==="NotReadableError")return "الكاميرا مشغولة أو غير متاحة. أغلق التطبيقات التي تستخدمها.";
+ return "تعذر تشغيل الكاميرا. تحقق من اتصالها وصلاحياتها.";
+}
+async function startCamera(deviceId){
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error("تعمل الكاميرا عبر HTTPS أو localhost. يمكنك رفع صورة محفوظة.");
+ stopCamera();
+ const generation=cameraGeneration;
+ $("camera").textContent="إلغاء فتح الكاميرا";
+ $("scanStage").textContent="جارٍ فتح الكاميرا…";
+ try{
+  const video=deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}};
+  const next=await navigator.mediaDevices.getUserMedia({video,audio:false});
+  if(generation!==cameraGeneration){next.getTracks().forEach(track=>track.stop());return;}
+  stream=next;
+  const player=$("video");
+  player.srcObject=next;$("cameraFrame").hidden=false;
+  await player.play();
+  if(generation!==cameraGeneration)return;
+  const track=next.getVideoTracks()[0];
+  cameraDevice=track.getSettings().deviceId||deviceId||"";
+  cameraDevices=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(device=>device.kind==="videoinput"&&device.deviceId);
+  if(generation!==cameraGeneration)return;
+  $("cameraTorch").hidden=!track.getCapabilities?.().torch;
+  $("switchCamera").hidden=cameraDevices.length<2;
+  $("capture").hidden=false;
+  $("camera").textContent="إيقاف الكاميرا";
+  $("scanStage").textContent="وسّط الفاتورة داخل الإطار. يمكنك التقاط صورة يدويًا.";
+  track.addEventListener("ended",()=>{if(generation===cameraGeneration){stopCamera();$("scanStage").textContent="انقطع بث الكاميرا.";}} ,{once:true});
+  watchLiveQr(generation);
+ }catch(error){
+  if(generation!==cameraGeneration)return;
+  stopCamera();$("scanStage").textContent=cameraError(error);
+  throw Error(cameraError(error));
+ }
+}
+function cameraCanvas(maxSide){
  const video=$("video");
  if(!video.videoWidth)throw Error("انتظر حتى تظهر معاينة الكاميرا.");
- setImage(video,video.videoWidth,video.videoHeight);stopCamera();
- await scanFiles([{canvas:image,name:"صورة الكاميرا"}]);
+ const canvas=document.createElement("canvas"),scale=Math.min(1,maxSide/Math.max(video.videoWidth,video.videoHeight));
+ canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+ canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+ return canvas;
+}
+async function captureInvoice(raw){
+ const canvas=cameraCanvas(2200);
+ stopCamera();
+ await scanFiles([{canvas,raw,name:"صورة الكاميرا"}]);
+}
+async function watchLiveQr(generation){
+ try{await loadScript("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");}
+ catch{if(generation===cameraGeneration)$("scanStage").textContent="الفحص الحي غير متاح. يمكنك التقاط صورة يدويًا.";return;}
+ const check=async()=>{
+  if(generation!==cameraGeneration||!stream)return;
+  if(!scanning&&$("video").videoWidth){
+   let raw;
+   try{({raw}=await scanQr(cameraCanvas(960)));}catch{}
+   if(generation!==cameraGeneration)return;
+   if(raw){
+    try{await captureInvoice(raw);}catch(error){status(error.message,true);}
+    return;
+   }
+  }
+  cameraTimer=setTimeout(check,350);
+ };
+ cameraTimer=setTimeout(check,0);
+}
+$("camera").onclick=action(async()=>{
+ if(stream||$("camera").textContent==="إلغاء فتح الكاميرا"){stopCamera();return;}
+ await startCamera();
 });
+$("switchCamera").onclick=action(async()=>{
+ const index=cameraDevices.findIndex(device=>device.deviceId===cameraDevice);
+ const next=cameraDevices[(index+1)%cameraDevices.length];
+ if(next)await startCamera(next.deviceId);
+});
+$("cameraTorch").onclick=action(async()=>{
+ const track=stream?.getVideoTracks()[0];
+ if(!track?.getCapabilities?.().torch)throw Error("الفلاش غير متاح لهذه الكاميرا.");
+ const enabled=!torchEnabled;
+ try{await track.applyConstraints({advanced:[{torch:enabled}]});}
+ catch{throw Error("تعذر التحكم في فلاش الكاميرا.");}
+ if(stream?.getVideoTracks()[0]!==track)return;
+ torchEnabled=enabled;
+ $("cameraTorch").setAttribute("aria-pressed",String(enabled));
+ $("cameraTorch").textContent=enabled?"إيقاف الفلاش":"تشغيل الفلاش";
+});
+$("capture").onclick=action(()=>captureInvoice());
 refreshScanInbox();refreshScanParties();
 showBill(null);renderCompanySwitch();
 loadJournal();applyCompany();refresh();

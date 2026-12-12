@@ -102,15 +102,30 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 .journal-grid :is([data-field="net"],[data-field="gross"],[data-vat]){font-variant-numeric:tabular-nums;text-align:end}
 .journal-grid [data-vat]{background:#f1f6f3;white-space:nowrap}
 </style>
+<style>
+body.company-entry{display:block;background:#eaf2ed}
+#companyEntry{min-height:100vh;display:grid;align-items:center;justify-items:center;padding:24px}
+.company-entry-card{width:min(100%,620px);background:white;border:1px solid #d3e3da;border-radius:18px;padding:clamp(18px,5vw,38px);box-shadow:0 10px 35px #173d2e12}
+.company-entry-card h1{font-size:clamp(1.38rem,4vw,1.9rem);margin-top:20px}
+.company-entry-brand{color:#14614a;font-size:1.05rem;font-weight:700}
+#companyChoices{display:grid;gap:8px;margin:12px 0 18px}
+.company-choice{display:flex;justify-content:space-between;align-items:center;text-align:start;gap:10px;width:100%;background:#f5faf7;border-color:#d4e5dc;padding:10px 14px}
+.company-choice span{min-width:0;overflow-wrap:anywhere}.company-choice small{display:block;font-weight:400}
+</style>
 </head>
-<body>
-<aside class="sidebar">
+<body class="company-entry">
+<div id="companyEntry" role="main" aria-labelledby="companyEntryTitle">
+<div class="company-entry-card">
+<div class="company-entry-brand">دفتر</div>
+<h1 id="companyEntryTitle">اختر الشركة</h1>
+<div id="companyChoices"></div>
+<button id="entryAddCompany" type="button" class="primary">إضافة شركة</button>
+</div></div>
+<aside id="workspaceSidebar" class="sidebar" hidden>
 <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><div><strong>دفتر</strong><small>الفواتير والمحاسبة</small></div></div>
 <nav id="nav" aria-label="أقسام التطبيق"></nav>
 <div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
 </aside>
-<main>
-<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><label>الشركة<select id="companySwitch" aria-label="الشركة النشطة"></select></label><button id="openCompany" type="button">إضافة شركة</button><span class="currency">الريال السعودي</span></div></div>
 <dialog id="newCompanyDialog" aria-labelledby="newCompanyTitle">
 <form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
 <label>اسم الشركة<input name="name" required maxlength="160"></label>
@@ -121,6 +136,8 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label>نشاط الشركة<select name="activity_type" id="newCompanyActivity" required></select></label>
 </div><p class="muted">تبدأ الشركة بدليل حسابات قياسي وعدادات مستقلة.</p><p id="newCompanyError" role="alert"></p><div class="row"><button class="primary">إنشاء وفتح الشركة</button><button id="cancelCompany" type="button">إلغاء</button></div></form>
 </dialog>
+<main id="companyWorkspace" hidden>
+<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><label>الشركة<select id="companySwitch" aria-label="الشركة النشطة"></select></label><button id="openCompany" type="button">إضافة شركة</button><button id="returnToCompanies" type="button">الشركات</button><span class="currency">الريال السعودي</span></div></div>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <h2>استيراد فاتورة</h2>
@@ -446,6 +463,8 @@ const defaultCompanyId="primary";
 const companyIds=()=>[defaultCompanyId,...new Set((JSON.parse(localStorage.getItem(companyRegistryKey)||"[]")).filter(id=>typeof id==="string"&&/^[a-z0-9-]{36}$/.test(id)))];
 const requestedCompany=sessionStorage.getItem(companySessionKey);
 const companyId=companyIds().includes(requestedCompany)?requestedCompany:defaultCompanyId;
+const enteredCompanyKey=companySessionKey+".entered";
+const companyEntered=Boolean(requestedCompany&&requestedCompany===companyId&&sessionStorage.getItem(enteredCompanyKey)===companyId);
 const companyKey=id=>id===defaultCompanyId?legacyKey:legacyKey+"."+id;
 const key=companyKey(companyId);
 const blank=()=>({company:{name:"",vat:"",registration:"",currency:"SAR"},accounts:defaultAccounts.map(([code,name,group])=>accountDefaults({code,name,group})),entries:[],closed:[],closedMonths:[]});
@@ -1965,20 +1984,36 @@ $("seedCompanyChart").onclick=action(()=>{
 for(const name of ["name","vat","registration"])company.elements.namedItem(name).value=state.company[name]||"";
 function companyDirectory(){
  return companyIds().map(id=>{
-  const profile=id===companyId?state.company:JSON.parse(localStorage.getItem(companyKey(id))||"null")?.company;
-  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||""};
+  const saved=localStorage.getItem(companyKey(id));
+  const profile=id===companyId?state.company:JSON.parse(saved||"null")?.company;
+  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||"",activity:profile?companyActivities[companyActivity(profile)]:"",exists:saved!==null};
  });
 }
 function renderCompanySwitch(){
- $("companySwitch").innerHTML=companyDirectory().map(item=>option(item.id,item.name+(item.code?" · "+item.code:""))).join("");
+ const directory=companyDirectory();
+ $("companySwitch").innerHTML=directory.filter(item=>item.exists||item.id===companyId).map(item=>option(item.id,item.name+(item.code?" · "+item.code:""))).join("");
  $("companySwitch").value=companyId;
  const logo=$("workspaceLogo"),image=state.company.logo;
  logo.hidden=!image;
  if(image)logo.src=image;else logo.removeAttribute("src");
+ const companies=directory.filter(item=>item.exists);
+ $("companyChoices").replaceChildren(...companies.map(item=>{
+  const button=document.createElement("button"),label=document.createElement("span"),detail=document.createElement("small");
+  button.type="button";button.className="company-choice";
+  label.textContent=item.name;detail.textContent=[item.activity,item.code].filter(Boolean).join(" · ");
+  if(detail.textContent)label.append(detail);
+  button.append(label);button.onclick=()=>openCompany(item.id);
+  return button;
+ }));
+ if(!companies.length){
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد شركات محفوظة على هذا المتصفح.";
+  $("companyChoices").append(empty);
+ }
 }
 function openCompany(id){
  sessionStorage.setItem(companySessionKey,id);
- sessionStorage.setItem(companySessionKey+".section",activeSection);
+ sessionStorage.setItem(enteredCompanyKey,id);
+ if(companyEntered)sessionStorage.setItem(companySessionKey+".section",activeSection);
  location.reload();
 }
 $("companySwitch").onchange=()=>{
@@ -1986,7 +2021,17 @@ $("companySwitch").onchange=()=>{
  if(id!==companyId&&leaveChanges())openCompany(id);
  else $("companySwitch").value=companyId;
 };
-$("openCompany").onclick=()=>{$("newCompanyError").textContent="";$("newCompanyDialog").showModal();};
+function showNewCompany(){
+ $("newCompanyError").textContent="";$("newCompanyDialog").showModal();
+}
+$("openCompany").onclick=showNewCompany;
+$("entryAddCompany").onclick=showNewCompany;
+$("returnToCompanies").onclick=()=>{
+ if(!leaveChanges())return;
+ sessionStorage.removeItem(enteredCompanyKey);
+ sessionStorage.removeItem(companySessionKey+".section");
+ location.reload();
+};
 $("cancelCompany").onclick=()=>$("newCompanyDialog").close();
 $("newCompanyForm").onsubmit=async event=>{
  event.preventDefault();
@@ -3116,6 +3161,10 @@ loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");
 sessionStorage.removeItem(companySessionKey+".section");
 if(Object.hasOwn(sections,restoredSection))$("nav").children[Object.keys(sections).indexOf(restoredSection)].click();
+$("companyEntry").hidden=companyEntered;
+$("workspaceSidebar").hidden=!companyEntered;
+$("companyWorkspace").hidden=!companyEntered;
+document.body.classList.toggle("company-entry",!companyEntered);
 </script>
 </body>
 </html>

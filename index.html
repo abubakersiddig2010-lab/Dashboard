@@ -55,9 +55,8 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 #billStatus{padding-inline:0}#billActions button{font-size:.82rem}
 </style>
 <style>
-.workspace-bar{flex-wrap:wrap}.company-switch{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.company-switch button,.company-switch select{min-height:36px;font-size:.84rem;padding:4px 8px}.company-switch select{max-width:min(46vw,250px)}.company-switch img{width:36px;height:36px;object-fit:contain;background:white;border:1px solid #d6e6dc;border-radius:7px;padding:3px}
-#newCompanyDialog{border:1px solid #bacfc4;border-radius:14px;padding:18px;width:min(95vw,610px);color:inherit}#newCompanyDialog::backdrop{background:#103a3180}#newCompanyError{color:#a01826}
-@media print{#monthClosing,#newCompanyDialog{display:none!important}}
+.workspace-bar{flex-wrap:wrap}.company-switch{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.company-switch button{min-height:36px;font-size:.84rem;padding:4px 8px}#returnToCompanies{max-width:min(65vw,320px);overflow-wrap:anywhere}.company-switch img{width:36px;height:36px;object-fit:contain;background:white;border:1px solid #d6e6dc;border-radius:7px;padding:3px}
+@media print{#monthClosing{display:none!important}}
 </style>
 <style>
 #journalForm{container-type:inline-size}
@@ -110,7 +109,7 @@ body.company-entry{display:block;background:#eaf2ed}
 .company-entry-brand{color:#14614a;font-size:1.05rem;font-weight:700}
 #companyChoices{display:grid;gap:8px;margin:12px 0 18px}
 .company-choice{display:flex;justify-content:space-between;align-items:center;text-align:start;gap:10px;width:100%;background:#f5faf7;border-color:#d4e5dc;padding:10px 14px}
-.company-choice span{min-width:0;overflow-wrap:anywhere}.company-choice small{display:block;font-weight:400}
+.company-choice{overflow-wrap:anywhere}
 </style>
 </head>
 <body class="company-entry">
@@ -119,25 +118,14 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="company-entry-brand">دفتر</div>
 <h1 id="companyEntryTitle">اختر الشركة</h1>
 <div id="companyChoices"></div>
-<button id="entryAddCompany" type="button" class="primary">إضافة شركة</button>
 </div></div>
 <aside id="workspaceSidebar" class="sidebar" hidden>
 <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><div><strong>دفتر</strong><small>الفواتير والمحاسبة</small></div></div>
 <nav id="nav" aria-label="أقسام التطبيق"></nav>
 <div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
 </aside>
-<dialog id="newCompanyDialog" aria-labelledby="newCompanyTitle">
-<form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
-<label>اسم الشركة<input name="name" required maxlength="160"></label>
-<label>رمز الترقيم<input name="code" required pattern="[A-Za-z0-9]{1,10}" maxlength="10" dir="ltr" placeholder="A01"></label>
-<label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
-<label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"></label>
-<label>العملة<select name="currency" required><option value="SAR">الريال السعودي (SAR)</option></select></label>
-<label>نشاط الشركة<select name="activity_type" id="newCompanyActivity" required></select></label>
-</div><p class="muted">تبدأ الشركة بدليل حسابات قياسي وعدادات مستقلة.</p><p id="newCompanyError" role="alert"></p><div class="row"><button class="primary">إنشاء وفتح الشركة</button><button id="cancelCompany" type="button">إلغاء</button></div></form>
-</dialog>
 <main id="companyWorkspace" hidden>
-<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><label>الشركة<select id="companySwitch" aria-label="الشركة النشطة"></select></label><button id="openCompany" type="button">إضافة شركة</button><button id="returnToCompanies" type="button">الشركات</button><span class="currency">الريال السعودي</span></div></div>
+<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span></div></div>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <h2>استيراد فاتورة</h2>
@@ -1973,7 +1961,7 @@ function refresh(){
 }
 const company=$("companyForm");
 const activityChoices=option("","اختر نشاط الشركة")+options(companyActivities);
-for(const id of ["newCompanyActivity","companyActivity"])$(id).innerHTML=activityChoices;
+$("companyActivity").innerHTML=activityChoices;
 $("companyActivity").value=companyActivity(state.company);
 $("seedCompanyChart").onclick=action(()=>{
  if(state.accounts.length||state.entries.length)throw Error("يمكن توليد الدليل للشركة التي لم تُنشئ حسابات أو قيودًا بعد.");
@@ -1989,20 +1977,20 @@ function companyDirectory(){
   return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||"",activity:profile?companyActivities[companyActivity(profile)]:"",exists:saved!==null};
  });
 }
-function renderCompanySwitch(){
+function renderCompanyNavigation(){
  const directory=companyDirectory();
- $("companySwitch").innerHTML=directory.filter(item=>item.exists||item.id===companyId).map(item=>option(item.id,item.name+(item.code?" · "+item.code:""))).join("");
- $("companySwitch").value=companyId;
+ const companyName=directory.find(item=>item.id===companyId)?.name||"الشركات";
+ const returnButton=$("returnToCompanies");
+ returnButton.textContent=companyName;
+ returnButton.setAttribute("aria-label",companyName+"، الرجوع إلى قائمة الشركات");
  const logo=$("workspaceLogo"),image=state.company.logo;
  logo.hidden=!image;
  if(image)logo.src=image;else logo.removeAttribute("src");
  const companies=directory.filter(item=>item.exists);
  $("companyChoices").replaceChildren(...companies.map(item=>{
-  const button=document.createElement("button"),label=document.createElement("span"),detail=document.createElement("small");
+  const button=document.createElement("button");
   button.type="button";button.className="company-choice";
-  label.textContent=item.name;detail.textContent=[item.activity,item.code].filter(Boolean).join(" · ");
-  if(detail.textContent)label.append(detail);
-  button.append(label);button.onclick=()=>openCompany(item.id);
+  button.textContent=item.name;button.onclick=()=>openCompany(item.id);
   return button;
  }));
  if(!companies.length){
@@ -2016,47 +2004,11 @@ function openCompany(id){
  if(companyEntered)sessionStorage.setItem(companySessionKey+".section",activeSection);
  location.reload();
 }
-$("companySwitch").onchange=()=>{
- const id=$("companySwitch").value;
- if(id!==companyId&&leaveChanges())openCompany(id);
- else $("companySwitch").value=companyId;
-};
-function showNewCompany(){
- $("newCompanyError").textContent="";$("newCompanyDialog").showModal();
-}
-$("openCompany").onclick=showNewCompany;
-$("entryAddCompany").onclick=showNewCompany;
 $("returnToCompanies").onclick=()=>{
  if(!leaveChanges())return;
  sessionStorage.removeItem(enteredCompanyKey);
  sessionStorage.removeItem(companySessionKey+".section");
  location.reload();
-};
-$("cancelCompany").onclick=()=>$("newCompanyDialog").close();
-$("newCompanyForm").onsubmit=async event=>{
- event.preventDefault();
- const form=event.currentTarget,fields=Object.fromEntries(Array.from(new FormData(form),([name,value])=>[name,value.trim()]));
- fields.code=fields.code.toUpperCase();
- const submit=form.querySelector('[type="submit"]')||form.querySelector("button.primary");
- submit.disabled=true;
- try{
-  if(!fields.name||!/^[A-Z0-9]{1,10}$/.test(fields.code)||!Object.hasOwn(companyActivities,fields.activity_type))throw Error("أدخل اسم الشركة ورمز الترقيم وحدد النشاط.");
-  if(!leaveChanges())return;
-  const create=()=>{
-   if(companyDirectory().some(item=>item.code===fields.code))throw Error("رمز الترقيم مستخدم. اختر رمزًا آخر.");
-   const id=crypto.randomUUID();
-   const registry=companyIds().filter(item=>item!==defaultCompanyId);
-   const sector=companyCostSectors[fields.activity_type];
-   const initial={...blank(),company:{...fields,...(sector?{sector}:{})},accounts:seedCompanyAccounts(fields.activity_type,id)};
-   if(sector)initial.costing=costTemplate(sector);
-   localStorage.setItem(companyKey(id),JSON.stringify(initial));
-   try{localStorage.setItem(companyRegistryKey,JSON.stringify([...registry,id]));}
-   catch(error){localStorage.removeItem(companyKey(id));throw error;}
-   openCompany(id);
-  };
-  if(navigator.locks)await navigator.locks.request(companyRegistryKey,create);else create();
- }catch(error){$("newCompanyError").textContent=error.name==="QuotaExceededError"?"مساحة المتصفح غير كافية لإنشاء شركة.":error.message;}
- finally{submit.disabled=false;}
 };
 function readCompanyLogo(file){
  return new Promise((resolve,reject)=>{
@@ -2078,7 +2030,7 @@ company.onsubmit=action(async()=>{
  const accounts=shouldSeed?seedCompanyAccounts(activity_type,companyId):state.accounts;
  save({...state,company:fields,accounts});
  company.elements.logo.value="";
- renderCompanySwitch();
+ renderCompanyNavigation();
  applyCompany();
  status("تم حفظ بيانات المنشأة.");
 });
@@ -3156,7 +3108,7 @@ $("cameraTorch").onclick=action(async()=>{
 });
 $("capture").onclick=action(()=>captureInvoice());
 refreshScanInbox();refreshScanParties();openChartAccount();
-showBill(null);renderCompanySwitch();
+showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");
 sessionStorage.removeItem(companySessionKey+".section");

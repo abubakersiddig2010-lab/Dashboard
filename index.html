@@ -355,8 +355,8 @@ const groups={cash:"النقد وما في حكمه",receivable:"الذمم ال
 const defaultAccounts=[
  ["101","الصندوق والبنك","cash"],["110","العملاء","receivable"],["120","المخزون","inventory"],["130","ضريبة مدخلات قابلة للاسترداد","currentAsset"],["150","الأصول الثابتة","fixedAsset"],["151","مجمع الإهلاك","fixedAsset"],["201","الموردون","currentLiability"],["210","ضريبة مخرجات","currentLiability"],["220","المصروفات المستحقة","currentLiability"],["250","القروض طويلة الأجل","longLiability"],["301","رأس المال","equity"],["310","الأرباح المحتجزة","equity"],["320","توزيعات الأرباح","equity"],["401","المبيعات","revenue"],["501","تكلفة المبيعات","cost"],["510","مصروفات تشغيلية","expense"],["520","مصروف الإهلاك","expense"]
 ];
-const companyActivities={COMMERCIAL:"تجاري",CONTRACTING:"مقاولات",INDUSTRIAL:"صناعي",SERVICE:"خدمي",GENERAL:"شامل / مختلط"};
-const companyCostSectors={COMMERCIAL:"trade",CONTRACTING:"construction",INDUSTRIAL:"industry",SERVICE:"service"};
+const companyActivities={COMMERCIAL:"تجاري",CONTRACTING:"مقاولات",INDUSTRIAL:"صناعي",SERVICE:"خدمي",HOSPITALITY:"ضيافة – مطاعم وفنادق",GENERAL:"شامل / مختلط"};
+const companyCostSectors={COMMERCIAL:"trade",CONTRACTING:"construction",INDUSTRIAL:"industry",SERVICE:"service",HOSPITALITY:"dining"};
 function companyActivity(company){
  if(Object.hasOwn(companyActivities,company.activity_type))return company.activity_type;
  return Object.keys(companyCostSectors).find(activity=>companyCostSectors[activity]===company.sector)||"GENERAL";
@@ -366,7 +366,7 @@ const coaMaster=[
  ["1100","الأصول المتداولة","1000","currentAsset",true,["ALL"],true],
  ["1110","النقد وما في حكمه","1100","cash",true],
  ["1120","الذمم المدينة","1100","receivable",true],
- ["1130","المخزون","1100","inventory",true],
+ ["1103","المخزون","1100","inventory",true],
  ["1140","أصول متداولة أخرى","1100","currentAsset",true],
  ["1500","الأصول غير المتداولة","1000","fixedAsset",true],
  ["2000","الالتزامات",null,"currentLiability",true,["ALL"],true],
@@ -374,13 +374,15 @@ const coaMaster=[
  ["2500","الالتزامات غير المتداولة","2000","longLiability",true],
  ["3000","حقوق الملكية",null,"equity",true],
  ["4000","الإيرادات",null,"revenue",true],
+ ["41","إيرادات النشاط الرئيسي","4000","revenue",true],
  ["5000","التكاليف والمصروفات",null,"expense",true,["ALL"],true],
  ["5100","التكاليف المباشرة","5000","cost",true],
+ ["51","تكلفة الإيرادات","5100","cost",true],
  ["5200","المصروفات التشغيلية","5000","expense",true],
- ["121","مخزون مواد خام","1130","inventory",false,["INDUSTRIAL"]],
- ["122","إنتاج تحت التشغيل","1130","inventory",false,["INDUSTRIAL"]],
- ["123","مخزون منتجات تامة","1130","inventory",false,["INDUSTRIAL"]],
- ["124","مخزون بضائع","1130","inventory",false,["COMMERCIAL"]],
+ ["121","مخزون مواد خام","1103","inventory",false,["INDUSTRIAL"]],
+ ["122","إنتاج تحت التشغيل","1103","inventory",false,["INDUSTRIAL"]],
+ ["123","مخزون منتجات تامة","1103","inventory",false,["INDUSTRIAL"]],
+ ["124","مخزون بضائع","1103","inventory",false,["COMMERCIAL"]],
  ["115","مستخلصات تحت التحصيل","1120","receivable",false,["CONTRACTING"]],
  ["135","محتجزات ضمان لدى الغير","1140","currentAsset",false,["CONTRACTING"]],
  ["231","محتجزات ضمان للموردين","2100","currentLiability",false,["CONTRACTING"]],
@@ -393,9 +395,21 @@ const coaMaster=[
  ["504","تكاليف تقديم الخدمات","5100","cost",false,["SERVICE"]],
  ["505","تكلفة البضائع المباعة","5100","cost",false,["COMMERCIAL"]],
  ["521","مصروفات تشغيل خطوط الإنتاج","5200","expense",false,["INDUSTRIAL"]],
- ["522","مصروفات مواقع المشاريع","5200","expense",false,["CONTRACTING"]]
+ ["522","مصروفات مواقع المشاريع","5200","expense",false,["CONTRACTING"]],
+ ["110305","مخزون المواد الغذائية والمشروبات","1103","inventory",false,["HOSPITALITY"]],
+ ["110306","مخزون مستلزمات التشغيل والتعبئة والتغليف","1103","inventory",false,["HOSPITALITY"]],
+ ["120105","تجهيزات المطابخ والغرف الفندقية والمفروشات","1500","fixedAsset",false,["HOSPITALITY"]],
+ ["210206","ضريبة التبغ / رسوم البلدية والسياحة","2100","currentLiability",false,["HOSPITALITY"]],
+ ["210207","إيرادات حجوزات مقدمة من النزلاء (عربون حجز)","2100","currentLiability",false,["HOSPITALITY"]],
+ ["4105","إيرادات المأكولات والمشروبات (صالة / سفري)","41","revenue",false,["HOSPITALITY"]],
+ ["4106","إيرادات الإيواء والغرف الفندقية","41","revenue",false,["HOSPITALITY"]],
+ ["4107","إيرادات الحفلات والتموين الخارجي","41","revenue",false,["HOSPITALITY"]],
+ ["5106","تكلفة المواد الغذائية والمشروبات المستهلكة","51","cost",false,["HOSPITALITY"]],
+ ["5107","تكلفة مستلزمات التعبئة والتغليف والتوصيل","51","cost",false,["HOSPITALITY"]],
+ ["5108","عمولات تطبيقات التوصيل ومنصات الحجز","51","cost",false,["HOSPITALITY"]],
+ ["5309","مصروفات الهالك والتالف من الأغذية","5200","expense",false,["HOSPITALITY"]]
 ].concat(defaultAccounts.map(([code,name,group])=>{
- const parents={cash:"1110",receivable:"1120",inventory:"1130",currentAsset:"1140",fixedAsset:"1500",currentLiability:"2100",longLiability:"2500",equity:"3000",revenue:"4000",cost:"5100",expense:"5200"};
+ const parents={cash:"1110",receivable:"1120",inventory:"1103",currentAsset:"1140",fixedAsset:"1500",currentLiability:"2100",longLiability:"2500",equity:"3000",revenue:"4000",cost:"5100",expense:"5200"};
  return [code,name,parents[group],group,false,code==="120"?["COMMERCIAL","INDUSTRIAL"]:["ALL"]];
 })).map(([code,name,parent_code,main_classification,is_parent,applicable_activities=["ALL"],chart_heading=false])=>({code,name,parent_code,main_classification,is_parent,applicable_activities,chart_heading}));
 function seedCompanyAccounts(activity,ownerId){
@@ -1500,7 +1514,7 @@ function chartUpdate(data,oldCode,fields){
   return normalizeChart(data.accounts.map(account=>account.code===oldCode?{...account,name,is_active:fields.is_active}:account));
  }
  const {code,parent}=fields;
- if(!/^\d{3,8}$/.test(code)||code!==oldCode&&data.accounts.some(account=>account.code===code))throw Error("أدخل رمز حساب فريدًا من ٣ إلى ٨ أرقام.");
+ if(code!==oldCode&&(!/^\d{3,8}$/.test(code)||data.accounts.some(account=>account.code===code)))throw Error("أدخل رمز حساب فريدًا من ٣ إلى ٨ أرقام.");
  if(existing&&code!==oldCode&&(coreAccountCodes.has(oldCode)||data.accounts.some(child=>child.parent===oldCode)||chartReferenced(data,oldCode)))throw Error("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.");
  const parentAccount=data.accounts.find(account=>account.code===parent);
  if(parent&&(!parentAccount||parentAccount.chart_heading&&existing?.parent!==parent||parent===code||oldCode&&chartDescends(data.accounts,parent,oldCode)))throw Error("اختر حسابًا أب صالحًا.");

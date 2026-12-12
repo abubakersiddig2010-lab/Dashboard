@@ -118,7 +118,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
 <label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"></label>
 <label>العملة<select name="currency" required><option value="SAR">الريال السعودي (SAR)</option></select></label>
-<label>قطاع النشاط<select name="sector" id="newCompanySector" required></select></label>
+<label>نشاط الشركة<select name="activity_type" id="newCompanyActivity" required></select></label>
 </div><p class="muted">تبدأ الشركة بدليل حسابات قياسي وعدادات مستقلة.</p><p id="newCompanyError" role="alert"></p><div class="row"><button class="primary">إنشاء وفتح الشركة</button><button id="cancelCompany" type="button">إلغاء</button></div></form>
 </dialog>
 <output id="status" role="status" aria-live="polite"></output>
@@ -288,6 +288,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 <button class="primary" id="saveAccount">إضافة حساب</button><button type="button" id="cancelAccount" hidden>إلغاء التعديل</button><button type="button" id="removeAccount" hidden>حذف الحساب</button>
 </form>
 <p id="accountPolicyHint" class="muted" aria-live="polite"></p>
+<button id="seedCompanyChart" type="button" hidden>توليد الدليل القياسي للنشاط</button>
 <div id="chart"></div>
 </details>
 </section>
@@ -333,7 +334,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 </form></dialog>
 <section id="settings" hidden>
 <h2>المنشأة والمراجع</h2>
-<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
 <details><summary>دليل العملاء والموردين</summary><form id="scanPartyForm" class="row">
@@ -354,6 +355,70 @@ const groups={cash:"النقد وما في حكمه",receivable:"الذمم ال
 const defaultAccounts=[
  ["101","الصندوق والبنك","cash"],["110","العملاء","receivable"],["120","المخزون","inventory"],["130","ضريبة مدخلات قابلة للاسترداد","currentAsset"],["150","الأصول الثابتة","fixedAsset"],["151","مجمع الإهلاك","fixedAsset"],["201","الموردون","currentLiability"],["210","ضريبة مخرجات","currentLiability"],["220","المصروفات المستحقة","currentLiability"],["250","القروض طويلة الأجل","longLiability"],["301","رأس المال","equity"],["310","الأرباح المحتجزة","equity"],["320","توزيعات الأرباح","equity"],["401","المبيعات","revenue"],["501","تكلفة المبيعات","cost"],["510","مصروفات تشغيلية","expense"],["520","مصروف الإهلاك","expense"]
 ];
+const companyActivities={COMMERCIAL:"تجاري",CONTRACTING:"مقاولات",INDUSTRIAL:"صناعي",SERVICE:"خدمي",GENERAL:"شامل / مختلط"};
+const companyCostSectors={COMMERCIAL:"trade",CONTRACTING:"construction",INDUSTRIAL:"industry",SERVICE:"service"};
+function companyActivity(company){
+ if(Object.hasOwn(companyActivities,company.activity_type))return company.activity_type;
+ return Object.keys(companyCostSectors).find(activity=>companyCostSectors[activity]===company.sector)||"GENERAL";
+}
+const coaMaster=[
+ ["1000","الأصول",null,"currentAsset",true,["ALL"],true],
+ ["1100","الأصول المتداولة","1000","currentAsset",true,["ALL"],true],
+ ["1110","النقد وما في حكمه","1100","cash",true],
+ ["1120","الذمم المدينة","1100","receivable",true],
+ ["1130","المخزون","1100","inventory",true],
+ ["1140","أصول متداولة أخرى","1100","currentAsset",true],
+ ["1500","الأصول غير المتداولة","1000","fixedAsset",true],
+ ["2000","الالتزامات",null,"currentLiability",true,["ALL"],true],
+ ["2100","الالتزامات المتداولة","2000","currentLiability",true],
+ ["2500","الالتزامات غير المتداولة","2000","longLiability",true],
+ ["3000","حقوق الملكية",null,"equity",true],
+ ["4000","الإيرادات",null,"revenue",true],
+ ["5000","التكاليف والمصروفات",null,"expense",true,["ALL"],true],
+ ["5100","التكاليف المباشرة","5000","cost",true],
+ ["5200","المصروفات التشغيلية","5000","expense",true],
+ ["121","مخزون مواد خام","1130","inventory",false,["INDUSTRIAL"]],
+ ["122","إنتاج تحت التشغيل","1130","inventory",false,["INDUSTRIAL"]],
+ ["123","مخزون منتجات تامة","1130","inventory",false,["INDUSTRIAL"]],
+ ["124","مخزون بضائع","1130","inventory",false,["COMMERCIAL"]],
+ ["115","مستخلصات تحت التحصيل","1120","receivable",false,["CONTRACTING"]],
+ ["135","محتجزات ضمان لدى الغير","1140","currentAsset",false,["CONTRACTING"]],
+ ["231","محتجزات ضمان للموردين","2100","currentLiability",false,["CONTRACTING"]],
+ ["402","إيرادات عقود المقاولات","4000","revenue",false,["CONTRACTING"]],
+ ["403","إيرادات المنتجات المصنعة","4000","revenue",false,["INDUSTRIAL"]],
+ ["404","إيرادات الخدمات","4000","revenue",false,["SERVICE"]],
+ ["405","إيرادات بيع البضائع","4000","revenue",false,["COMMERCIAL"]],
+ ["502","تكاليف مقاولي الباطن","5100","cost",false,["CONTRACTING"]],
+ ["503","تكاليف تصنيع مباشرة","5100","cost",false,["INDUSTRIAL"]],
+ ["504","تكاليف تقديم الخدمات","5100","cost",false,["SERVICE"]],
+ ["505","تكلفة البضائع المباعة","5100","cost",false,["COMMERCIAL"]],
+ ["521","مصروفات تشغيل خطوط الإنتاج","5200","expense",false,["INDUSTRIAL"]],
+ ["522","مصروفات مواقع المشاريع","5200","expense",false,["CONTRACTING"]]
+].concat(defaultAccounts.map(([code,name,group])=>{
+ const parents={cash:"1110",receivable:"1120",inventory:"1130",currentAsset:"1140",fixedAsset:"1500",currentLiability:"2100",longLiability:"2500",equity:"3000",revenue:"4000",cost:"5100",expense:"5200"};
+ return [code,name,parents[group],group,false,code==="120"?["COMMERCIAL","INDUSTRIAL"]:["ALL"]];
+})).map(([code,name,parent_code,main_classification,is_parent,applicable_activities=["ALL"],chart_heading=false])=>({code,name,parent_code,main_classification,is_parent,applicable_activities,chart_heading}));
+function seedCompanyAccounts(activity,ownerId){
+ if(!Object.hasOwn(companyActivities,activity))throw Error("اختر نشاط شركة صالحًا.");
+ const eligible=coaMaster.filter(item=>activity==="GENERAL"||item.applicable_activities.includes("ALL")||item.applicable_activities.includes(activity));
+ const byCode=new Map(eligible.map(item=>[item.code,item]));
+ const keep=new Set();
+ for(const leaf of eligible.filter(item=>!item.is_parent)){
+  const branch=[leaf.code];
+  let parent=leaf.parent_code;
+  while(parent&&byCode.get(parent)?.is_parent&&!branch.includes(parent)){
+   branch.push(parent);parent=byCode.get(parent).parent_code;
+  }
+  if(!parent)for(const code of branch)keep.add(code);
+ }
+ return normalizeChart(eligible.filter(item=>keep.has(item.code)).map(item=>({
+  company_id:ownerId,code:item.code,name:item.name,group:item.main_classification,parent:item.parent_code||"",
+  is_summary:item.is_parent,chart_heading:item.chart_heading,
+  nature:item.code==="151"?"credit":item.code==="320"?"debit":undefined,
+  inherited_overrides:["151","320"].includes(item.code)?["nature"]:undefined,
+  is_taxable:!item.is_parent&&["revenue","cost"].includes(item.main_classification)
+ }))).sort((a,b)=>a.code.localeCompare(b.code));
+}
 const documentTypes={sale:"فاتورة مبيعات",purchase:"فاتورة مشتريات",saleCredit:"إشعار دائن مبيعات",purchaseCredit:"إشعار دائن مشتريات"};
 const flowNames={operating:"الأنشطة التشغيلية",investing:"الأنشطة الاستثمارية",financing:"الأنشطة التمويلية"};
 const entryTypes={normal:"يومية",adjust:"تسوية",voucher:"مستند",journalClose:"إقفال",invoice:"مستند فاتورة",close:"إقفال سنوي آلي"};
@@ -374,7 +439,7 @@ let companySnapshot;
 function readCompanyState(){
  companySnapshot=localStorage.getItem(key);
  const data=JSON.parse(companySnapshot||"null")||blank();
- return {...data,accounts:normalizeChart(data.accounts)};
+ return {...data,company:{...data.company,activity_type:companyActivity(data.company)},accounts:normalizeChart(data.accounts.filter(account=>!account.company_id||account.company_id===companyId).map(account=>({...account,company_id:companyId})))};
 }
 function isPeriodLocked(data,date){
  return data.closed.some(year=>date<=year+"-12-31")||(data.closedMonths||[]).includes(date.slice(0,7));
@@ -418,7 +483,7 @@ function normalizeChart(accounts){
   if(resolved.has(account.code))return resolved.get(account.code);
   const parent=raw.get(account.parent);
   if(path.has(account.code))throw Error("توجد حلقة غير صالحة في شجرة الحسابات.");
-  const inherited=parent?accountInheritance(resolve(parent,new Set([...path,account.code]))):{};
+  const inherited=parent&&!parent.chart_heading?accountInheritance(resolve(parent,new Set([...path,account.code]))):{};
   for(const property of ["nature","default_cash_flow","ifrs18_category"])if(account.inherited_overrides?.includes(property))delete inherited[property];
   const normalized={...accountDefaults({...account,...inherited}),is_postable:!account.is_summary&&!parents.has(account.code)};
   resolved.set(account.code,normalized);return normalized;
@@ -592,6 +657,7 @@ function action(callback){
  };
 }
 function save(next){
+ next={...next,accounts:next.accounts.map(account=>({...account,company_id:companyId}))};
  if(localStorage.getItem(key)!==companySnapshot)throw Error("تم تحديث بيانات هذه الشركة في تبويب آخر. حدّث الصفحة قبل إعادة الحفظ.");
  const snapshot=JSON.stringify(next);
  localStorage.setItem(key,snapshot);
@@ -1340,9 +1406,9 @@ function refreshChartFeedback(){
 }
 function updateChartForm(reset=false){
  const existing=state.accounts.find(account=>account.code===editingAccount);
- const locked=existing&&chartStructureLocked(state,existing.code);
+ const locked=existing&&(existing.chart_heading||chartStructureLocked(state,existing.code));
  const parent=state.accounts.find(account=>account.code===chartField("parent").value);
- if(parent){
+ if(parent&&!parent.chart_heading){
   for(const [name,value] of Object.entries(accountInheritance(parent))){
    const input=chartField(name);if(!input||locked&&["nature","ifrs18_category","default_cash_flow"].includes(name))continue;
    if(input.type==="checkbox")input.checked=value;else input.value=typeof value==="boolean"?(value?"yes":"no"):value;
@@ -1363,6 +1429,7 @@ function updateChartForm(reset=false){
  chartField("default_cash_flow").disabled=Boolean(locked||parent||chartField("is_cash_equivalent").checked);
  chartField("default_cash_flow").querySelector('[value="transfer"]').hidden=!chartField("is_cash_equivalent").checked;
  for(const name of ["parent","allow_manual_entry","is_taxable","allow_negative_balance","require_cost_center","operational_default","is_summary","journal_role"])chartField(name).disabled=Boolean(locked);
+ if(parent?.chart_heading)chartField("parent").disabled=true;
  if(parent?.allow_manual_entry===false)chartField("allow_manual_entry").disabled=true;
  chartField("code").disabled=Boolean(locked||existing&&(coreAccountCodes.has(existing.code)||state.accounts.some(child=>child.parent===existing.code)||chartReferenced(state,existing.code)));
  chartField("is_active").querySelector('[value="yes"]').disabled=Boolean(locked&&existing.is_active===false);
@@ -1372,7 +1439,8 @@ function updateChartForm(reset=false){
 }
 function chartParentOptions(){
  const select=$("accountParent"),previous=select.value;
- select.innerHTML=option("","حساب مستقل")+state.accounts.filter(account=>!editingAccount||!chartDescends(state.accounts,account.code,editingAccount)).map(account=>option(account.code,account.code+" · "+account.name)).join("");
+ const currentParent=state.accounts.find(account=>account.code===editingAccount)?.parent;
+ select.innerHTML=option("","حساب مستقل")+state.accounts.filter(account=>(!account.chart_heading||account.code===currentParent)&&(!editingAccount||!chartDescends(state.accounts,account.code,editingAccount))).map(account=>option(account.code,account.code+" · "+account.name)).join("");
  if([...select.options].some(item=>item.value===previous))select.value=previous;
 }
 function openChartAccount(account){
@@ -1393,6 +1461,7 @@ function openChartAccount(account){
 }
 function renderChartAccounts(){
  chartParentOptions();
+ $("seedCompanyChart").hidden=Boolean(state.accounts.length||state.entries.length);
  const rows=[];
  function visit(parent,depth){
   for(const account of state.accounts.filter(item=>item.parent===parent)){
@@ -1426,7 +1495,7 @@ function chartUpdate(data,oldCode,fields){
  const existing=data.accounts.find(account=>account.code===oldCode);
  const name=fields.name.trim();
  if(!name)throw Error("أدخل اسم الحساب.");
- if(existing&&chartStructureLocked(data,oldCode)){
+ if(existing&&(existing.chart_heading||chartStructureLocked(data,oldCode))){
   if(existing.is_active===false&&fields.is_active)throw Error("الحساب الموقوف بعد الترحيل لا يمكن إعادة تنشيطه من دليل الحسابات.");
   return normalizeChart(data.accounts.map(account=>account.code===oldCode?{...account,name,is_active:fields.is_active}:account));
  }
@@ -1434,8 +1503,8 @@ function chartUpdate(data,oldCode,fields){
  if(!/^\d{3,8}$/.test(code)||code!==oldCode&&data.accounts.some(account=>account.code===code))throw Error("أدخل رمز حساب فريدًا من ٣ إلى ٨ أرقام.");
  if(existing&&code!==oldCode&&(coreAccountCodes.has(oldCode)||data.accounts.some(child=>child.parent===oldCode)||chartReferenced(data,oldCode)))throw Error("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.");
  const parentAccount=data.accounts.find(account=>account.code===parent);
- if(parent&&(!parentAccount||parent===code||oldCode&&chartDescends(data.accounts,parent,oldCode)))throw Error("اختر حسابًا أب صالحًا.");
- const inherited=parentAccount?accountInheritance(parentAccount):{};
+ if(parent&&(!parentAccount||parentAccount.chart_heading&&existing?.parent!==parent||parent===code||oldCode&&chartDescends(data.accounts,parent,oldCode)))throw Error("اختر حسابًا أب صالحًا.");
+ const inherited=parentAccount&&!parentAccount.chart_heading?accountInheritance(parentAccount):{};
  const next=accountDefaults({...fields,name,...inherited,parent_id:parent||null});
  if(!Object.hasOwn(groups,next.group)||next.statement==="income"&&!Object.hasOwn(ifrsCategories,next.ifrs18_category)||!["debit","credit"].includes(next.nature))throw Error("راجع تصنيف الحساب وطبيعته.");
  if(next.is_cash_equivalent&&!["cash","currentAsset","receivable"].includes(next.group))throw Error("اختر تصنيف أصول متداولة للحساب النقدي.");
@@ -1870,6 +1939,15 @@ function refresh(){
  refreshJournalToolbar();
 }
 const company=$("companyForm");
+const activityChoices=option("","اختر نشاط الشركة")+options(companyActivities);
+for(const id of ["newCompanyActivity","companyActivity"])$(id).innerHTML=activityChoices;
+$("companyActivity").value=companyActivity(state.company);
+$("seedCompanyChart").onclick=action(()=>{
+ if(state.accounts.length||state.entries.length)throw Error("يمكن توليد الدليل للشركة التي لم تُنشئ حسابات أو قيودًا بعد.");
+ const activity=companyActivity(state.company);
+ save({...state,company:{...state.company,activity_type:activity},accounts:seedCompanyAccounts(activity,companyId)});
+ openChartAccount();status("تم توليد دليل الحسابات لنشاط "+companyActivities[activity]+".");
+});
 for(const name of ["name","vat","registration"])company.elements.namedItem(name).value=state.company[name]||"";
 function companyDirectory(){
  return companyIds().map(id=>{
@@ -1903,13 +1981,16 @@ $("newCompanyForm").onsubmit=async event=>{
  const submit=form.querySelector('[type="submit"]')||form.querySelector("button.primary");
  submit.disabled=true;
  try{
-  if(!fields.name||!/^[A-Z0-9]{1,10}$/.test(fields.code))throw Error("أدخل اسم الشركة ورمز ترقيم صالحًا.");
+  if(!fields.name||!/^[A-Z0-9]{1,10}$/.test(fields.code)||!Object.hasOwn(companyActivities,fields.activity_type))throw Error("أدخل اسم الشركة ورمز الترقيم وحدد النشاط.");
   if(!leaveChanges())return;
   const create=()=>{
    if(companyDirectory().some(item=>item.code===fields.code))throw Error("رمز الترقيم مستخدم. اختر رمزًا آخر.");
    const id=crypto.randomUUID();
    const registry=companyIds().filter(item=>item!==defaultCompanyId);
-   localStorage.setItem(companyKey(id),JSON.stringify({...blank(),company:fields,costing:costTemplate(fields.sector)}));
+   const sector=companyCostSectors[fields.activity_type];
+   const initial={...blank(),company:{...fields,...(sector?{sector}:{})},accounts:seedCompanyAccounts(fields.activity_type,id)};
+   if(sector)initial.costing=costTemplate(sector);
+   localStorage.setItem(companyKey(id),JSON.stringify(initial));
    try{localStorage.setItem(companyRegistryKey,JSON.stringify([...registry,id]));}
    catch(error){localStorage.removeItem(companyKey(id));throw error;}
    openCompany(id);
@@ -1930,11 +2011,13 @@ function readCompanyLogo(file){
  });
 }
 company.onsubmit=action(async()=>{
- const {name,vat,registration,logo}=Object.fromEntries(new FormData(company));
- const fields={...state.company,name:name.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR"};
- if(!fields.name)throw Error("أدخل اسم المنشأة.");
+ const {name,vat,registration,logo,activity_type}=Object.fromEntries(new FormData(company));
+ const fields={...state.company,name:name.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR",activity_type};
+ if(!fields.name||!Object.hasOwn(companyActivities,activity_type))throw Error("أدخل اسم المنشأة وحدد النشاط.");
  if(logo?.size)fields.logo=await readCompanyLogo(logo);
- save({...state,company:fields});
+ const shouldSeed=!state.entries.length&&(!state.accounts.length||companySnapshot===null);
+ const accounts=shouldSeed?seedCompanyAccounts(activity_type,companyId):state.accounts;
+ save({...state,company:fields,accounts});
  company.elements.logo.value="";
  renderCompanySwitch();
  applyCompany();
@@ -2461,7 +2544,7 @@ function refreshCosting(){
  if(activeSection==="costing")costPeriodChange();
 }
 const costSectorOptions=option("","اختر قطاع النشاط")+Object.entries(costSectors).map(([key,sector])=>option(key,sector.name)).join("");
-for(const id of ["newCompanySector","costSector"])$(id).innerHTML=costSectorOptions;
+$("costSector").innerHTML=costSectorOptions;
 $("costDriver").innerHTML=options(costDrivers);
 $("costMonth").value=today.slice(0,7);
 $("costMonth").oninput=costPeriodChange;

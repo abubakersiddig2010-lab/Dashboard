@@ -350,7 +350,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div id="costWeights"></div>
 <h3>ربحية المراكز الرئيسية</h3><div id="costProfit"></div>
 <h3>المراكز المساعدة</h3><div id="costPools"></div>
-<details><summary>شجرة مراكز التكلفة</summary><div id="costTree"></div>
+<details><summary>شجرة مراكز التكلفة</summary><div id="costTree"></div><button id="openCostAnalytics" type="button">إدارة القوائم والبنود التحليلية</button>
 <form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button id="saveCostCenter" type="submit">إضافة مركز</button><button id="cancelCostCenterEdit" type="button" hidden>إلغاء التعديل</button></form></details>
 </div>
 </section>
@@ -358,8 +358,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <section id="analytics" hidden>
 <h2>المحاسبة التحليلية</h2>
 <details id="analyticSetup" open><summary>إعداد القوائم والبنود</summary>
-<form id="analyticListForm" class="row"><label>اسم القائمة<input name="name" required maxlength="70" placeholder="مراحل المشروع"></label><button class="primary">إضافة قائمة</button></form>
-<form id="analyticItemForm" class="row"><label>القائمة<select id="analyticItemList" name="axis" required></select></label><label>اسم البند<input name="name" required maxlength="70"></label><button>إضافة بند</button></form>
+<form id="analyticListForm" class="row"><label>اسم القائمة<input name="name" required maxlength="70" placeholder="مراحل المشروع"></label><button id="saveAnalyticList" class="primary" type="submit">إضافة قائمة</button><button id="cancelAnalyticList" type="button" hidden>إلغاء التعديل</button></form>
+<form id="analyticItemForm" class="row"><label>القائمة<select id="analyticItemList" name="axis" required></select></label><label>اسم البند<input name="name" required maxlength="70"></label><button id="saveAnalyticItem" type="submit">إضافة بند</button><button id="cancelAnalyticItem" type="button" hidden>إلغاء التعديل</button></form>
 <div id="analyticDirectory"></div></details>
 <h3>الربحية حسب البند ومركز التكلفة</h3>
 <div class="row"><label>القائمة التحليلية<select id="analyticReportList"></select></label><label>مركز التكلفة<select id="analyticReportCenter"></select></label><label>من تاريخ<input id="analyticFrom" type="date"></label><label>إلى تاريخ<input id="analyticTo" type="date"></label></div>
@@ -2924,6 +2924,81 @@ function renderAnalyticReport(){
  }
  target.innerHTML=table(["البند","مركز التكلفة","الإيرادات","المصروفات","صافي الربح"],values);
 }
+let editingAnalyticList=null,editingAnalyticItem=null;
+function analyticDefinitionInUse(axisId,itemId){
+ const assigned=values=>(values?.[axisId]||[]).some(split=>!itemId||split.item===itemId);
+ return state.entries.some(entry=>assigned(entry.doc?.analytics)||entry.lines.some(line=>assigned(line.analytics))||
+  [entry.doc?.bill,entry.doc?.progress].some(doc=>doc?.items?.some(item=>assigned(item.analytics))))||
+  (state.journalDrafts||[]).some(draft=>draft.data?.rows?.some(row=>assigned(row.analytics)))||
+  (state.purchaseDrafts||[]).some(draft=>draft.items?.some(item=>assigned(item.analytics)))||
+  Array.from(document.querySelectorAll("[data-analytics]")).some(button=>button.dataset.analytics&&assigned(JSON.parse(button.dataset.analytics)));
+}
+function setAnalyticListEdit(axis){
+ editingAnalyticList=axis?.id||null;
+ const name=$("analyticListForm").elements.name;
+ name.value=axis?.name||"";
+ name.disabled=!axis&&analyticAxes().length>=3;
+ $("saveAnalyticList").disabled=name.disabled;
+ $("saveAnalyticList").textContent=axis?"حفظ القائمة":"إضافة قائمة";
+ $("cancelAnalyticList").hidden=!axis;
+ if(axis)name.focus();
+}
+function setAnalyticItemEdit(axis,item){
+ editingAnalyticItem=item?{axisId:axis.id,itemId:item.id}:null;
+ const form=$("analyticItemForm");
+ if(axis)form.elements.axis.value=axis.id;
+ form.elements.axis.disabled=Boolean(item);
+ form.elements.name.value=item?.name||"";
+ $("saveAnalyticItem").textContent=item?"حفظ البند":"إضافة بند";
+ $("cancelAnalyticItem").hidden=!item;
+ if(item)form.elements.name.focus();
+}
+function deleteAnalyticDefinition(axis,item){
+ if(analyticDefinitionInUse(axis.id,item?.id)){
+  throw Error(item?"يتعذر حذف بند مرتبط بحركة أو مسودة.":"يتعذر حذف قائمة لها بنود مرتبطة بحركات أو مسودات.");
+ }
+ if(!confirm(item?"حذف البند «"+item.name+"»؟":"حذف القائمة «"+axis.name+"» مع جميع بنودها؟"))return;
+ const axes=analyticAxes();
+ const next=item?axes.map(current=>current.id===axis.id?{...current,items:current.items.filter(entry=>entry.id!==item.id)}:current):axes.filter(current=>current.id!==axis.id);
+ save({...state,analyticAxes:next});
+ if(!item&&editingAnalyticList===axis.id)setAnalyticListEdit();
+ if(editingAnalyticItem?.axisId===axis.id&&(!item||editingAnalyticItem.itemId===item.id))setAnalyticItemEdit();
+ status(item?"تم حذف البند.":"تم حذف القائمة.");
+}
+function renderAnalyticDirectory(axes){
+ const directory=$("analyticDirectory");
+ directory.innerHTML=table(["القائمة","البنود"],axes.map(axis=>[axis.name,""]));
+ const addActions=(cell,axis,item)=>{
+  const name=item?.name||axis.name,actions=document.createElement("span");
+  actions.className="row";
+  for(const [label,callback] of [
+   ["تعديل",()=>item?setAnalyticItemEdit(axis,item):setAnalyticListEdit(axis)],
+   ["حذف",()=>deleteAnalyticDefinition(axis,item)]
+  ]){
+   const button=document.createElement("button");
+   button.type="button";
+   button.textContent=label;
+   button.setAttribute("aria-label",label+" "+(item?"البند ":"القائمة ")+name);
+   if(label==="حذف")button.className="company-delete";
+   button.onclick=action(callback);
+   actions.append(button);
+  }
+  cell.append(actions);
+ };
+ directory.querySelectorAll("tbody tr").forEach((row,index)=>{
+  const axis=axes[index],items=row.cells[1];
+  addActions(row.cells[0],axis);
+  if(!axis.items.length){items.textContent="—";return;}
+  const list=document.createElement("ul");
+  for(const item of axis.items){
+   const entry=document.createElement("li");
+   entry.textContent=item.name;
+   addActions(entry,axis,item);
+   list.append(entry);
+  }
+  items.append(list);
+ });
+}
 function refreshAnalytics(){
  const axes=analyticAxes();
  const assigned=axes.some(axis=>axis.items.length);
@@ -2933,10 +3008,9 @@ function refreshAnalytics(){
   select.innerHTML=axes.map(axis=>option(axis.id,axis.name)).join("");
   if(axes.some(axis=>axis.id===previous))select.value=previous;
  }
- $("analyticListForm").querySelector("button").disabled=axes.length>=3;
- $("analyticListForm").elements.name.disabled=axes.length>=3;
- $("analyticItemForm").querySelector("button").disabled=!axes.length;
- $("analyticDirectory").innerHTML=table(["القائمة","البنود"],axes.map(axis=>[axis.name,axis.items.map(item=>item.name).join("، ")||"—"]));
+ $("saveAnalyticList").disabled=$("analyticListForm").elements.name.disabled=!editingAnalyticList&&axes.length>=3;
+ $("saveAnalyticItem").disabled=!axes.length;
+ renderAnalyticDirectory(axes);
  const centers=new Map((state.costing?.centers||[]).map(center=>[center.code,center.code+" · "+center.name]));
  for(const entry of state.entries)for(const line of entry.lines){
   const center=analyticCenter(entry,line);if(center&&!centers.has(center))centers.set(center,center);
@@ -2947,17 +3021,28 @@ function refreshAnalytics(){
  select.dataset.initialized="true";
  renderAnalyticReport();
 }
+$("openCostAnalytics").onclick=()=>{
+ $("nav").querySelector('[aria-controls="analytics"]').click();
+ $("analyticSetup").open=true;
+};
+$("cancelAnalyticList").onclick=()=>setAnalyticListEdit();
+$("cancelAnalyticItem").onclick=()=>setAnalyticItemEdit();
 $("analyticListForm").onsubmit=action(event=>{
- const form=event.currentTarget,name=form.elements.name.value.trim(),axes=analyticAxes();
- if(!name||axes.length>=3||axes.some(axis=>axis.name.toLowerCase()===name.toLowerCase()))throw Error("أدخل اسمًا مختلفًا. الحد الأقصى ثلاث قوائم.");
- save({...state,analyticAxes:[...axes,{id:crypto.randomUUID(),name,items:[]}]});form.reset();status("تمت إضافة القائمة.");
+ const name=event.currentTarget.elements.name.value.trim(),axes=analyticAxes(),id=editingAnalyticList;
+ if(!name||!id&&axes.length>=3||axes.some(axis=>axis.id!==id&&axis.name.toLowerCase()===name.toLowerCase()))throw Error("أدخل اسمًا مختلفًا. الحد الأقصى ثلاث قوائم.");
+ if(id&&!axes.some(axis=>axis.id===id))throw Error("القائمة غير موجودة.");
+ const next=id?axes.map(axis=>axis.id===id?{...axis,name}:axis):[...axes,{id:crypto.randomUUID(),name,items:[]}];
+ save({...state,analyticAxes:next});
+ setAnalyticListEdit();status(id?"تم تعديل القائمة.":"تمت إضافة القائمة.");
 });
 $("analyticItemForm").onsubmit=action(event=>{
- const form=event.currentTarget,name=form.elements.name.value.trim(),id=form.elements.axis.value;
+ const form=event.currentTarget,edit=editingAnalyticItem,name=form.elements.name.value.trim(),id=edit?.axisId||form.elements.axis.value;
  const axes=analyticAxes(),axis=axes.find(item=>item.id===id);
- if(!axis||!name||axis.items.some(item=>item.name.toLowerCase()===name.toLowerCase()))throw Error("اختر قائمة وأدخل اسم بند مختلفًا.");
- save({...state,analyticAxes:axes.map(item=>item.id===id?{...item,items:[...item.items,{id:crypto.randomUUID(),name}]}:item)});
- form.elements.name.value="";status("تمت إضافة البند.");
+ if(!axis||!name||axis.items.some(item=>item.id!==edit?.itemId&&item.name.toLowerCase()===name.toLowerCase()))throw Error("اختر قائمة وأدخل اسم بند مختلفًا.");
+ if(edit&&!axis.items.some(item=>item.id===edit.itemId))throw Error("البند غير موجود.");
+ const items=edit?axis.items.map(item=>item.id===edit.itemId?{...item,name}:item):[...axis.items,{id:crypto.randomUUID(),name}];
+ save({...state,analyticAxes:axes.map(item=>item.id===id?{...item,items}:item)});
+ setAnalyticItemEdit(axis);status(edit?"تم تعديل البند.":"تمت إضافة البند.");
 });
 $("analyticFrom").value=today.slice(0,7)+"-01";
 $("analyticTo").value=today;

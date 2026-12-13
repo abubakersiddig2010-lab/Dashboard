@@ -1201,13 +1201,7 @@ function refreshJournalToolbar(){
   button.textContent=(record.entry?"#"+record.entry.id:"مسودة")+ " · "+(record.data.memo||record.data.date)+" · "+journalStates[record.status];
   if(journalId===record.id)button.setAttribute("aria-current","true");
   button.onclick=action(()=>{if(leaveChanges())loadJournal(record.data,record.id);});
-  const remove=document.createElement("button");
-  remove.type="button";remove.className="company-delete";remove.textContent="حذف";
-  remove.setAttribute("aria-label","حذف "+item.name);
-  remove.onclick=()=>showDeleteCompany(item);
-  const row=document.createElement("div");
-  row.className="company-choice-row";row.append(button,remove);
-  return row;
+  return button;
  }));
 }
 function loadJournal(doc=blankJournal(),id=null,dirty=false){
@@ -2020,7 +2014,13 @@ function renderCompanyNavigation(){
   const button=document.createElement("button");
   button.type="button";button.className="company-choice";
   button.textContent=item.name;button.onclick=()=>openCompany(item.id);
-  return button;
+  const remove=document.createElement("button");
+  remove.type="button";remove.className="company-delete";remove.textContent="حذف";
+  remove.setAttribute("aria-label","حذف "+item.name);
+  remove.onclick=()=>showDeleteCompany(item);
+  const row=document.createElement("div");
+  row.className="company-choice-row";row.append(button,remove);
+  return row;
  }));
  if(!companies.length){
   const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد شركات محفوظة على هذا المتصفح.";

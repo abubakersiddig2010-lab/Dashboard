@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar-u-nu-latn" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
@@ -194,15 +194,15 @@ body.company-entry{display:block;background:#eaf2ed}
 <form id="progressForm" class="progress-form">
 <div class="progress-layout">
 <div>
-<fieldset><legend>١. رأس الفاتورة</legend><div id="progressHeader" class="grid"></div></fieldset>
-<fieldset><legend>٢. بنود الفاتورة</legend>
+<fieldset><legend>1. رأس الفاتورة</legend><div id="progressHeader" class="grid"></div></fieldset>
+<fieldset><legend>2. بنود الفاتورة</legend>
 <div class="scroll"><table class="progress-lines"><thead><tr><th>الكود</th><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>الإجراء</th></tr></thead><tbody id="progressRows"></tbody></table></div>
 <button id="progressAdd" type="button">إضافة بند</button>
 </fieldset>
-<fieldset><legend>٤. البيانات البنكية والاعتماد</legend><div id="progressFooter" class="grid"></div></fieldset>
+<fieldset><legend>4. البيانات البنكية والاعتماد</legend><div id="progressFooter" class="grid"></div></fieldset>
 </div>
 <aside class="progress-summary">
-<h3>٣. الإجماليات والضريبة</h3>
+<h3>3. الإجماليات والضريبة</h3>
 <label>حجز الضمان %<input type="number" name="retentionRate" min="0" max="100" step=".01" value="0"></label>
 <div id="progressTotals" aria-live="polite"></div>
 <p class="progress-note">يُحتسب الحجز من المبلغ قبل الضريبة ويُرحّل إلى حساب محتجزات الضمان.</p>
@@ -220,7 +220,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <output id="billStatus" aria-live="polite"></output>
 <form id="billForm" class="progress-form">
 <div class="progress-layout"><div>
-<fieldset><legend>١. رأس فاتورة المشتريات</legend><div class="grid">
+<fieldset><legend>1. رأس فاتورة المشتريات</legend><div class="grid">
 <label>اسم المورد / Vendor<input name="vendor" maxlength="160" required></label>
 <label>الرقم الضريبي للمورد / VAT No.<input name="vatNumber" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" required dir="ltr"></label>
 <label>رقم فاتورة المورد / Vendor Inv. No.<input name="invoice" maxlength="90" required></label>
@@ -230,17 +230,17 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>مركز التكلفة / Cost center<input name="center" maxlength="80" required></label>
 <label>أمر الشراء أو العقد / PO or contract<input name="contract" maxlength="90" required></label>
 </div></fieldset>
-<fieldset><legend>٢. بنود المشتريات</legend>
+<fieldset><legend>2. بنود المشتريات</legend>
 <div class="scroll" tabindex="0" role="region" aria-label="بنود فاتورة المشتريات"><table class="progress-lines"><thead><tr><th>الحساب / Account</th><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>الإجراء</th></tr></thead><tbody id="billRows"></tbody></table></div>
 <button type="button" id="billAdd">إضافة بند</button>
 </fieldset>
-<fieldset><legend>٤. المرفقات والاعتمادات</legend>
+<fieldset><legend>4. المرفقات والاعتمادات</legend>
 <div class="grid" id="billAttachments">
 <label>فاتورة المورد الضريبية (PDF)<input type="file" accept="application/pdf,.pdf" name="tax"></label>
 <label>أمر الشراء أو العقد (PDF)<input type="file" accept="application/pdf,.pdf" name="po"></label>
 <label>محضر الاستلام أو كشف الساعات (PDF)<input type="file" accept="application/pdf,.pdf" name="delivery"></label>
 </div>
-<p class="progress-note">تُحفظ ملفات PDF على هذا المتصفح. الحد الإجمالي للمرفقات ٢ ميغابايت لكل فاتورة.</p>
+<p class="progress-note">تُحفظ ملفات PDF على هذا المتصفح. الحد الإجمالي للمرفقات 2 ميغابايت لكل فاتورة.</p>
 <div id="billFiles"></div>
 <div class="grid">
 <label>المحاسب<input name="accountant" maxlength="100" required></label>
@@ -250,7 +250,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <p class="progress-note">الإدخال ← المطابقة الفنية ← الاعتماد المالي والترحيل.</p>
 </fieldset>
 </div><aside class="progress-summary">
-<h3>٣. الملخص المالي والضريبي</h3>
+<h3>3. الملخص المالي والضريبي</h3>
 <label>حجز الضمان %<input name="retentionRate" type="number" min="0" max="100" step=".01" value="0"></label>
 <label class="bill-check"><input name="recover" type="checkbox"> ضريبة مدخلات قابلة للاسترداد</label>
 <div id="billTotals" aria-live="polite"></div>
@@ -335,7 +335,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>التقرير<select id="reportType"></select></label>
 <button id="print">طباعة التقرير</button></div>
 <div class="row" id="monthClosing">
-<label>دورية الإقفال<select id="closingCadence"><option value="1">شهري · شهر واحد</option><option value="3">ربع سنوي · ٣ أشهر</option><option value="6">نصف سنوي · ٦ أشهر</option><option value="12">سنوي · ١٢ شهرًا</option></select></label>
+<label>دورية الإقفال<select id="closingCadence"><option value="1">شهري · شهر واحد</option><option value="3">ربع سنوي · 3 أشهر</option><option value="6">نصف سنوي · 6 أشهر</option><option value="12">سنوي · 12 شهرًا</option></select></label>
 <label>شهر ضمن الفترة<input id="closingMonth" type="month"></label>
 <button id="closeMonth" type="button">إقفال الفترة</button><output id="closedMonths" aria-live="polite"></output>
 </div>
@@ -367,7 +367,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div id="analyticReport"></div>
 </section>
 <dialog id="analyticDialog" aria-labelledby="analyticDialogTitle"><form id="analyticSplitForm">
-<h3 id="analyticDialogTitle">تحليل مبلغ السطر</h3><p class="muted">يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة ١٠٠٪.</p><div id="analyticSplitRows"></div><p id="analyticError" role="alert"></p><div class="row"><button class="primary" type="submit">تطبيق التوزيع</button><button id="analyticCancel" type="button">إلغاء</button></div>
+<h3 id="analyticDialogTitle">تحليل مبلغ السطر</h3><p class="muted">يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.</p><div id="analyticSplitRows"></div><p id="analyticError" role="alert"></p><div class="row"><button class="primary" type="submit">تطبيق التوزيع</button><button id="analyticCancel" type="button">إلغاء</button></div>
 </form></dialog>
 <section id="settings" hidden>
 <h2>المنشأة والمراجع</h2>
@@ -692,7 +692,7 @@ const nextId=state=>Math.max(0,...state.entries.map(entry=>entry.id))+1;
 const $=id=>document.getElementById(id);
 let state=readCompanyState();
 const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-const money=value=>new Intl.NumberFormat("ar-SA",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
+const money=value=>new Intl.NumberFormat("ar-SA-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
 const options=map=>Object.entries(map).map(([value,label])=>option(value,label)).join("");
@@ -1285,7 +1285,7 @@ function showJournalDialog(title,body){
 }
 function postingDetails(){
  const entry=activeRecord().entry;
- const values=[["رقم القيد",entry.id],["تاريخ القيد",entry.date],["وقت الترحيل",entry.posting?new Date(entry.posting.at).toLocaleString("ar-SA"):"غير مسجل"],["المُرحّل",entry.posting?.actor||"غير مسجل"]];
+ const values=[["رقم القيد",entry.id],["تاريخ القيد",entry.date],["وقت الترحيل",entry.posting?new Date(entry.posting.at).toLocaleString("ar-SA-u-nu-latn"):"غير مسجل"],["المُرحّل",entry.posting?.actor||"غير مسجل"]];
  if(entry.journalDoc?.pairingNote)values.push(["سبب الربط غير المعتاد",entry.journalDoc.pairingNote]);
  if(entry.journalDoc?.anomalyConfirmed)values.push(["تأكيد الربط غير المعتاد",entry.journalDoc.rows.filter(row=>rowAccountPolicy(state,row).rare).map(row=>row.remarks).join(" · ")]);
  if(entry.journalDoc?.reverseOf)values.push(["يعكس القيد",entry.journalDoc.reverseOf]);
@@ -1556,7 +1556,7 @@ function chartUpdate(data,oldCode,fields){
   return normalizeChart(data.accounts.map(account=>account.code===oldCode?{...account,name,is_active:fields.is_active}:account));
  }
  const {code,parent}=fields;
- if(code!==oldCode&&(!/^\d{3,8}$/.test(code)||data.accounts.some(account=>account.code===code)))throw Error("أدخل رمز حساب فريدًا من ٣ إلى ٨ أرقام.");
+ if(code!==oldCode&&(!/^\d{3,8}$/.test(code)||data.accounts.some(account=>account.code===code)))throw Error("أدخل رمز حساب فريدًا من 3 إلى 8 أرقام.");
  if(existing&&code!==oldCode&&(coreAccountCodes.has(oldCode)||data.accounts.some(child=>child.parent===oldCode)||chartReferenced(data,oldCode)))throw Error("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.");
  const parentAccount=data.accounts.find(account=>account.code===parent);
  if(parent&&(!parentAccount||parentAccount.chart_heading&&existing?.parent!==parent||parent===code||oldCode&&chartDescends(data.accounts,parent,oldCode)))throw Error("اختر حسابًا أب صالحًا.");
@@ -1849,8 +1849,8 @@ function financialIndicators(data,report){
 function renderFinancialAnalysis(data,report){
  const m=financialIndicators(data,report),e=m.end;
  const value=n=>money(n)+" ر.س";
- const percentage=new Intl.NumberFormat("ar-SA",{style:"percent",maximumFractionDigits:2});
- const decimal=new Intl.NumberFormat("ar-SA",{maximumFractionDigits:2});
+ const percentage=new Intl.NumberFormat("ar-SA-u-nu-latn",{style:"percent",maximumFractionDigits:2});
+ const decimal=new Intl.NumberFormat("ar-SA-u-nu-latn",{maximumFractionDigits:2});
  const ratio=(n,d,percent=false)=>d>0?(percent?percentage:decimal).format(n/d)+(percent?"":" مرة"):"غير متاحة";
  const block=(title,rows)=>"<h4>"+esc(title)+"</h4>"+table(["المؤشر","القيمة","المعادلة والتفسير"],rows);
  const classified=data.accounts.filter(account=>analysisRoleOptions(account).length);
@@ -2172,7 +2172,7 @@ window.addEventListener("storage",event=>{
 function readCompanyLogo(file){
  return new Promise((resolve,reject)=>{
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>256*1024){
-   reject(Error("اختر شعار PNG أو JPEG أو WebP بحجم لا يتجاوز ٢٥٦ كيلوبايت."));return;
+   reject(Error("اختر شعار PNG أو JPEG أو WebP بحجم لا يتجاوز 256 كيلوبايت."));return;
   }
   const reader=new FileReader();
   reader.onerror=()=>reject(Error("تعذرت قراءة الشعار."));
@@ -2504,7 +2504,7 @@ function readBillFile(file){
 async function billFiles(previous={}){
  const uploads=Object.keys(billFileLabels).map(key=>[key,billForm.elements.namedItem(key).files[0]]);
  const size=uploads.reduce((sum,[key,file])=>sum+(file?.size??previous[key]?.size??0),0);
- if(size>2*1024*1024)throw Error("إجمالي المرفقات يتجاوز ٢ ميغابايت.");
+ if(size>2*1024*1024)throw Error("إجمالي المرفقات يتجاوز 2 ميغابايت.");
  const files={...previous};
  for(const [key,file] of uploads){
   if(!file)continue;
@@ -2605,11 +2605,11 @@ $("billAdd").onclick=()=>{addBillRow();updateBillTotals();};
 billForm.oninput=updateBillTotals;
 billForm.onsubmit=event=>event.preventDefault();
 const costSectors={
- industry:{name:"صناعي",driver:"machine",main:[["PRD-01","خط الإنتاج ١"],["PRD-02","خط الإنتاج ٢"]],support:[["MNT","الصيانة"],["QAC","الجودة والإدارة"]]},
- trade:{name:"تجاري",driver:"sales",main:[["BR-01","الفرع ١"],["BR-02","الفرع ٢"]],support:[["WH","المستودع"],["ADM","الإدارة"]]},
- construction:{name:"مقاولات",driver:"labor",main:[["PRJ-01","المشروع ١"],["PRJ-02","المشروع ٢"]],support:[["EQP","المعدات المشتركة"],["ENG","الإدارة الهندسية"]]},
- dining:{name:"مطاعم",driver:"meals",main:[["BR-01","الفرع أو الوجبة ١"],["BR-02","الفرع أو الوجبة ٢"]],support:[["KIT","المطبخ المركزي"],["ADM","الإدارة"]]},
- service:{name:"خدمي",driver:"labor",main:[["CTR-01","العقد أو الخدمة ١"],["CTR-02","العقد أو الخدمة ٢"]],support:[["OPS","الدعم التشغيلي"],["ADM","الإدارة"]]}
+ industry:{name:"صناعي",driver:"machine",main:[["PRD-01","خط الإنتاج 1"],["PRD-02","خط الإنتاج 2"]],support:[["MNT","الصيانة"],["QAC","الجودة والإدارة"]]},
+ trade:{name:"تجاري",driver:"sales",main:[["BR-01","الفرع 1"],["BR-02","الفرع 2"]],support:[["WH","المستودع"],["ADM","الإدارة"]]},
+ construction:{name:"مقاولات",driver:"labor",main:[["PRJ-01","المشروع 1"],["PRJ-02","المشروع 2"]],support:[["EQP","المعدات المشتركة"],["ENG","الإدارة الهندسية"]]},
+ dining:{name:"مطاعم",driver:"meals",main:[["BR-01","الفرع أو الوجبة 1"],["BR-02","الفرع أو الوجبة 2"]],support:[["KIT","المطبخ المركزي"],["ADM","الإدارة"]]},
+ service:{name:"خدمي",driver:"labor",main:[["CTR-01","العقد أو الخدمة 1"],["CTR-02","العقد أو الخدمة 2"]],support:[["OPS","الدعم التشغيلي"],["ADM","الإدارة"]]}
 };
 const costDrivers={machine:"ساعات تشغيل الآلات",sales:"صافي المبيعات المسجّلة",labor:"ساعات العمل",meals:"عدد الوجبات",equal:"توزيع متساوٍ"};
 function costTemplate(sector){
@@ -2874,7 +2874,7 @@ $("analyticSplitForm").onsubmit=event=>{
     if(!weight||weight>10000||splits.some(split=>split.item===item))throw Error("اختر بنودًا مختلفة وأدخل نسبة صحيحة لكل بند.");
     splits.push({item,weight});
    }
-   if(splits.length&&splits.reduce((sum,split)=>sum+split.weight,0)!==10000)throw Error("يجب أن يكون مجموع نسب "+fieldset.querySelector("legend").textContent+" مساويًا لـ ١٠٠٪.");
+   if(splits.length&&splits.reduce((sum,split)=>sum+split.weight,0)!==10000)throw Error("يجب أن يكون مجموع نسب "+fieldset.querySelector("legend").textContent+" مساويًا لـ 100٪.");
    if(splits.length)values[fieldset.dataset.axis]=splits;
   }
   setAnalyticButton(activeAnalyticButton,values);
@@ -3087,7 +3087,7 @@ function refreshScanParties(){
 $("scanPartyForm").onsubmit=action(event=>{
  const form=event.currentTarget;
  const party=Object.fromEntries(Array.from(new FormData(form),([key,value])=>[key,value.trim()]));
- if(!party.name||!/^\d{15}$/.test(party.vat))throw Error("أدخل اسم الشركة ورقمًا ضريبيًا من ١٥ رقمًا.");
+ if(!party.name||!/^\d{15}$/.test(party.vat))throw Error("أدخل اسم الشركة ورقمًا ضريبيًا من 15 رقمًا.");
  const others=(state.scanParties||[]).filter(item=>item.kind!==party.kind||item.vat!==party.vat);
  save({...state,scanParties:[...others,party]});form.reset();refreshScanParties();checkScan();status("تم حفظ الطرف في الدليل.");
 });
@@ -3188,7 +3188,7 @@ invoiceDrop.ondrop=action(async event=>{
 });
 async function scanPages(file){
  if(file.canvas)return {canvas:file.canvas,raw:file.raw,pages:1,page:1,camera:true};
- if(file.size>25*1024*1024)throw Error("الحد الأقصى للملف ٢٥ ميغابايت.");
+ if(file.size>25*1024*1024)throw Error("الحد الأقصى للملف 25 ميغابايت.");
  if(isScanPdf(file)){
   const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
   lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";

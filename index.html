@@ -2819,13 +2819,15 @@ $("costAllocate").onclick=action(()=>{
 });
 for(const form of [progressForm,billForm])form.elements.center.setAttribute("list","costCenterOptions");
 function analyticAxes(){return state.analyticAxes||[];}
+function analyticReportAxes(){return [...analyticAxes(),...(state.archivedAnalyticAxes||[])];}
 let activeAnalyticButton;
 function readAnalyticButton(scope){
  const value=scope.querySelector("[data-analytics]")?.dataset.analytics;
  return value?JSON.parse(value):undefined;
 }
 function setAnalyticButton(button,values){
- button.dataset.analytics=values&&Object.keys(values).length?JSON.stringify(values):"";
+ const current=Object.fromEntries(analyticAxes().filter(axis=>values?.[axis.id]?.length).map(axis=>[axis.id,values[axis.id]]));
+ button.dataset.analytics=Object.keys(current).length?JSON.stringify(current):"";
  button.textContent=button.dataset.analytics?"تعديل التحليل":"تحليل السطر";
 }
 function analyticButton(values){
@@ -2910,7 +2912,7 @@ function analyticResults(data,axis,filter){
  return [...report.values()].sort((a,b)=>a.item.localeCompare(b.item,"ar")||a.center.localeCompare(b.center));
 }
 function renderAnalyticReport(){
- const axis=analyticAxes().find(item=>item.id===$("analyticReportList").value);
+ const axis=analyticReportAxes().find(item=>item.id===$("analyticReportList").value);
  const from=$("analyticFrom").value,to=$("analyticTo").value,center=$("analyticReportCenter").value;
  const target=$("analyticReport");
  if(!axis){target.textContent="أضف قائمة تحليلية لعرض التقرير.";return;}
@@ -2944,10 +2946,17 @@ function setAnalyticItemEdit(axis,item){
  $("cancelAnalyticItem").hidden=!item;
  if(item)form.elements.name.focus();
 }
-function analyticAssignmentInUse(axisId,itemId){
- const uses=record=>record?.analytics?.[axisId]?.some(split=>itemId===undefined||split.item===itemId);
+function analyticRecordUses(record,axisId,itemId){
+ return record?.analytics?.[axisId]?.some(split=>itemId===undefined||split.item===itemId);
+}
+function postedAnalyticAssignmentInUse(axisId,itemId){
+ const uses=record=>analyticRecordUses(record,axisId,itemId);
  return state.entries.some(entry=>uses(entry.doc)||entry.lines.some(uses)||
-  entry.doc?.bill?.items?.some(uses)||entry.doc?.progress?.items?.some(uses))||
+  entry.doc?.bill?.items?.some(uses)||entry.doc?.progress?.items?.some(uses));
+}
+function analyticAssignmentInUse(axisId,itemId){
+ const uses=record=>analyticRecordUses(record,axisId,itemId);
+ return postedAnalyticAssignmentInUse(axisId,itemId)||
   (state.journalDrafts||[]).some(draft=>draft.data?.rows?.some(uses))||
   (state.purchaseDrafts||[]).some(draft=>draft.items?.some(uses))||
   Array.from(document.querySelectorAll("[data-analytics]")).some(button=>button.dataset.analytics&&uses({analytics:JSON.parse(button.dataset.analytics)}));
@@ -2961,9 +2970,18 @@ function deleteAnalyticItem(axis,item){
  status("تم حذف البند.");
 }
 function deleteAnalyticList(axis){
- if(analyticAssignmentInUse(axis.id))throw Error("يتعذر حذف قائمة لها بنود مرتبطة بحركات أو مسودات.");
- if(!confirm("هل تريد حذف القائمة «"+axis.name+"» وجميع بنودها؟"))return;
- save({...state,analyticAxes:analyticAxes().filter(current=>current.id!==axis.id)});
+ if(!confirm("حذف القائمة «"+axis.name+"» من خيارات الإدخال وإزالة تصنيفاتها من المسودات؟ تبقى تصنيفات القيود المرحّلة في التقارير."))return;
+ const removeAssignment=record=>{
+  if(!Object.hasOwn(record.analytics||{},axis.id))return record;
+  const analytics={...record.analytics};
+  delete analytics[axis.id];
+  return {...record,analytics:Object.keys(analytics).length?analytics:undefined};
+ };
+ const next={...state,analyticAxes:analyticAxes().filter(current=>current.id!==axis.id)};
+ if(postedAnalyticAssignmentInUse(axis.id))next.archivedAnalyticAxes=[...(state.archivedAnalyticAxes||[]),axis];
+ if(state.journalDrafts)next.journalDrafts=state.journalDrafts.map(draft=>({...draft,data:{...draft.data,rows:draft.data.rows.map(removeAssignment)}}));
+ if(state.purchaseDrafts)next.purchaseDrafts=state.purchaseDrafts.map(draft=>({...draft,items:draft.items.map(removeAssignment)}));
+ save(next);
  if(analyticListEdit===axis.id)setAnalyticListEdit();
  if(analyticItemEdit?.axisId===axis.id)setAnalyticItemEdit();
  status("تم حذف القائمة.");
@@ -2999,11 +3017,15 @@ function renderAnalyticDirectory(axes){
 function refreshAnalytics(){
  const axes=analyticAxes();
  const assigned=axes.some(axis=>axis.items.length);
- for(const button of document.querySelectorAll("[data-analytics]"))button.hidden=!assigned;
+ for(const button of document.querySelectorAll("[data-analytics]")){
+  if(button.dataset.analytics)setAnalyticButton(button,JSON.parse(button.dataset.analytics));
+  button.hidden=!assigned;
+ }
  for(const id of ["analyticItemList","analyticReportList"]){
   const select=$(id),previous=select.value;
-  select.innerHTML=axes.map(axis=>option(axis.id,axis.name)).join("");
-  if(axes.some(axis=>axis.id===previous))select.value=previous;
+  const choices=id==="analyticReportList"?analyticReportAxes():axes;
+  select.innerHTML=choices.map(axis=>option(axis.id,axis.name+(axes.includes(axis)?"":" (مؤرشفة)"))).join("");
+  if(choices.some(axis=>axis.id===previous))select.value=previous;
  }
  $("saveAnalyticList").disabled=$("analyticListForm").elements.name.disabled=!analyticListEdit&&axes.length>=3;
  $("saveAnalyticItem").disabled=!axes.length;

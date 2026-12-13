@@ -8,6 +8,11 @@
 [hidden]{display:none!important}@media print{header,nav,#status,#reports>.row{display:none!important}main,#reports{padding:0;border:0}body{background:white}}
 .journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}.journal-grid{min-width:1050px}.journal-grid :is(input,select){width:100%;min-width:7rem}.journal-grid :is(td,th){padding:.4rem}.journal-grid td:nth-child(7){min-width:10rem}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
 @media print{body.print-journal main>section:not(#journal),body.print-journal #journal>:not(#journalPrint){display:none!important}body.print-journal #journal{display:block!important;border:0;padding:0}body.print-journal #journalPrint{display:block!important;color:#111}#journalPrint table{font-size:10pt}#journalPrint th,#journalPrint td{border:1px solid #444;padding:4pt}#journalPrint thead{display:table-header-group}#journalPrint tr{break-inside:avoid}}
+.company-choice-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.company-delete{color:#a01826;border-color:#e4c5c8}
+.company-dialog{border:1px solid #bacfc4;border-radius:14px;padding:18px;width:min(95vw,610px);color:inherit}
+.company-dialog::backdrop{background:#103a3180}
+.company-dialog [role="alert"]{color:#a01826}
 </style>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#172e29;background:#f2f6f4;accent-color:#167357}
@@ -56,7 +61,7 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 </style>
 <style>
 .workspace-bar{flex-wrap:wrap}.company-switch{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.company-switch button{min-height:36px;font-size:.84rem;padding:4px 8px}#returnToCompanies{max-width:min(65vw,320px);overflow-wrap:anywhere}.company-switch img{width:36px;height:36px;object-fit:contain;background:white;border:1px solid #d6e6dc;border-radius:7px;padding:3px}
-@media print{#monthClosing{display:none!important}}
+@media print{#monthClosing,.company-dialog{display:none!important}}
 </style>
 <style>
 #journalForm{container-type:inline-size}
@@ -118,7 +123,24 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="company-entry-brand">دفتر</div>
 <h1 id="companyEntryTitle">اختر الشركة</h1>
 <div id="companyChoices"></div>
+<button id="entryAddCompany" type="button" class="primary">إضافة شركة</button>
 </div></div>
+<dialog id="newCompanyDialog" class="company-dialog" aria-labelledby="newCompanyTitle">
+<form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
+<label>اسم الشركة<input name="name" required maxlength="160"></label>
+<label>رمز الترقيم<input name="code" required pattern="[A-Za-z0-9]{1,10}" maxlength="10" dir="ltr" placeholder="A01"></label>
+<label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
+<label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"></label>
+<label>العملة<select name="currency" required><option value="SAR">الريال السعودي (SAR)</option></select></label>
+<label>نشاط الشركة<select name="activity_type" id="newCompanyActivity" required></select></label>
+</div><p id="newCompanyError" role="alert"></p>
+<div class="row"><button class="primary" type="submit">إنشاء وفتح الشركة</button><button id="cancelNewCompany" type="button">إلغاء</button></div></form>
+</dialog>
+<dialog id="deleteCompanyDialog" class="company-dialog" aria-labelledby="deleteCompanyTitle" aria-describedby="deleteCompanyMessage">
+<form id="deleteCompanyForm"><h2 id="deleteCompanyTitle">حذف الشركة</h2>
+<p id="deleteCompanyMessage"></p><p id="deleteCompanyError" role="alert"></p>
+<div class="row"><button id="cancelDeleteCompany" type="button" autofocus>إلغاء</button><button class="company-delete" type="submit">حذف نهائي</button></div></form>
+</dialog>
 <aside id="workspaceSidebar" class="sidebar" hidden>
 <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><div><strong>دفتر</strong><small>الفواتير والمحاسبة</small></div></div>
 <nav id="nav" aria-label="أقسام التطبيق"></nav>
@@ -452,9 +474,9 @@ const companyIds=()=>[defaultCompanyId,...new Set((JSON.parse(localStorage.getIt
 const requestedCompany=sessionStorage.getItem(companySessionKey);
 const companyId=companyIds().includes(requestedCompany)?requestedCompany:defaultCompanyId;
 const enteredCompanyKey=companySessionKey+".entered";
-const companyEntered=Boolean(requestedCompany&&requestedCompany===companyId&&sessionStorage.getItem(enteredCompanyKey)===companyId);
 const companyKey=id=>id===defaultCompanyId?legacyKey:legacyKey+"."+id;
 const key=companyKey(companyId);
+const companyEntered=Boolean(requestedCompany===companyId&&sessionStorage.getItem(enteredCompanyKey)===companyId&&localStorage.getItem(key)!==null);
 const blank=()=>({company:{name:"",vat:"",registration:"",currency:"SAR"},accounts:defaultAccounts.map(([code,name,group])=>accountDefaults({code,name,group})),entries:[],closed:[],closedMonths:[]});
 let companySnapshot;
 function readCompanyState(){
@@ -1179,7 +1201,13 @@ function refreshJournalToolbar(){
   button.textContent=(record.entry?"#"+record.entry.id:"مسودة")+ " · "+(record.data.memo||record.data.date)+" · "+journalStates[record.status];
   if(journalId===record.id)button.setAttribute("aria-current","true");
   button.onclick=action(()=>{if(leaveChanges())loadJournal(record.data,record.id);});
-  return button;
+  const remove=document.createElement("button");
+  remove.type="button";remove.className="company-delete";remove.textContent="حذف";
+  remove.setAttribute("aria-label","حذف "+item.name);
+  remove.onclick=()=>showDeleteCompany(item);
+  const row=document.createElement("div");
+  row.className="company-choice-row";row.append(button,remove);
+  return row;
  }));
 }
 function loadJournal(doc=blankJournal(),id=null,dirty=false){
@@ -1962,6 +1990,7 @@ function refresh(){
 const company=$("companyForm");
 const activityChoices=option("","اختر نشاط الشركة")+options(companyActivities);
 $("companyActivity").innerHTML=activityChoices;
+$("newCompanyActivity").innerHTML=activityChoices;
 $("companyActivity").value=companyActivity(state.company);
 $("seedCompanyChart").onclick=action(()=>{
  if(state.accounts.length||state.entries.length)throw Error("يمكن توليد الدليل للشركة التي لم تُنشئ حسابات أو قيودًا بعد.");
@@ -2009,6 +2038,74 @@ $("returnToCompanies").onclick=()=>{
  sessionStorage.removeItem(enteredCompanyKey);
  sessionStorage.removeItem(companySessionKey+".section");
  location.reload();
+};
+function withCompanyRegistry(operation){
+ return navigator.locks?navigator.locks.request(companyRegistryKey,operation):operation();
+}
+$("entryAddCompany").onclick=()=>{
+ $("newCompanyForm").reset();
+ $("newCompanyError").textContent="";
+ $("newCompanyDialog").showModal();
+};
+$("cancelNewCompany").onclick=()=>$("newCompanyDialog").close();
+$("newCompanyForm").onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const fields=Object.fromEntries(Array.from(new FormData(form),([name,value])=>[name,value.trim()]));
+ fields.code=fields.code.toUpperCase();
+ const submit=form.querySelector('button[type="submit"]');
+ submit.disabled=true;
+ $("newCompanyError").textContent="";
+ try{
+  if(!fields.name||!/^[A-Z0-9]{1,10}$/.test(fields.code)||!Object.hasOwn(companyActivities,fields.activity_type)){
+   throw Error("أدخل اسم الشركة ورمز الترقيم وحدد النشاط.");
+  }
+  const id=await withCompanyRegistry(()=>{
+   if(companyDirectory().some(item=>item.exists&&item.code===fields.code))throw Error("رمز الترقيم مستخدم. اختر رمزًا آخر.");
+   const id=crypto.randomUUID();
+   const registry=companyIds().filter(item=>item!==defaultCompanyId);
+   const sector=companyCostSectors[fields.activity_type];
+   const data={...blank(),company:{...fields,...(sector?{sector}:{})},accounts:seedCompanyAccounts(fields.activity_type,id)};
+   if(sector)data.costing=costTemplate(sector);
+   localStorage.setItem(companyKey(id),JSON.stringify(data));
+   try{localStorage.setItem(companyRegistryKey,JSON.stringify([...registry,id]));}
+   catch(error){localStorage.removeItem(companyKey(id));throw error;}
+   return id;
+  });
+  openCompany(id);
+ }catch(error){
+  $("newCompanyError").textContent=error.name==="QuotaExceededError"?"مساحة المتصفح غير كافية لإنشاء شركة.":error.message;
+ }finally{submit.disabled=false;}
+};
+let companyToDelete;
+function showDeleteCompany(item){
+ companyToDelete=item.id;
+ $("deleteCompanyMessage").textContent="سيُحذف سجل «"+item.name+"» وجميع بياناته المحاسبية من هذا المتصفح نهائيًا.";
+ $("deleteCompanyError").textContent="";
+ $("deleteCompanyDialog").showModal();
+}
+$("cancelDeleteCompany").onclick=()=>$("deleteCompanyDialog").close();
+$("deleteCompanyForm").onsubmit=async event=>{
+ event.preventDefault();
+ const id=companyToDelete;
+ const submit=event.currentTarget.querySelector('button[type="submit"]');
+ submit.disabled=true;
+ try{
+  await withCompanyRegistry(()=>{
+   const registry=companyIds().filter(item=>item!==defaultCompanyId&&item!==id);
+   if(id!==defaultCompanyId)localStorage.setItem(companyRegistryKey,JSON.stringify(registry));
+   localStorage.removeItem(companyKey(id));
+  });
+  if(sessionStorage.getItem(companySessionKey)===id){
+   sessionStorage.removeItem(companySessionKey);
+   sessionStorage.removeItem(enteredCompanyKey);
+   sessionStorage.removeItem(companySessionKey+".section");
+  }
+  $("deleteCompanyDialog").close();
+  location.reload();
+ }catch(error){
+  $("deleteCompanyError").textContent="تعذّر حذف الشركة: "+error.message;
+ }finally{submit.disabled=false;}
 };
 function readCompanyLogo(file){
  return new Promise((resolve,reject)=>{

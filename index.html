@@ -8,6 +8,7 @@
 [hidden]{display:none!important}@media print{header,nav,#status,#reports>.row{display:none!important}main,#reports{padding:0;border:0}body{background:white}}
 .journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}.journal-grid{min-width:1050px}.journal-grid :is(input,select){width:100%;min-width:7rem}.journal-grid :is(td,th){padding:.4rem}.journal-grid td:nth-child(7){min-width:10rem}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
 @media print{body.print-journal main>section:not(#journal),body.print-journal #journal>:not(#journalPrint){display:none!important}body.print-journal #journal{display:block!important;border:0;padding:0}body.print-journal #journalPrint{display:block!important;color:#111}#journalPrint table{font-size:10pt}#journalPrint th,#journalPrint td{border:1px solid #444;padding:4pt}#journalPrint thead{display:table-header-group}#journalPrint tr{break-inside:avoid}}
+#trashedCompanyChoices{display:grid;gap:8px;margin-block:12px}
 .company-choice-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .company-delete{color:#a01826;border-color:#e4c5c8}
 .company-dialog{border:1px solid #bacfc4;border-radius:14px;padding:18px;width:min(95vw,610px);color:inherit}
@@ -123,7 +124,10 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="company-entry-brand">دفتر</div>
 <h1 id="companyEntryTitle">اختر الشركة</h1>
 <div id="companyChoices"></div>
+<div class="row">
 <button id="entryAddCompany" type="button" class="primary">إضافة شركة</button>
+<button id="openCompanyTrash" type="button">سلة المهملات</button>
+</div>
 </div></div>
 <dialog id="newCompanyDialog" class="company-dialog" aria-labelledby="newCompanyTitle">
 <form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
@@ -139,7 +143,13 @@ body.company-entry{display:block;background:#eaf2ed}
 <dialog id="deleteCompanyDialog" class="company-dialog" aria-labelledby="deleteCompanyTitle" aria-describedby="deleteCompanyMessage">
 <form id="deleteCompanyForm"><h2 id="deleteCompanyTitle">حذف الشركة</h2>
 <p id="deleteCompanyMessage"></p><p id="deleteCompanyError" role="alert"></p>
-<div class="row"><button id="cancelDeleteCompany" type="button" autofocus>إلغاء</button><button class="company-delete" type="submit">حذف نهائي</button></div></form>
+<div class="row"><button id="cancelDeleteCompany" type="button" autofocus>إلغاء</button><button class="company-delete" type="submit">نقل إلى سلة المهملات</button></div></form>
+</dialog>
+<dialog id="companyTrashDialog" class="company-dialog" aria-labelledby="companyTrashTitle">
+<h2 id="companyTrashTitle">سلة مهملات الشركات</h2>
+<div id="trashedCompanyChoices"></div>
+<p id="companyTrashError" role="alert" hidden></p>
+<button id="closeCompanyTrash" type="button">إغلاق</button>
 </dialog>
 <aside id="workspaceSidebar" class="sidebar" hidden>
 <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><div><strong>دفتر</strong><small>الفواتير والمحاسبة</small></div></div>
@@ -471,12 +481,14 @@ const temporary=["revenue","cost","expense"];
 const legacyKey="daftar.accounting.v1",companyRegistryKey="daftar.companies.v1",companySessionKey="daftar.activeCompany.v1";
 const defaultCompanyId="primary";
 const companyIds=()=>[defaultCompanyId,...new Set((JSON.parse(localStorage.getItem(companyRegistryKey)||"[]")).filter(id=>typeof id==="string"&&/^[a-z0-9-]{36}$/.test(id)))];
+const companyTrashKey=id=>companyRegistryKey+".trash."+id;
+const companyIsTrashed=id=>localStorage.getItem(companyTrashKey(id))!==null;
 const requestedCompany=sessionStorage.getItem(companySessionKey);
 const companyId=companyIds().includes(requestedCompany)?requestedCompany:defaultCompanyId;
 const enteredCompanyKey=companySessionKey+".entered";
 const companyKey=id=>id===defaultCompanyId?legacyKey:legacyKey+"."+id;
 const key=companyKey(companyId);
-const companyEntered=Boolean(requestedCompany===companyId&&sessionStorage.getItem(enteredCompanyKey)===companyId&&localStorage.getItem(key)!==null);
+const companyEntered=Boolean(requestedCompany===companyId&&sessionStorage.getItem(enteredCompanyKey)===companyId&&!companyIsTrashed(companyId)&&localStorage.getItem(key)!==null);
 const blank=()=>({company:{name:"",vat:"",registration:"",currency:"SAR"},accounts:defaultAccounts.map(([code,name,group])=>accountDefaults({code,name,group})),entries:[],closed:[],closedMonths:[]});
 let companySnapshot;
 function readCompanyState(){
@@ -700,6 +712,7 @@ function action(callback){
  };
 }
 function save(next){
+ if(companyIsTrashed(companyId))throw Error("هذه الشركة في سلة المهملات. استعدها قبل تعديل بياناتها.");
  next={...next,accounts:next.accounts.map(account=>({...account,company_id:companyId}))};
  if(localStorage.getItem(key)!==companySnapshot)throw Error("تم تحديث بيانات هذه الشركة في تبويب آخر. حدّث الصفحة قبل إعادة الحفظ.");
  const snapshot=JSON.stringify(next);
@@ -1996,8 +2009,8 @@ for(const name of ["name","vat","registration"])company.elements.namedItem(name)
 function companyDirectory(){
  return companyIds().map(id=>{
   const saved=localStorage.getItem(companyKey(id));
-  const profile=id===companyId?state.company:JSON.parse(saved||"null")?.company;
-  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||"",activity:profile?companyActivities[companyActivity(profile)]:"",exists:saved!==null};
+  const profile=JSON.parse(saved||"null")?.company;
+  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||"",activity:profile?companyActivities[companyActivity(profile)]:"",exists:saved!==null,trashed:companyIsTrashed(id)};
  });
 }
 function renderCompanyNavigation(){
@@ -2009,7 +2022,9 @@ function renderCompanyNavigation(){
  const logo=$("workspaceLogo"),image=state.company.logo;
  logo.hidden=!image;
  if(image)logo.src=image;else logo.removeAttribute("src");
- const companies=directory.filter(item=>item.exists);
+ const companies=directory.filter(item=>item.exists&&!item.trashed);
+ const trashCount=directory.filter(item=>item.exists&&item.trashed).length;
+ $("openCompanyTrash").textContent=trashCount?"سلة المهملات ("+trashCount+")":"سلة المهملات";
  $("companyChoices").replaceChildren(...companies.map(item=>{
   const button=document.createElement("button");
   button.type="button";button.className="company-choice";
@@ -2028,6 +2043,7 @@ function renderCompanyNavigation(){
  }
 }
 function openCompany(id){
+ if(companyIsTrashed(id)||localStorage.getItem(companyKey(id))===null){renderCompanyNavigation();return;}
  sessionStorage.setItem(companySessionKey,id);
  sessionStorage.setItem(enteredCompanyKey,id);
  if(companyEntered)sessionStorage.setItem(companySessionKey+".section",activeSection);
@@ -2080,7 +2096,7 @@ $("newCompanyForm").onsubmit=async event=>{
 let companyToDelete;
 function showDeleteCompany(item){
  companyToDelete=item.id;
- $("deleteCompanyMessage").textContent="سيُحذف سجل «"+item.name+"» وجميع بياناته المحاسبية من هذا المتصفح نهائيًا.";
+ $("deleteCompanyMessage").textContent="ستُنقل شركة «"+item.name+"» إلى سلة المهملات. يمكنك استعادتها لاحقًا مع بياناتها المحاسبية.";
  $("deleteCompanyError").textContent="";
  $("deleteCompanyDialog").showModal();
 }
@@ -2092,9 +2108,8 @@ $("deleteCompanyForm").onsubmit=async event=>{
  submit.disabled=true;
  try{
   await withCompanyRegistry(()=>{
-   const registry=companyIds().filter(item=>item!==defaultCompanyId&&item!==id);
-   if(id!==defaultCompanyId)localStorage.setItem(companyRegistryKey,JSON.stringify(registry));
-   localStorage.removeItem(companyKey(id));
+   if(!companyIds().includes(id)||localStorage.getItem(companyKey(id))===null)throw Error("الشركة غير موجودة.");
+   localStorage.setItem(companyTrashKey(id),"1");
   });
   if(sessionStorage.getItem(companySessionKey)===id){
    sessionStorage.removeItem(companySessionKey);
@@ -2102,11 +2117,58 @@ $("deleteCompanyForm").onsubmit=async event=>{
    sessionStorage.removeItem(companySessionKey+".section");
   }
   $("deleteCompanyDialog").close();
-  location.reload();
+  renderCompanyNavigation();
+  $("openCompanyTrash").focus();
  }catch(error){
-  $("deleteCompanyError").textContent="تعذّر حذف الشركة: "+error.message;
+  $("deleteCompanyError").textContent="تعذّر نقل الشركة إلى سلة المهملات: "+error.message;
  }finally{submit.disabled=false;}
 };
+function renderCompanyTrash(){
+ const companies=companyDirectory().filter(item=>item.exists&&item.trashed);
+ const list=$("trashedCompanyChoices");
+ list.replaceChildren(...companies.map(item=>{
+  const name=document.createElement("span");
+  name.className="company-choice";name.textContent=item.name;
+  const restore=document.createElement("button");
+  restore.type="button";restore.textContent="استعادة";
+  restore.setAttribute("aria-label","استعادة "+item.name);
+  restore.onclick=async()=>{
+   const errorOutput=$("companyTrashError");
+   errorOutput.hidden=true;
+   restore.disabled=true;
+   try{
+    await withCompanyRegistry(()=>localStorage.removeItem(companyTrashKey(item.id)));
+    renderCompanyNavigation();
+    renderCompanyTrash();
+    $("closeCompanyTrash").focus();
+   }catch(error){
+    errorOutput.textContent="تعذّرت استعادة الشركة: "+error.message;
+    errorOutput.hidden=false;
+   }finally{restore.disabled=false;}
+  };
+  const row=document.createElement("div");
+  row.className="company-choice-row";row.append(name,restore);
+  return row;
+ }));
+ if(!companies.length){
+  const empty=document.createElement("p");
+  empty.className="muted";empty.textContent="سلة المهملات فارغة.";
+  list.append(empty);
+ }
+}
+$("openCompanyTrash").onclick=()=>{
+ $("companyTrashError").hidden=true;
+ renderCompanyTrash();
+ $("companyTrashDialog").showModal();
+};
+$("closeCompanyTrash").onclick=()=>$("companyTrashDialog").close();
+window.addEventListener("storage",event=>{
+ if(companyEntered||event.storageArea!==localStorage)return;
+ if(event.key===null||event.key===legacyKey||event.key===companyRegistryKey||event.key.startsWith(companyRegistryKey+".trash.")||event.key.startsWith(legacyKey+".")){
+  renderCompanyNavigation();
+  if($("companyTrashDialog").open)renderCompanyTrash();
+ }
+});
 function readCompanyLogo(file){
  return new Promise((resolve,reject)=>{
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>256*1024){

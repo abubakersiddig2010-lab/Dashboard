@@ -351,7 +351,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>ربحية المراكز الرئيسية</h3><div id="costProfit"></div>
 <h3>المراكز المساعدة</h3><div id="costPools"></div>
 <details><summary>شجرة مراكز التكلفة</summary><div id="costTree"></div>
-<form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button>إضافة مركز</button></form></details>
+<form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button id="saveCostCenter" type="submit">إضافة مركز</button><button id="cancelCostCenterEdit" type="button" hidden>إلغاء التعديل</button></form></details>
 </div>
 </section>
 <datalist id="costCenterOptions"></datalist>
@@ -2705,12 +2705,74 @@ function costPeriodChange(){
  $("costDriver").value=saved?.driver||state.costing.driver;
  renderCostWeights(saved?.inputs);
 }
+let editingCostCenter=null;
+function costCenterInUse(code){
+ const matches=record=>String(record?.center||"").trim().toUpperCase()===code;
+ const centersMatch=records=>(records||[]).some(matches);
+ return state.entries.some(entry=>matches(entry.doc)||matches(entry.doc?.bill)||matches(entry.doc?.progress)||centersMatch(entry.lines))||
+  (state.journalDrafts||[]).some(draft=>centersMatch(draft.data?.rows))||
+  centersMatch(state.purchaseDrafts)||centersMatch(state.scanParties)||
+  (state.scanDrafts||[]).some(draft=>matches(draft)||matches(draft.fields))||
+  Object.values(state.costing?.periods||{}).some(period=>{
+   if(Object.hasOwn(period.inputs||{},code))return true;
+   try{return JSON.parse(period.signature||"[]")[2]?.some(row=>row[0]===code)||false;}
+   catch{return true;}
+  });
+}
+function resetCostCenterForm(){
+ editingCostCenter=null;
+ const form=$("costCenterForm");
+ form.reset();
+ form.elements.code.readOnly=false;
+ form.elements.type.disabled=false;
+ $("saveCostCenter").textContent="إضافة مركز";
+ $("cancelCostCenterEdit").hidden=true;
+}
+function editCostCenter(center){
+ editingCostCenter=center.code;
+ const form=$("costCenterForm"),inUse=costCenterInUse(center.code);
+ form.elements.code.value=center.code;
+ form.elements.name.value=center.name;
+ form.elements.type.value=center.type;
+ form.elements.code.readOnly=inUse;
+ form.elements.type.disabled=inUse;
+ $("saveCostCenter").textContent="حفظ التعديل";
+ $("cancelCostCenterEdit").hidden=false;
+ form.elements.name.focus();
+}
+function deleteCostCenter(code){
+ const config=state.costing,center=config.centers.find(item=>item.code===code);
+ if(!center)throw Error("مركز التكلفة غير موجود.");
+ if(costCenterInUse(code))throw Error("يتعذر حذف مركز مرتبط بحركات أو إعدادات توزيع محفوظة.");
+ if(!confirm("هل تريد حذف مركز التكلفة «"+center.name+"»؟"))return;
+ save({...state,costing:{...config,centers:config.centers.filter(item=>item.code!==code)}});
+ if(editingCostCenter===code)resetCostCenterForm();
+ status("تم حذف مركز التكلفة.");
+}
+function renderCostTree(config){
+ const tree=$("costTree");
+ tree.innerHTML=table(["المجموعة","رمز المركز","الاسم","الإجراءات"],config.centers.map(center=>[center.type==="main"?"رئيسي":"مساعد",center.code,center.name,""]));
+ tree.querySelectorAll("tbody tr").forEach((row,index)=>{
+  const center=config.centers[index];
+  const actions=document.createElement("div");
+  actions.className="row";
+  const edit=document.createElement("button"),remove=document.createElement("button");
+  edit.type=remove.type="button";
+  edit.textContent="تعديل";remove.textContent="حذف";remove.className="company-delete";
+  edit.setAttribute("aria-label","تعديل "+center.name);
+  remove.setAttribute("aria-label","حذف "+center.name);
+  edit.onclick=()=>editCostCenter(center);
+  remove.onclick=action(()=>deleteCostCenter(center.code));
+  actions.append(edit,remove);
+  row.lastElementChild.append(actions);
+ });
+}
 function refreshCosting(){
  const config=state.costing;
  $("costCenterOptions").innerHTML=(config?.centers||[]).map(center=>option(center.code,center.name)).join("");
  $("costTemplate").hidden=Boolean(config);$("costWorkspace").hidden=!config;
  if(!config)return;
- $("costTree").innerHTML=table(["المجموعة","رمز المركز","الاسم"],config.centers.map(center=>[center.type==="main"?"رئيسي":"مساعد",center.code,center.name]));
+ renderCostTree(config);
  if(activeSection==="costing")costPeriodChange();
 }
 const costSectorOptions=option("","اختر قطاع النشاط")+Object.entries(costSectors).map(([key,sector])=>option(key,sector.name)).join("");
@@ -2726,12 +2788,25 @@ $("costTemplateForm").onsubmit=action(event=>{
  save({...state,company:{...state.company,sector},costing:costTemplate(sector)});
  status("تم إنشاء شجرة مراكز التكلفة وقاعدة التوزيع.");
 });
+$("cancelCostCenterEdit").onclick=resetCostCenterForm;
 $("costCenterForm").onsubmit=action(event=>{
- const {code,name,type}=Object.fromEntries(new FormData(event.currentTarget));
- const normalized=code.trim().toUpperCase();
- if(!/^[A-Z0-9-]{1,24}$/.test(normalized)||!name.trim()||!["main","support"].includes(type)||state.costing.centers.some(center=>center.code===normalized))throw Error("أدخل اسمًا ورمز مركز فريدًا.");
- save({...state,costing:{...state.costing,centers:[...state.costing.centers,{code:normalized,name:name.trim(),type}]}});
- event.target.reset();status("تمت إضافة مركز التكلفة.");
+ const {code,name,type}=event.currentTarget.elements;
+ const normalized=code.value.trim().toUpperCase(),label=name.value.trim(),group=type.value;
+ const config=state.costing,original=editingCostCenter;
+ if(!/^[A-Z0-9-]{1,24}$/.test(normalized)||!label||!["main","support"].includes(group)||
+    config.centers.some(center=>center.code===normalized&&center.code!==original)){
+  throw Error("أدخل اسمًا ورمز مركز فريدًا.");
+ }
+ const previous=config.centers.find(center=>center.code===original);
+ if(original&&!previous)throw Error("مركز التكلفة غير موجود.");
+ if(previous&&(previous.code!==normalized||previous.type!==group)&&costCenterInUse(original)){
+  throw Error("يمكن تعديل اسم المركز المرتبط فقط.");
+ }
+ const updated={...previous,code:normalized,name:label,type:group};
+ const centers=previous?config.centers.map(center=>center.code===original?updated:center):[...config.centers,updated];
+ save({...state,costing:{...config,centers}});
+ resetCostCenterForm();
+ status(previous?"تم تعديل مركز التكلفة.":"تمت إضافة مركز التكلفة.");
 });
 $("costAllocate").onclick=action(()=>{
  const month=$("costMonth").value,driver=$("costDriver").value,inputs=readCostInputs(),config=state.costing;

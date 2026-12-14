@@ -1013,7 +1013,7 @@ function oldJournalRows(entry){
   const first=debit[d],second=credit[c];
   const value=Math.min(first.debit,second.credit);
   const classified=first.analytics?first:second.analytics?second:first;
-  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:entry.memo,center:classified.center||first.center||second.center||"",analytics:classified.analytics});
+  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:classified.remarks||first.remarks||second.remarks||entry.memo,center:classified.center||first.center||second.center||entry.doc?.center||entry.doc?.bill?.center||entry.doc?.progress?.center||"",analytics:classified.analytics});
   first.debit-=value;second.credit-=value;
   if(!first.debit)d++;
   if(!second.credit)c++;
@@ -1309,9 +1309,15 @@ function nonTaxJournalPrint(doc,entry,rows){
   '<div class="print-signatures"><p>موافقة من ____________________</p><p>المحاسب ____________________</p></div>';
 }
 function printJournal(){
- const doc=readJournal(), entry=activeRecord()?.entry;
+ const entry=activeRecord()?.entry;
+ const doc=entry?journalDocument(entry):readJournal();
  const rows=meaningfulRows(doc.rows);
- if(!rows.length||rows.every(row=>!row.tax||row.tax==="none")){
+ const hasRowTax=rows.some(row=>row.tax&&row.tax!=="none");
+ const hasPostedTax=entry&&(entry.doc?.taxable===true||Number(entry.doc?.vat)>0||
+  !entry.journalDoc&&entry.lines.some(line=>["130","210"].includes(line.code)&&(line.debit||line.credit)));
+ if(hasPostedTax&&!hasRowTax){
+  $("journalPrint").innerHTML="<h2>"+esc(state.company.name||"قيد يومية")+"</h2><div class='print-meta'><p>رقم القيد: "+esc(entry.id)+"</p><p>تاريخ القيد: "+esc(entry.date)+"</p></div><p>"+esc(entry.memo)+"</p>"+entryLines(entry)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
+ }else if(!hasRowTax){
   $("journalPrint").innerHTML=nonTaxJournalPrint(doc,entry,rows);
  }else{
  let net=0,vat=0;

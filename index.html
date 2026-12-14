@@ -280,7 +280,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <section id="journal" hidden>
 <h2>قيود اليومية</h2>
 <div id="journalToolbar" class="journal-toolbar" aria-label="أدوات قيود اليومية"></div>
-<form id="journalLookup" class="row"><label>بحث برقم القيد<input name="entryNumber" inputmode="numeric" required></label><button type="submit">فتح القيد</button></form>
+<form id="journalLookup" class="row"><label>بحث برقم القيد<input name="entryNumber" required></label><button type="submit">فتح القيد</button></form>
 <form id="journalForm"><fieldset id="journalFields">
 <div class="journal-meta">
 <label>رقم القيد<input name="number" readonly></label>
@@ -619,6 +619,7 @@ function dateValid(date){
 function validateEntry(state,entry){
  const {date,lines,kind,flow}=entry;
  if(!dateValid(date)||!entry.memo.trim())throw Error("أدخل تاريخًا صحيحًا وبيانًا للقيد.");
+ if(kind!=="close")assertNotFuture(date);
  if(kind!=="close"&&isPeriodLocked(state,date))throw Error("تاريخ القيد يقع ضمن فترة مقفلة.");
  if(lines.length<2||lines.some(({code,debit,credit})=>!state.accounts.some(a=>a.code===code)||![debit,credit].every(n=>Number.isSafeInteger(n)&&n>=0)||Boolean(debit)===Boolean(credit)))throw Error("كل طرف يحتاج حسابًا ومبلغًا مدينًا أو دائنًا.");
  const debit=lines.reduce((sum,line)=>sum+line.debit,0);
@@ -712,7 +713,12 @@ function closePeriod(state,year){
 const nextId=state=>Math.max(0,...state.entries.map(entry=>entry.id))+1;
 const $=id=>document.getElementById(id);
 let state=readCompanyState();
-const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const todayInRiyadh=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const today=todayInRiyadh();
+const futureDateMessage="لا يمكن إدخال فاتورة أو قيد بتاريخ مستقبلي";
+function assertNotFuture(date){
+ if(dateValid(date)&&date>todayInRiyadh())throw Error(futureDateMessage);
+}
 const money=value=>new Intl.NumberFormat("ar-SA-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
@@ -732,18 +738,28 @@ function action(callback){
   try{await callback(event);}catch(error){status(error.message,true);}
  };
 }
-function linkInvoiceJournalNumber(entry){
- if(!entry.doc?.number||entry.doc.Journal_Entry_Number===entry.id)return entry;
- return {...entry,doc:{...entry.doc,Journal_Entry_Number:entry.id}};
+function numberNewJournalEntries(previous,next){
+ const existingIds=new Set(previous.entries.map(entry=>entry.id));
+ const counters={...previous.journalEntrySequences};
+ return {...next,journalEntrySequences:counters,entries:next.entries.map(entry=>{
+  if(existingIds.has(entry.id)||entry.kind==="close")return entry;
+  assertNotFuture(entry.date);
+  const year=entry.date.slice(0,4),prefix=entry.kind==="invoice"?"INV":"JR";
+  const series=year+"-"+prefix;
+  const sequence=(counters[series]||0)+1;
+  counters[series]=sequence;
+  const number=prefix+"-"+year.slice(2)+"-"+String(sequence).padStart(2,"0");
+  return {...entry,Journal_Entry_Number:number,...(entry.doc?{doc:{...entry.doc,Journal_Entry_Number:number}}:{})};
+ })};
 }
 function invoiceJournalNumber(entry){
- return entry?.doc?.Journal_Entry_Number??entry?.id??"—";
+ return entry?.Journal_Entry_Number??entry?.doc?.Journal_Entry_Number??entry?.id??"—";
 }
 function save(next){
  if(companyIsTrashed(companyId))throw Error("هذه الشركة في سلة المهملات. استعدها قبل تعديل بياناتها.");
  next={...next,accounts:next.accounts.map(account=>({...account,company_id:companyId}))};
- if(next.entries!==state.entries)next.entries=next.entries.map(linkInvoiceJournalNumber);
  if(localStorage.getItem(key)!==companySnapshot)throw Error("تم تحديث بيانات هذه الشركة في تبويب آخر. حدّث الصفحة قبل إعادة الحفظ.");
+ if(next.entries!==state.entries)next=numberNewJournalEntries(state,next);
  const snapshot=JSON.stringify(next);
  localStorage.setItem(key,snapshot);
  companySnapshot=snapshot;
@@ -908,6 +924,7 @@ $("invoiceLookup").onsubmit=action(event=>{
 function invoiceData(){
  if(!state.company.name.trim())throw Error("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل اعتماد الفاتورة.");
  const {partyName,partyVat,...doc}=Object.fromEntries(new FormData(invoice));
+ assertNotFuture(doc.date);
  Object.assign(doc,invoiceParties(doc.type,state.company,partyName,partyVat));
  doc.taxable=field("taxable").checked;
  doc.recover=!field("recover").disabled&&field("recover").checked;
@@ -1075,6 +1092,7 @@ function inspectJournalRows(data,rows){
  return {withoutCash,policies,rare:withoutCash&&policies.some(policy=>policy.rare)};
 }
 function validateJournalRows(doc,data){
+ assertNotFuture(doc.date);
  validateJournalType(data,doc);
  const inspection=inspectJournalRows(data,doc.rows);
  for(const [index,row] of doc.rows.entries()){
@@ -1340,7 +1358,7 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  reverseOf=doc.reverseOf;
  journalBasis=doc.basis;
  const record=activeRecord();
- journalFields.namedItem("number").value=record?.entry?.id??(id?"مسودة محفوظة":"يُمنح عند الاعتماد");
+ journalFields.namedItem("number").value=record?.entry?invoiceJournalNumber(record.entry):(id?"مسودة محفوظة":"يُمنح عند الاعتماد");
  for(const name of ["date","memo","kind","stock"])journalFields.namedItem(name).value=doc[name]||"";
  $("journalRows").replaceChildren();
  (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
@@ -1402,8 +1420,8 @@ function navigateJournal(direction){
  if(next)loadJournal(next.entry?journalDocument(next.entry):next.data,next.id);
 }
 $("journalLookup").onsubmit=action(event=>{
- const number=normalizeDigits(event.currentTarget.elements.entryNumber.value.trim());
- const entry=/^\d+$/.test(number)?state.entries.find(item=>Number(item.id)===Number(number)):null;
+ const number=normalizeDigits(event.currentTarget.elements.entryNumber.value.trim()).toUpperCase();
+ const entry=state.entries.find(item=>String(invoiceJournalNumber(item))===number||/^\d+$/.test(number)&&Number(item.id)===Number(number));
  if(!entry)throw Error("لم يُعثر على قيد بهذا الرقم.");
  if(leaveChanges())loadJournal(journalDocument(entry),postedJournalId(entry));
 });
@@ -1431,7 +1449,7 @@ function journalPrintApprover(entry){
 }
 function nonTaxJournalPrint(doc,entry,rows){
  const year=doc.date.slice(2,4);
- const number=entry?year+"-"+String(entry.id).padStart(6,"0"):"مسودة";
+ const number=entry?(entry.Journal_Entry_Number||year+"-"+String(entry.id).padStart(6,"0")):"مسودة";
  let total=0;
  const details=rows.map(row=>{
   const value=rowValue(row,doc.basis).gross;
@@ -1500,6 +1518,8 @@ function printJournal(){
  }else{
   $("journalPrint").innerHTML=nonTaxJournalPrint(doc,entry,rows);
  }
+ const type=entry?.kind==="invoice"?"فاتورة ضريبية":"قيد عادي";
+ $("journalPrint").insertAdjacentHTML("afterbegin",'<p class="tax-journal-number"><strong>'+type+'</strong></p>');
  document.body.classList.add("print-journal");
  try{window.print();}finally{document.body.classList.remove("print-journal");}
 }
@@ -1787,7 +1807,7 @@ function ordered(entries){
 const ledgerHeaders={number:"#",date:"التاريخ",voucher:"رقم السند",counter:"الحساب المقابل",debit:"مدين",credit:"دائن",balance:"الرصيد",remarks:"ملاحظات",invoice:"رقم فاتورة المورد",narration:"البيان",retention:"الاستقطاع",vat:"الضريبة"};
 const ledgerNumbers=new Set(["number","date","voucher","debit","credit","balance","retention","vat"]);
 const ledgerBalance=value=>money(Math.abs(value))+(value<0?" Cr":value>0?" Dr":"");
-const ledgerVoucher=entry=>entry.doc?.voucher||(({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",voucher:"VOU",close:"CLS",journalClose:"CLS"}[entry.kind]||"NV")+" "+entry.id);
+const ledgerVoucher=entry=>entry.Journal_Entry_Number||entry.doc?.voucher||(({sale:"SalVou",purchase:"PurVou",saleCredit:"SalCr",purchaseCredit:"PurCr"}[entry.doc?.type]||{adjust:"ADJ",voucher:"VOU",close:"CLS",journalClose:"CLS"}[entry.kind]||"NV")+" "+entry.id);
 let ledgerFilter={},ledgerView,ledgerSelection="";
 const ledgerVisible=()=>Array.from($("ledgerColumns").querySelectorAll("input:checked"),input=>input.value);
 for(const [key,label] of Object.entries(ledgerHeaders)){
@@ -3644,6 +3664,18 @@ $("cameraTorch").onclick=action(async()=>{
 });
 $("capture").onclick=action(()=>captureInvoice());
 refreshScanInbox();refreshScanParties();openChartAccount();
+for(const input of document.querySelectorAll('#invoice input[type="date"][name="date"],#journal input[type="date"][name="date"],#progress input[type="date"][name="date"],#purchaseBills input[type="date"][name="date"]')){
+ const checkDate=()=>{
+  input.max=todayInRiyadh();
+  const future=input.value>input.max;
+  input.setCustomValidity(future?futureDateMessage:"");
+  if(future)status(futureDateMessage,true);
+  else if($("status").textContent===futureDateMessage)status("");
+ };
+ checkDate();
+ input.addEventListener("focus",checkDate);
+ input.addEventListener("input",()=>{checkDate();if(input.validity.customError)input.reportValidity();});
+}
 showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");

@@ -5,7 +5,11 @@
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
 .tax-journal-items{margin-block-start:10pt}
+.tax-journal-items{margin-block-start:8pt}
 .tax-journal-items table{table-layout:fixed}
+#journalPrint .tax-journal-items tbody td{padding-block:9pt;font-size:12pt;font-weight:700;vertical-align:middle}
+.tax-journal-number{text-align:center;margin:7pt 0}
+.tax-journal-meta{margin-block-end:5pt}
 #journalPrint .tax-journal-items tbody td{padding-block:10pt 8pt;font-size:11.5pt;font-weight:700;line-height:1.4;vertical-align:middle}
 .tax-journal-items :is(th,td){overflow-wrap:anywhere}
 .tax-journal-items th:nth-child(-n+3){width:14%}
@@ -1469,14 +1473,17 @@ function taxJournalPrint(doc,entry,rows){
   }
  }
  const totals=details.reduce((sum,row)=>({net:sum.net+row.net,vat:sum.vat+row.vat,gross:sum.gross+row.gross}),{net:0,vat:0,gross:0});
- const numbers=table(["رقم الفاتورة","رقم القيد"],[[invoice?.number||rows.find(row=>row.reference)?.reference||"—",invoiceJournalNumber(entry)]]);
- const metadata=table(["البيانات","القيمة"],[["التاريخ",invoice?.date||doc.date],["الحساب",accountTitle],["الرقم الضريبي",partyVat||"—"],["اسم الشركة",party||"—"]]);
+ const invoiceNumber=invoice?.number||rows.find(row=>row.reference)?.reference||"—";
+ const journalNumber='<p class="tax-journal-number"><strong>رقم القيد <bdi dir="ltr">'+esc(invoiceJournalNumber(entry))+'</bdi></strong></p>';
+ const metadataRows=[["رقم الفاتورة",invoiceNumber],["التاريخ",invoice?.date||doc.date],["الحساب",accountTitle],["الرقم الضريبي",partyVat||"—"],["اسم الشركة",party||"—"]];
+ const metadata='<table class="tax-journal-meta"><thead><tr><th colspan="2">البيان</th></tr></thead><tbody>'+
+  metadataRows.map(([label,value])=>'<tr><td>'+esc(label)+'</td><td>'+esc(value)+'</td></tr>').join("")+"</tbody></table>";
  const items='<div class="tax-journal-items">'+table(["الإجمالي شامل الضريبة","ضريبة القيمة المضافة","المبلغ قبل الضريبة","البيان","مركز التكلفة"],details.map(row=>[money(row.gross),money(row.vat),money(row.net),row.description,row.center]))+"</div>";
  const summary=[["المبلغ قبل الضريبة",money(totals.net)],["ضريبة القيمة المضافة",money(totals.vat)],["الإجمالي شامل الضريبة",money(totals.gross)]];
  if(retention)summary.push(["حجز الضمان",money(retention)],["صافي المستحق",money(totals.gross-retention)]);
  const summaryTable='<table class="tax-journal-summary"><thead><tr><th colspan="2">المبلغ</th></tr></thead><tbody>'+
   summary.map(([label,value])=>'<tr><td>'+esc(label)+'</td><td>'+esc(value)+'</td></tr>').join("")+"</tbody></table>";
- return journalPrintApprover(entry)+numbers+metadata+items+summaryTable+
+ return journalPrintApprover(entry)+journalNumber+metadata+items+summaryTable+
   '<div class="print-signatures"><p>موافقة من ____________________</p><p>المحاسب ____________________</p></div>';
 }
 function printJournal(){

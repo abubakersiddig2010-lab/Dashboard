@@ -1294,6 +1294,10 @@ function postingDetails(){
  $("journalPosting").innerHTML="<h3>تفاصيل الترحيل</h3>"+table(["البيان","القيمة"],values)+entryLines(entry);
  $("journalPosting").hidden=false;
 }
+function journalPrintApprover(entry){
+ const name=entry?.posting?.actor?.trim();
+ return name?"<h2>"+esc(name)+"</h2>":"";
+}
 function nonTaxJournalPrint(doc,entry,rows){
  const year=doc.date.slice(2,4);
  const number=entry?year+"-"+String(entry.id).padStart(6,"0"):"مسودة";
@@ -1304,8 +1308,8 @@ function nonTaxJournalPrint(doc,entry,rows){
   return [row.remarks||"",money(value),accountName(row.credit),accountName(row.debit),row.center||""];
  });
  details.push(["الإجمالي",money(total),"","",""]);
- return '<h2>'+esc(state.company.name||"قيد يومية")+'</h2><div class="print-meta"><p>قيد رقم <bdi dir="ltr">'+esc(number)+'</bdi></p><p>التاريخ <bdi dir="ltr">'+esc(doc.date)+'</bdi></p></div><p>'+esc(doc.memo)+'</p>'+
-  table(["ملاحظات","المبلغ","الحساب الدائن","الحساب المدين","مركز التكلفة"],details)+
+ return journalPrintApprover(entry)+'<div class="print-meta"><p>قيد رقم <bdi dir="ltr">'+esc(number)+'</bdi></p><p>التاريخ <bdi dir="ltr">'+esc(doc.date)+'</bdi></p></div><p>'+esc(doc.memo)+'</p>'+
+  table(["ملاحظات","المبلغ","دائن","مدين","مركز التكلفة"],details)+
   '<div class="print-signatures"><p>موافقة من ____________________</p><p>المحاسب ____________________</p></div>';
 }
 function printJournal(){
@@ -1316,7 +1320,7 @@ function printJournal(){
  const hasPostedTax=entry&&(entry.doc?.taxable===true||Number(entry.doc?.vat)>0||
   !entry.journalDoc&&entry.lines.some(line=>["130","210"].includes(line.code)&&(line.debit||line.credit)));
  if(hasPostedTax&&!hasRowTax){
-  $("journalPrint").innerHTML="<h2>"+esc(state.company.name||"قيد يومية")+"</h2><div class='print-meta'><p>رقم القيد: "+esc(entry.id)+"</p><p>تاريخ القيد: "+esc(entry.date)+"</p></div><p>"+esc(entry.memo)+"</p>"+entryLines(entry)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
+  $("journalPrint").innerHTML=journalPrintApprover(entry)+"<div class='print-meta'><p>رقم القيد: "+esc(entry.id)+"</p><p>تاريخ القيد: "+esc(entry.date)+"</p></div><p>"+esc(entry.memo)+"</p>"+entryLines(entry)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
  }else if(!hasRowTax){
   $("journalPrint").innerHTML=nonTaxJournalPrint(doc,entry,rows);
  }else{
@@ -1326,7 +1330,7 @@ function printJournal(){
   return [row.center,accountName(row.debit),accountName(row.credit),taxCodes[row.tax],money(current.net),money(current.vat),money(current.gross),row.reference,row.remarks];
  });
  formatted.push(["الإجمالي","","","",money(net),money(vat),money(net+vat),"",""]);
- $("journalPrint").innerHTML="<h2>"+esc(state.company.name||"قيد يومية")+"</h2><div class='print-meta'><p>رقم القيد: "+esc(entry?.id||"غير مرحّل")+"<br>تاريخ القيد: "+esc(doc.date)+"</p><p>المُرحّل: "+esc(entry?.posting?.actor||"—")+"<br>الحالة: "+esc(journalStates[journalStatus()])+"</p></div><p>"+esc(doc.memo)+"</p>"+table(Object.values(journalColumns),formatted)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
+ $("journalPrint").innerHTML=journalPrintApprover(entry)+"<div class='print-meta'><p>رقم القيد: "+esc(entry?.id||"غير مرحّل")+"<br>تاريخ القيد: "+esc(doc.date)+"</p><p>الحالة: "+esc(journalStates[journalStatus()])+"</p></div><p>"+esc(doc.memo)+"</p>"+table(Object.entries(journalColumns).map(([key,label])=>key==="debit"?"مدين":key==="credit"?"دائن":label),formatted)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
  }
  document.body.classList.add("print-journal");
  try{window.print();}finally{document.body.classList.remove("print-journal");}

@@ -4,7 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
-.tax-journal-items table{table-layout:fixed}.tax-journal-items :is(th,td){overflow-wrap:anywhere}.tax-journal-items :is(th,td):last-child{width:19%;text-align:start;white-space:normal}
+.tax-journal-items table{table-layout:fixed}
+.tax-journal-items :is(th,td){overflow-wrap:anywhere}
+.tax-journal-items th:nth-child(-n+3){width:14%}
+.tax-journal-items th:nth-child(4){width:42%}
+.tax-journal-items th:last-child{width:16%}
+.tax-journal-items td:nth-child(-n+3){direction:ltr;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tax-journal-items td:nth-child(n+4){text-align:start;white-space:normal}
+.tax-journal-summary{width:max-content;max-width:100%;margin-block-start:8px;break-inside:avoid}
+.tax-journal-summary td:last-child{direction:ltr;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 :root{font-family:Tahoma,Arial,sans-serif;color:#19332d;background:#f3f6f4;line-height:1.65;accent-color:#127057}*{box-sizing:border-box}body{margin:0}header{background:#103a31;color:white;padding:2rem max(4vw,1rem)}header p,h1,h2,h3{margin:.25rem 0 .75rem}main{max-width:1250px;margin:auto;padding:1.2rem}nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}button,input,select,textarea{font:inherit;border:1px solid #a8beb5;border-radius:.55rem;padding:.55rem .7rem;background:white;color:inherit;max-width:100%}button{cursor:pointer}button[aria-selected=true],.primary{background:#12634e;color:white;border-color:#12634e}section,.card{background:white;border:1px solid #dbe5df;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.8rem}label{display:grid;gap:.2rem}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}.row>*{margin-block:.2rem}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:.55rem;border-bottom:1px solid #e1eae5;vertical-align:top}th{background:#eef5f1}output{display:block;padding:.6rem;color:#065641;white-space:pre-wrap}output.error{color:#a01826}video{max-width:100%;max-height:300px}small,.muted{color:#49645a}header .muted{color:#c3ddd1}textarea{width:100%;min-height:6rem}a{color:#10614d}
 [hidden]{display:none!important}@media print{header,nav,#status,#reports>.row{display:none!important}main,#reports{padding:0;border:0}body{background:white}}
 .journal-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem;margin-block:1rem}.journal-toolbar fieldset,#journalFields{border:1px solid #dbe5df;border-radius:.65rem;min-width:0;margin:0;padding:.6rem}.journal-toolbar button{display:block;width:100%;margin:.25rem 0;text-align:right;font-size:.875rem}.journal-toolbar button:disabled{opacity:.55;cursor:default}.journal-grid{min-width:1050px}.journal-grid :is(input,select){width:100%;min-width:7rem}.journal-grid :is(td,th){padding:.4rem}.journal-grid td:nth-child(7){min-width:10rem}#journalDialog{border:1px solid #a8beb5;border-radius:1rem;max-width:min(95vw,610px)}#journalDialog::backdrop{background:#103a3180}.print-meta,.print-signatures{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.print-signatures{margin-top:2rem}
@@ -1436,13 +1444,12 @@ function taxJournalPrint(doc,entry,rows){
  const partyVat=sale?invoice?.buyerVat:invoice?.sellerVat;
  const description=source?.narration||doc.memo||"";
  const cleanCenter=value=>String(value??"").trim();
- const linkedCenters=[...new Set((entry?.lines||[]).map(line=>cleanCenter(line.center)).filter(Boolean))];
- const invoiceCenter=cleanCenter(source?.center)||cleanCenter(invoice?.center)||(linkedCenters.length===1?linkedCenters[0]:"");
- const centers=new Map((state.costing?.centers||[]).map(center=>[center.code.toUpperCase(),center.name]));
- const centerLabel=value=>{
-  const code=cleanCenter(value)||invoiceCenter;
-  return centers.get(code.toUpperCase())||code||"—";
- };
+ const invoiceCenter=cleanCenter(invoice?.center)||cleanCenter(source?.center);
+ const centerLabel=value=>(invoice?invoiceCenter:cleanCenter(value))||"—";
+ const accountCodes=[...new Set(source?.items?.map(item=>item.account).filter(Boolean)||[])];
+ if(!accountCodes.length&&invoice?.account)accountCodes.push(invoice.account);
+ const accountTitles=accountCodes.map(code=>state.accounts.find(account=>account.code===code)?.name).filter(Boolean);
+ const accountTitle=accountTitles.join("، ")||"—";
  let details=rows.map(row=>({...rowValue({...row,tax:row.tax||"none"},doc.basis),description:row.remarks||accountName(row.debit),center:centerLabel(row.center)}));
  let retention=0;
  if(invoice?.total!==undefined&&invoice?.vat!==undefined){
@@ -1461,11 +1468,13 @@ function taxJournalPrint(doc,entry,rows){
  }
  const totals=details.reduce((sum,row)=>({net:sum.net+row.net,vat:sum.vat+row.vat,gross:sum.gross+row.gross}),{net:0,vat:0,gross:0});
  const numbers=table(["رقم الفاتورة","رقم القيد"],[[invoice?.number||rows.find(row=>row.reference)?.reference||"—",invoiceJournalNumber(entry)]]);
- const metadata=table(["البيانات","القيمة"],[["التاريخ",invoice?.date||doc.date],["البيان",description],["الرقم الضريبي",partyVat||"—"],["اسم الشركة",party||"—"]]);
+ const metadata=table(["البيانات","القيمة"],[["التاريخ",invoice?.date||doc.date],["الحساب",accountTitle],["الرقم الضريبي",partyVat||"—"],["اسم الشركة",party||"—"]]);
  const items='<div class="tax-journal-items">'+table(["الإجمالي شامل الضريبة","ضريبة القيمة المضافة","المبلغ قبل الضريبة","البيان","مركز التكلفة"],details.map(row=>[money(row.gross),money(row.vat),money(row.net),row.description,row.center]))+"</div>";
  const summary=[["المبلغ قبل الضريبة",money(totals.net)],["ضريبة القيمة المضافة",money(totals.vat)],["الإجمالي شامل الضريبة",money(totals.gross)]];
  if(retention)summary.push(["حجز الضمان",money(retention)],["صافي المستحق",money(totals.gross-retention)]);
- return journalPrintApprover(entry)+numbers+metadata+items+table(["الملخص المالي","المبلغ"],summary)+
+ const summaryTable='<table class="tax-journal-summary"><thead><tr><th colspan="2">المبلغ</th></tr></thead><tbody>'+
+  summary.map(([label,value])=>'<tr><td>'+esc(label)+'</td><td>'+esc(value)+'</td></tr>').join("")+"</tbody></table>";
+ return journalPrintApprover(entry)+numbers+metadata+items+summaryTable+
   '<div class="print-signatures"><p>موافقة من ____________________</p><p>المحاسب ____________________</p></div>';
 }
 function printJournal(){

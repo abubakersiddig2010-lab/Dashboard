@@ -893,12 +893,16 @@ $("preview").onclick=action(()=>{
  if(invoice.reportValidity())$("invoicePreview").innerHTML=entryLines(invoiceEntry(state,invoiceData()));
 });
 invoice.onsubmit=action(()=>{
- const entry=invoiceEntry(state,invoiceData());
+ const entry={...invoiceEntry(state,invoiceData()),id:nextId(state)};
  if(scanSelected){
-  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}],scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)});
+  save({...state,entries:[...state.entries,entry],scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)});
   scanSelected=null;refreshScanInbox();
  }else addEntry(entry);
  $("invoicePreview").innerHTML=entryLines(entry);
+ const open=document.createElement("button");
+ open.type="button";open.textContent="فتح القيد";
+ open.onclick=()=>openPostedJournal(entry);
+ $("invoicePreview").append(open);
  status("تم اعتماد المستند وترحيل القيد.");
 });
 function invoiceImportValues(data,sale){
@@ -1132,13 +1136,21 @@ let journalBasis;
 let reverseOf;
 const drafts=()=>state.journalDrafts||[];
 const postedJournalId=entry=>entry.journalDoc?.id??"posted-"+entry.id;
-let journalOrderSource, journalOrder;
-function journalNavigation(){
- if(journalOrderSource!==state.entries){
-  journalOrderSource=state.entries;
-  journalOrder=ordered(state.entries).map(entry=>({id:postedJournalId(entry),entry}));
+const compareJournalEntries=(a,b)=>a.date.localeCompare(b.date)||a.id-b.id;
+function adjacentJournalRecord(direction){
+ const current=activeRecord(), pending=drafts();
+ if(current&&!current.entry){
+  const index=pending.findIndex(draft=>draft.id===current.id);
+  const draft=pending[index+direction];
+  if(draft||direction>0)return draft;
  }
- return [...journalOrder,...drafts()];
+ if(!current&&direction<0&&pending.length)return pending.at(-1);
+ let candidate;
+ for(const entry of state.entries){
+  if(current?.entry&&compareJournalEntries(entry,current.entry)*direction<=0)continue;
+  if(!candidate||compareJournalEntries(entry,candidate)*direction<0)candidate=entry;
+ }
+ return candidate?{id:postedJournalId(candidate),entry:candidate}:direction>0?pending[0]:undefined;
 }
 function activeRecord(){
  if(!journalId)return undefined;
@@ -1285,9 +1297,9 @@ function refreshJournalTotals(){
  $("journalTotals").textContent="صافي المبلغ "+money(total.net)+" · الضريبة "+money(total.vat)+" · الإجمالي "+money(total.net+total.vat)+" ر.س";
 }
 function refreshJournalToolbar(){
- const records=activeSection==="journal"?journalNavigation():[], index=records.findIndex(record=>record.id===journalId);
+ const hasRecords=Boolean(state.entries.length||drafts().length);
  const current=journalStatus(), locked=journalLocked(), posted=current==="posted";
- const disabled={save:locked,delete:!journalId||posted,previous:!records.length||index===0,next:!records.length||index===records.length-1,suspend:locked,authorize:locked,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
+ const disabled={save:locked,delete:!journalId||posted,previous:!hasRecords,next:!hasRecords,suspend:locked,authorize:locked,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
  const {canLinkStock}=applyJournalTypeContext(readJournal().rows);
  disabled.stock=!canLinkStock;
  for(const button of $("journalToolbar").querySelectorAll("button"))button.disabled=Boolean(disabled[button.dataset.command]);
@@ -1304,7 +1316,10 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  $("journalRows").replaceChildren();
  (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
  $("journalTaxHint").textContent="أدخل المبلغ قبل الضريبة أو شاملها. يعتمد الحساب على آخر حقل عدّلته في السطر. الحالة: "+journalStates[journalStatus()];
- $("journalPosting").hidden=true;
+ const invoiceEntry=record?.entry?.kind==="invoice"?record.entry:null;
+ $("journalPosting").replaceChildren();
+ $("journalPosting").hidden=!invoiceEntry;
+ if(invoiceEntry)$("journalPosting").innerHTML="<h3>القيد المرحّل من الفاتورة</h3>"+entryLines(invoiceEntry);
  syncJournalFlow(doc.rows,doc.flow||"");
  journalBaseline=dirty?"":JSON.stringify(readJournal());
  refreshJournalTotals();
@@ -1346,10 +1361,15 @@ async function postJournal(){
  loadJournal(doc,doc.id);
  status("اعتمد القيد رقم "+posted.id+" ورُحّل إلى دفتر الأستاذ.");
 }
+function openPostedJournal(entry){
+ if(!leaveChanges())return false;
+ $("nav").querySelector('[aria-controls="journal"]').click();
+ loadJournal(journalDocument(entry),postedJournalId(entry));
+ return true;
+}
 function navigateJournal(direction){
  if(!leaveChanges())return;
- const records=journalNavigation(),index=records.findIndex(record=>record.id===journalId);
- const next=records[index<0?(direction<0?records.length-1:0):index+direction];
+ const next=adjacentJournalRecord(direction);
  if(next)loadJournal(next.entry?journalDocument(next.entry):next.data,next.id);
 }
 $("journalLookup").onsubmit=action(event=>{
@@ -1374,8 +1394,7 @@ function postingDetails(){
  if(entry.journalDoc?.reverseOf)values.push(["يعكس القيد",entry.journalDoc.reverseOf]);
  const reversal=state.entries.find(other=>other.journalDoc?.reverseOf===entry.id);
  if(reversal)values.push(["قيد العكس",reversal.id]);
- $("journalPosting").innerHTML="<h3>تفاصيل الترحيل</h3>"+table(["البيان","القيمة"],values)+entryLines(entry);
- $("journalPosting").hidden=false;
+ return showJournalDialog("تفاصيل الترحيل",table(["البيان","القيمة"],values)+entryLines(entry));
 }
 function journalPrintApprover(entry){
  const name=entry?.posting?.actor?.trim();
@@ -1882,7 +1901,12 @@ const ledgerCommands={
   $("ledgerCsv").onclick=ledgerExport;$("ledgerPdf").onclick=()=>{$("ledgerDialog").close();ledgerPrint();};
  },
  graph:ledgerGraph,
- track:()=>{const entry=ledgerView.rows.find(row=>row.id===ledgerSelection)?.entry;if(entry)ledgerDialog("أصل السند "+ledgerVoucher(entry),ledgerEntryDetail(entry));},
+ track:()=>{
+  const entry=ledgerView.rows.find(row=>row.id===ledgerSelection)?.entry;
+  if(!entry)return;
+  ledgerDialog("أصل السند "+ledgerVoucher(entry),ledgerEntryDetail(entry)+'<button id="openLedgerJournal" type="button">فتح القيد</button>');
+  $("openLedgerJournal").onclick=()=>{if(openPostedJournal(entry))$("ledgerDialog").close();};
+ },
  analyze:()=>{
   const {rows,opening,closing,debit,credit}=ledgerView;
   ledgerDialog("تحليل حركة الحساب",table(["المؤشر","القيمة"],[["عدد الحركات",rows.length],["إجمالي المدين المعروض",money(debit)],["إجمالي الدائن المعروض",money(credit)],["صافي الحركات المعروضة",ledgerBalance(debit-credit)],["الرصيد الافتتاحي",ledgerBalance(opening)],["رصيد نهاية الفترة",ledgerBalance(closing)],["متوسط قيمة الحركة",rows.length?money(Math.round((debit+credit)/rows.length)):"—"]]));

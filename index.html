@@ -1004,7 +1004,7 @@ function journalToEntry(state,doc){
  }
  return validateEntry(state,{date:doc.date,memo:doc.memo,kind:doc.kind,flow:doc.flow,lines});
 }
-function oldJournalRows(entry){
+function oldJournalRows(entry,includeMemo=true){
  const debit=entry.lines.filter(item=>item.debit).map(item=>({...item}));
  const credit=entry.lines.filter(item=>item.credit).map(item=>({...item}));
  const rows=[];
@@ -1013,7 +1013,7 @@ function oldJournalRows(entry){
   const first=debit[d],second=credit[c];
   const value=Math.min(first.debit,second.credit);
   const classified=first.analytics?first:second.analytics?second:first;
-  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:classified.remarks||first.remarks||second.remarks||entry.memo,center:classified.center||first.center||second.center||entry.doc?.center||entry.doc?.bill?.center||entry.doc?.progress?.center||"",analytics:classified.analytics});
+  rows.push({...blankJournalRow(),debit:first.code,credit:second.code,amount:centsText(value),reference:entry.doc?.number||"",remarks:classified.remarks||first.remarks||second.remarks||(includeMemo?entry.memo:""),center:classified.center||first.center||second.center||entry.doc?.center||entry.doc?.bill?.center||entry.doc?.progress?.center||"",analytics:classified.analytics});
   first.debit-=value;second.credit-=value;
   if(!first.debit)d++;
   if(!second.credit)c++;
@@ -1315,7 +1315,7 @@ function nonTaxJournalPrint(doc,entry,rows){
 function printJournal(){
  const entry=activeRecord()?.entry;
  const doc=entry?journalDocument(entry):readJournal();
- const rows=meaningfulRows(doc.rows);
+ const rows=meaningfulRows(entry&&!entry.journalDoc?oldJournalRows(entry,false):doc.rows);
  const hasRowTax=rows.some(row=>row.tax&&row.tax!=="none");
  const hasPostedTax=entry&&(entry.doc?.taxable===true||Number(entry.doc?.vat)>0||
   !entry.journalDoc&&entry.lines.some(line=>["130","210"].includes(line.code)&&(line.debit||line.credit)));

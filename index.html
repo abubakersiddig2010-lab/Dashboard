@@ -1294,9 +1294,26 @@ function postingDetails(){
  $("journalPosting").innerHTML="<h3>تفاصيل الترحيل</h3>"+table(["البيان","القيمة"],values)+entryLines(entry);
  $("journalPosting").hidden=false;
 }
+function nonTaxJournalPrint(doc,entry,rows){
+ const year=doc.date.slice(2,4);
+ const number=entry?year+"-"+String(entry.id).padStart(6,"0"):"مسودة";
+ let total=0;
+ const details=rows.map(row=>{
+  const value=rowValue(row,doc.basis).gross;
+  total+=value;
+  return [row.remarks||"",money(value),accountName(row.credit),accountName(row.debit),row.center||""];
+ });
+ details.push(["الإجمالي",money(total),"","",""]);
+ return '<h2>'+esc(state.company.name||"قيد يومية")+'</h2><div class="print-meta"><p>قيد رقم <bdi dir="ltr">'+esc(number)+'</bdi></p><p>التاريخ <bdi dir="ltr">'+esc(doc.date)+'</bdi></p></div><p>'+esc(doc.memo)+'</p>'+
+  table(["ملاحظات","المبلغ","الحساب الدائن","الحساب المدين","مركز التكلفة"],details)+
+  '<div class="print-signatures"><p>موافقة من ____________________</p><p>المحاسب ____________________</p></div>';
+}
 function printJournal(){
  const doc=readJournal(), entry=activeRecord()?.entry;
  const rows=meaningfulRows(doc.rows);
+ if(!rows.length||rows.every(row=>!row.tax||row.tax==="none")){
+  $("journalPrint").innerHTML=nonTaxJournalPrint(doc,entry,rows);
+ }else{
  let net=0,vat=0;
  const formatted=rows.map(row=>{
   const current=rowValue(row,doc.basis);net+=current.net;vat+=current.vat;
@@ -1304,6 +1321,7 @@ function printJournal(){
  });
  formatted.push(["الإجمالي","","","",money(net),money(vat),money(net+vat),"",""]);
  $("journalPrint").innerHTML="<h2>"+esc(state.company.name||"قيد يومية")+"</h2><div class='print-meta'><p>رقم القيد: "+esc(entry?.id||"غير مرحّل")+"<br>تاريخ القيد: "+esc(doc.date)+"</p><p>المُرحّل: "+esc(entry?.posting?.actor||"—")+"<br>الحالة: "+esc(journalStates[journalStatus()])+"</p></div><p>"+esc(doc.memo)+"</p>"+table(Object.values(journalColumns),formatted)+"<div class='print-signatures'><p>المحاسب ____________________</p><p>موافقة مدير الحسابات ____________________</p></div>";
+ }
  document.body.classList.add("print-journal");
  try{window.print();}finally{document.body.classList.remove("print-journal");}
 }

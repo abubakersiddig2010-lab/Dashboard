@@ -14,6 +14,7 @@
 .company-dialog{border:1px solid #bacfc4;border-radius:14px;padding:18px;width:min(95vw,610px);color:inherit}
 .company-dialog::backdrop{background:#103a3180}
 .company-dialog [role="alert"]{color:#a01826}
+.language-entry{display:flex;align-items:center;justify-content:space-between;gap:12px}.language-choice{width:auto;min-height:36px;font-size:.85rem;padding:4px 8px}html[dir=ltr] th,html[dir=ltr] td,html[dir=ltr] .journal-toolbar button{text-align:left}@media print{.language-choice{display:none!important}}
 </style>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#172e29;background:#f2f6f4;accent-color:#167357}
@@ -121,7 +122,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <body class="company-entry">
 <div id="companyEntry" role="main" aria-labelledby="companyEntryTitle">
 <div class="company-entry-card">
-<div class="company-entry-brand">دفتر</div>
+<div class="language-entry"><div class="company-entry-brand">دفتر</div><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select></div>
 <h1 id="companyEntryTitle">اختر الشركة</h1>
 <div id="companyChoices"></div>
 <div class="row">
@@ -157,7 +158,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
 </aside>
 <main id="companyWorkspace" hidden>
-<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span></div></div>
+<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select></div></div>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <h2>استيراد فاتورة</h2>
@@ -3481,6 +3482,82 @@ $("companyEntry").hidden=companyEntered;
 $("workspaceSidebar").hidden=!companyEntered;
 $("companyWorkspace").hidden=!companyEntered;
 document.body.classList.toggle("company-entry",!companyEntered);
+</script>
+<script>
+(() => {
+ const translations = new Map([["دفتر","Daftar"],["دفتر · نظام محاسبي","Daftar · Accounting"],["دفتر "," الفواتير والمحاسبة|Daftar | Invoicing and Accounting"],["الفواتير والمحاسبة","Invoicing and Accounting"],["اختر الشركة","Choose a company"],["إضافة شركة","Add company"],["سلة المهملات","Trash"],["سلة مهملات الشركات","Company trash"],["سلة المهملات فارغة.","Trash is empty."],["الرجوع إلى قائمة الشركات","Return to companies"],["لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser."],["تُحفظ البيانات على هذا المتصفح","Data is stored in this browser"],["إنشاء وفتح الشركة","Create and open company"],["رمز الترقيم","Numbering code"],["حذف الشركة","Delete company"],["نقل إلى سلة المهملات","Move to trash"],["استعادة","Restore"],["الشركات","Companies"],["الفواتير","Invoices"],["اليومية والتسويات","Journal and Adjustments"],["الأستاذ والحسابات","Ledger and Accounts"],["التقارير والإقفال","Reports and Closing"],["التكاليف والربحية","Costs and Profitability"],["المحاسبة التحليلية","Analytic Accounting"],["المنشأة والمراجع","Company and References"],["مستخلصات المبيعات","Sales Progress Invoices"],["مستخلصات المشتريات","Purchase Progress Invoices"],["أقسام التطبيق","Application sections"],["الريال السعودي","Saudi Riyal"],["الريال السعودي (SAR)","Saudi Riyal (SAR)"],["اسم الشركة","Company name"],["نشاط الشركة","Company activity"],["اختر نشاط الشركة","Select company activity"],["تجاري","Commercial"],["مقاولات","Contracting"],["صناعي","Industrial"],["خدمي","Service"],["ضيافة – مطاعم وفنادق","Hospitality – Restaurants and Hotels"],["شامل / مختلط","General / Mixed"],["السجل التجاري","Commercial registration"],["الرقم الضريبي","VAT number"],["العملة","Currency"],["مسح الفاتورة","Scan invoice"],["استيراد فاتورة","Import invoice"],["اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات","Drop invoice images or PDFs here, or select files"],["فتح الكاميرا","Open camera"],["التقاط صورة","Take photo"],["تبديل الكاميرا","Switch camera"],["تشغيل الفلاش","Turn on flash"],["الصفحة التالية","Next page"],["الصفحة السابقة","Previous page"],["قراءة الرمز","Read code"],["محتوى رمز QR","QR code contents"],["إدخال محتوى رمز QR كنص","Enter QR code contents as text"],["صندوق المراجعة المحلي","Local review inbox"],["النص المستخرج للمراجعة","Extracted text for review"],["بنود مقترحة من OCR","Suggested OCR items"],["فتح المسودة","Open draft"],["استبعاد المسودة","Discard draft"],["فاتورة جديدة","New invoice"],["فاتورة مبيعات","Sales invoice"],["فاتورة مشتريات","Purchase invoice"],["إشعار دائن مبيعات","Sales credit note"],["إشعار دائن مشتريات","Purchase credit note"],["بيانات الفاتورة","Invoice details"],["الفواتير المحفوظة","Saved invoices"],["اعتماد وترحيل","Approve and post"],["معاينة القيد","Preview entry"],["رقم الفاتورة","Invoice number"],["تاريخ الفاتورة","Invoice date"],["نوع المستند","Document type"],["اسم البائع","Seller name"],["اسم المشتري","Buyer name"],["إجمالي الفاتورة","Invoice total"],["النشاط المقترح","Suggested activity"],["مركز التكلفة المقترح","Suggested cost center"],["قيد يومية","Journal entry"],["قيود اليومية","Journal entries"],["سجل القيود","Journal register"],["رقم القيد","Entry number"],["قيد رقم","Entry number"],["نوع القيد","Entry type"],["نشاط التدفق النقدي","Cash flow activity"],["دون حركة نقدية","No cash movement"],["تحويل بين حسابات النقد","Transfer between cash accounts"],["تسوية جردية","Inventory adjustment"],["تسوية","Adjustment"],["يومية","Journal"],["مستند","Voucher"],["مستند فاتورة","Invoice voucher"],["الترحيل اليدوي","Manual posting"],["مرجع الحركة المخزنية","Inventory movement reference"],["مدين","Debit"],["دائن","Credit"],["الحساب المدين","Debit account"],["الحساب الدائن","Credit account"],["الحساب الأب","Parent account"],["رمز الحساب","Account code"],["اسم الحساب","Account name"],["رمز الضريبة","Tax code"],["المبلغ قبل الضريبة","Net amount"],["ضريبة القيمة المضافة","VAT"],["المبلغ شامل الضريبة","Gross amount"],["دون ضريبة","No tax"],["معفى","Exempt"],["صفري","Zero-rated"],["المبلغ","Amount"],["المرجع","Reference"],["ملاحظات","Notes"],["ملاحظات / البيان","Notes / Description"],["البيان","Description"],["التاريخ","Date"],["الحالة","Status"],["المحاسب","Accountant"],["المدير المالي","Finance manager"],["موافقة من","Approved by"],["مسودة","Draft"],["مرحل","Posted"],["مرحّل","Posted"],["غير مرحّل","Unposted"],["إضافة سطر","Add line"],["حفظ الإدخال","Save entry"],["إظهار الرصيد الافتتاحي","Show opening balance"],["كشف حساب الأستاذ العام","General ledger statement"],["دليل الحسابات وإضافة حساب","Chart of accounts"],["دليل الحسابات","Chart of accounts"],["إضافة حساب","Add account"],["حذف الحساب","Delete account"],["توليد الدليل القياسي للنشاط","Generate standard chart of accounts"],["التصنيف الرئيسي","Main classification"],["الطبيعة","Normal balance"],["فئة قائمة الدخل (IFRS 18)","Income statement category (IFRS 18)"],["حساب رئيسي (تجميعي)","Summary account"],["رقابي","Control account"],["الحساب","Account"],["نشط","Active"],["موقوف","Inactive"],["نقد أو ما يعادله","Cash or cash equivalent"],["حساب تشغيلي افتراضي للفرع","Default operating account"],["دور الحساب في اليومية","Journal account role"],["السماح بعكس طبيعة الرصيد","Allow abnormal balance"],["مركز التكلفة إلزامي","Cost center required"],["نشاط التدفق الافتراضي","Default cash flow activity"],["تشغيلي","Operating"],["استثماري","Investing"],["تمويلي","Financing"],["الأنشطة التشغيلية","Operating activities"],["الأنشطة الاستثمارية","Investing activities"],["الأنشطة التمويلية","Financing activities"],["التقرير","Report"],["ميزان المراجعة","Trial balance"],["قائمة الدخل","Income statement"],["قائمة المركز المالي","Statement of financial position"],["قائمة التدفقات النقدية","Cash flow statement"],["قائمة حقوق الملكية","Statement of changes in equity"],["إقفال","Closing"],["إقفال الفترة","Close period"],["إقفال سنوي آلي","Automatic year-end closing"],["دورية الإقفال","Closing frequency"],["شهري · شهر واحد","Monthly · 1 month"],["ربع سنوي · 3 أشهر","Quarterly · 3 months"],["نصف سنوي · 6 أشهر","Semiannual · 6 months"],["سنوي · 12 شهرًا","Annual · 12 months"],["السنة المالية الميلادية","Gregorian fiscal year"],["شهر ضمن الفترة","Month within the period"],["ملخص الدخل والإقفال","Income summary and closing"],["أساس إعداد التقارير","Basis of reporting"],["من تاريخ","From date"],["إلى تاريخ","To date"],["من مبلغ","From amount"],["إلى مبلغ","To amount"],["الإجمالي","Total"],["الرصيد","Balance"],["بحث في القيد","Search entry"],["تجميع العرض حسب الشهر","Group by month"],["الأعمدة المعروضة","Visible columns"],["خيارات العرض","Display options"],["رجوع","Back"],["تحديث","Refresh"],["طباعة","Print"],["طباعة التقرير","Print report"],["طباعة أو حفظ PDF","Print or save PDF"],["تصدير","Export"],["رسم بياني","Chart"],["تتبع القيد","Trace entry"],["تخصيص","Customize"],["تصفية","Filter"],["خيارات","Options"],["تحليل","Analysis"],["مرجع تبادلي","Cross-reference"],["خروج","Exit"],["عرض","View"],["اعتماد","Approve"],["حفظ","Save"],["حذف","Delete"],["تعديل","Edit"],["إلغاء","Cancel"],["إغلاق","Close"],["تأكيد","Confirm"],["إلغاء التعديل","Cancel edit"],["حفظ التعديل","Save changes"],["تطبيق","Apply"],["الإجراء","Action"],["الإجراءات","Actions"],["لا توجد حركات لعرضها.","No transactions to display."],["محرك التكاليف والربحية","Cost and profitability engine"],["شجرة مراكز التكلفة","Cost center tree"],["تهيئة المراكز","Set up cost centers"],["القطاع","Sector"],["أساس التوزيع","Allocation driver"],["شهر التقرير","Reporting month"],["اعتماد توزيع الشهر","Approve monthly allocation"],["ربحية المراكز الرئيسية","Primary center profitability"],["المراكز المساعدة","Support centers"],["مركز التكلفة","Cost center"],["رمز المركز","Center code"],["اسم المركز","Center name"],["إضافة مركز","Add center"],["المجموعة","Group"],["رئيسي","Primary"],["مساعد","Support"],["إعداد القوائم والبنود","Manage lists and items"],["إضافة قائمة","Add list"],["تعديل القائمة","Edit list"],["حذف القائمة","Delete list"],["حفظ القائمة","Save list"],["اسم القائمة","List name"],["القائمة","List"],["القائمة التحليلية","Analytic list"],["البند","Item"],["البنود","Items"],["اسم البند","Item name"],["إضافة بند","Add item"],["حفظ البند","Save item"],["تحليل السطر","Analyze line"],["تعديل التحليل","Edit analysis"],["تحليل مبلغ السطر","Analyze line amount"],["اختر بندًا","Select an item"],["إضافة توزيع","Add allocation"],["حذف التوزيع","Remove allocation"],["تطبيق التوزيع","Apply allocation"],["النسبة %","Percentage %"],["الربحية حسب البند ومركز التكلفة","Profitability by item and cost center"],["جميع المراكز","All centers"],["بلا مركز","No center"],["اسم المنشأة","Company name"],["شعار الشركة","Company logo"],["حفظ بيانات المنشأة","Save company details"],["تنزيل نسخة الشركة النشطة","Download active company backup"],["حالة الوصول والربط","Access and integration status"],["دليل العملاء والموردين","Customer and supplier directory"],["حفظ الطرف","Save contact"],["الصفة","Role"],["عميل","Customer"],["مورد","Supplier"],["1. رأس الفاتورة","1. Invoice header"],["1. رأس فاتورة المشتريات","1. Purchase invoice header"],["2. بنود الفاتورة","2. Invoice items"],["2. بنود المشتريات","2. Purchase items"],["3. الإجماليات والضريبة","3. Totals and tax"],["3. الملخص المالي والضريبي","3. Financial and tax summary"],["4. البيانات البنكية والاعتماد","4. Banking details and approval"],["4. المرفقات والاعتمادات","4. Attachments and approvals"],["فاتورة مستخلص مقاولات وقوى عاملة","Contracting and manpower progress invoice"],["فاتورة مشتريات ضريبية","Purchase tax invoice"],["المستخلصات المحفوظة","Saved progress invoices"],["المستندات المرحلة","Posted documents"],["حفظ وترحيل داخلي","Save and post internally"],["اعتماد المطابقة","Approve matching"],["اعتماد مالي وترحيل","Finance approval and posting"],["معاينة الطباعة","Print preview"],["عرض المستخلص","View progress invoice"],["حجز الضمان %","Retention %"],["الكمية","Quantity"],["سعر الوحدة","Unit price"],["الكود","Code"],["الوصف","Description"],["فاتورة المورد الضريبية (PDF)","Supplier tax invoice (PDF)"],["أمر الشراء أو العقد (PDF)","Purchase order or contract (PDF)"],["محضر الاستلام أو كشف الساعات (PDF)","Delivery note or timesheet (PDF)"],["ضريبة مدخلات قابلة للاسترداد","Recoverable input VAT"],["اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.","Read the invoice from an image or enter it manually, then review the journal entry before posting."],["اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.","Select an industry to set up cost centers and allocation rules."],["يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.","Split the line across items. The percentages in each list must total 100%."],["دفتر | الفواتير والمحاسبة","Daftar | Invoicing and Accounting"]]);
+ const attributes = ["aria-label", "title", "placeholder", "alt"];
+ const originals = new WeakMap();
+ const localeKey = "daftar.ui.language";
+ const arabicLang = document.documentElement.lang;
+ const switches = document.querySelectorAll("[data-language-choice]");
+ let language = "ar";
+ try { if (localStorage.getItem(localeKey) === "en") language = "en"; } catch {}
+ function translate(text) {
+  const match = text.match(/^(\s*)(.*?)(\s*)$/s);
+  const [, start, phrase, end] = match;
+  let english = translations.get(phrase);
+  if (!english) {
+   const trash = phrase.match(/^سلة المهملات (\(\d+\))$/);
+   if (trash) english = "Trash " + trash[1];
+   const bilingual = phrase.match(/^[\u0600-\u06ff].+?\s*\/\s*([A-Za-z][^\u0600-\u06ff]*)$/);
+   if (bilingual) english = bilingual[1];
+  }
+  return english ? start + english + end : text;
+ }
+ function renderValue(node,key,value,write) {
+  let values = originals.get(node);
+  if (!values) { values = new Map(); originals.set(node,values); }
+  const previous = values.get(key);
+  const source = previous?.shown === value ? previous.source : value;
+  const shown = language === "en" ? translate(source) : source;
+  values.set(key,{source,shown});
+  if (shown !== value) write(shown);
+ }
+ const ignored = "script,style,textarea,pre,code,td,[contenteditable],.company-choice,#returnToCompanies";
+ function renderText(node) {
+  const parent = node.parentElement;
+  if (!parent || parent.closest(ignored)) return;
+  if (parent.matches("option:not([value])")) return;
+  renderValue(node,"text",node.data,value => { node.data = value; });
+ }
+ function renderAttributes(element) {
+  for (const key of attributes) {
+   const value = element.getAttribute(key);
+   if (value !== null) renderValue(element,key,value,shown => element.setAttribute(key,shown));
+  }
+ }
+ function render(root) {
+  if (root.nodeType === Node.TEXT_NODE) { renderText(root); return; }
+  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  renderAttributes(root);
+  for (const element of root.querySelectorAll("[aria-label],[title],[placeholder],[alt]")) renderAttributes(element);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) renderText(node);
+ }
+ function applyLanguage(value) {
+  language = value === "en" ? "en" : "ar";
+  document.documentElement.lang = language === "en" ? "en" : arabicLang;
+  document.documentElement.dir = language === "en" ? "ltr" : "rtl";
+  document.title = language === "en" ? "Daftar | Invoicing and Accounting" : "دفتر | الفواتير والمحاسبة";
+  for (const select of switches) select.value = language;
+  render(document.body);
+ }
+ for (const select of switches) select.addEventListener("change", () => {
+  try { localStorage.setItem(localeKey, select.value); } catch {}
+  applyLanguage(select.value);
+ });
+ applyLanguage(language);
+ const observer = new MutationObserver(records => {
+  if (language !== "en") return;
+  for (const record of records) {
+   if (record.type === "attributes") renderAttributes(record.target);
+   if (record.type === "characterData") renderText(record.target);
+   for (const node of record.addedNodes) render(node);
+  }
+ });
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
+})();
 </script>
 </body>
 </html>

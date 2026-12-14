@@ -3281,7 +3281,8 @@ function scanFill(name,value,source){
 }
 function openScanDraft(draft){
  scanSelected=draft.id;
- for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","retention"])field(name).value="";
+ for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","description"])field(name).value="";
+ field("retention").value="0";
  field("taxable").checked=false;field("recover").checked=false;
  setAnalyticButton(invoice.querySelector("[data-analytics]"));
  for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();

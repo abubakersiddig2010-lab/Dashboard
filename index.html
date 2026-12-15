@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
+@media print{#hrEmployees form,#hrEmployees .hr-actions,#hrEmployeeList :is(th,td):last-child{display:none!important}}
 .tax-journal-items{margin-block-start:10pt}
 .tax-journal-items{margin-block-start:8pt}
 .tax-journal-items table{table-layout:fixed}
@@ -174,7 +175,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
 </aside>
 <main id="companyWorkspace" hidden>
-<div class="workspace-bar"><strong id="activeSection">الفواتير</strong><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select></div></div>
+<div class="workspace-bar"><div class="row"><strong id="activeSection">الفواتير</strong><label>الوحدة<select id="erpModule"><option value="finance">المالية</option><option value="hr">الموارد البشرية</option></select></label></div><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select></div></div>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <div class="row"><h2>استيراد فاتورة</h2><button id="openInvoiceLookup" type="button">بحث عن فاتورة</button></div>
@@ -286,7 +287,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
 <label>البيان<input name="memo" required></label>
-<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option></select></label>
+<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option><option value="payroll" disabled>استحقاق الرواتب</option></select></label>
 <label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
 <label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
 </div>
@@ -405,6 +406,24 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>أساس إعداد التقارير</h3><p>يعرض النظام تقارير داخلية على أساس الاستحقاق وبالريال السعودي، مع استخدام الطريقة المباشرة لتصنيف حركات النقد. اختر حساب المشتريات بحسب طبيعة العملية وقابلية استرداد الضريبة. سجل تكلفة المبيعات والإهلاك والاستحقاقات يدويًا وفق سياسة المنشأة. القوائم المعروضة تحتاج إلى مراجعة محاسبية وإفصاحات قبل اعتمادها.</p>
 <ul><li><a href="https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf">هيئة الزكاة والضريبة والجمارك — دليل الفوترة الإلكتروني</a></li><li><a href="https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/">IAS 7 — التدفقات النقدية</a></li><li><a href="https://www.ifrs.org/supporting-implementation/supporting-materials-by-ifrs-standards/ifrs-18/key-terms/">IFRS 18 — العرض والإفصاح</a></li></ul>
 </section>
+<section id="hrEmployees" hidden><h2>ملفات الموظفين</h2>
+<form id="hrEmployeeForm"><div class="grid">
+<label>الرقم الوظيفي<input name="code" required maxlength="32"></label><label>اسم الموظف<input name="name" required maxlength="120"></label><label>الهوية / الإقامة<input name="identity" inputmode="numeric" maxlength="24"></label>
+<label>الجنسية<select name="nationality"><option value="sa">سعودي</option><option value="other">غير سعودي</option></select></label><label>تاريخ التعيين<input name="hired" type="date" required></label>
+<label>القسم<select name="department"></select></label><label>المسمى الوظيفي<select name="position"></select></label><label>مركز التكلفة<select name="center"></select></label><div id="hrEmployeeAnalytics"></div></div>
+<div class="row"><button class="primary">حفظ الموظف</button><button type="button" data-hr-reset>إلغاء</button></div></form>
+<div class="row hr-actions"><button id="hrExport">تصدير الموظفين</button><button id="hrPrint">طباعة</button></div><div id="hrEmployeeList"></div></section>
+<section id="hrOrganization" hidden><h2>الهيكل التنظيمي</h2><form id="hrOrgForm" class="row">
+<label>النوع<select name="type"><option value="departments">قسم</option><option value="positions">مسمى وظيفي</option></select></label><label>الاسم<input name="name" required maxlength="120"></label>
+<button class="primary">حفظ</button><button type="button" data-hr-reset>إلغاء</button></form><div id="hrOrgList"></div></section>
+<section id="hrSalary" hidden><h2>هيكل الرواتب والبدلات</h2><form id="hrSalaryForm"><div class="grid">
+<label>الموظف<select name="employee"></select></label><label>الراتب الأساسي<input name="salary" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="salaryGosi">خاضع للتأمينات الاجتماعية</label><label>بدل السكن<input name="housing" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="housingGosi">خاضع للتأمينات الاجتماعية</label><label>بدل النقل<input name="transport" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="transportGosi">خاضع للتأمينات الاجتماعية</label><label>بدلات أخرى<input name="other" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="otherGosi">خاضع للتأمينات الاجتماعية</label>
+</div><button class="primary">حفظ هيكل الراتب</button></form><div id="hrSalaryList"></div>
+<h3>استحقاق الرواتب</h3><form id="hrPayrollForm" class="row"><label>تاريخ القيد<input name="date" type="date" required></label><button class="primary">ترحيل استحقاق الرواتب</button></form>
+<p>يرحّل الاستحقاق الإجمالي للموظفين المعيّنين حتى تاريخ القيد. تُضبط أهلية التأمينات لكل بند، وتُسجّل الاشتراكات والسلف منفصلة.</p><div id="hrPayrollList"></div></section>
+<section id="hrAccounting" hidden><h2>الربط المحاسبي للموارد البشرية</h2>
+<button id="hrSeedAccounts">إضافة حسابات الرواتب الافتراضية</button>
+<form id="hrMappingForm"><div class="grid"><label>مصروف الرواتب والأجور<select name="salary"></select></label><label>مصروف بدل السكن<select name="housing"></select></label><label>مصروف بدل النقل<select name="transport"></select></label><label>مصروف البدلات الأخرى<select name="other"></select></label><label>مصروف التأمينات الاجتماعية<select name="gosiExpense"></select></label><label>الرواتب المستحقة<select name="salaryPayable"></select></label><label>التأمينات الاجتماعية المستحقة<select name="gosiPayable"></select></label><label>سلف الموظفين<select name="advance"></select></label><label>مخصص مكافأة نهاية الخدمة<select name="endService"></select></label><label>البنك أو الصندوق<select name="cash"></select></label></div><button class="primary">حفظ الربط</button></form></section>
 </main>
 <script>
 "use strict";
@@ -744,7 +763,7 @@ function numberNewJournalEntries(previous,next){
  return {...next,journalEntrySequences:counters,entries:next.entries.map(entry=>{
   if(existingIds.has(entry.id)||entry.kind==="close")return entry;
   assertNotFuture(entry.date);
-  const year=entry.date.slice(0,4),prefix=entry.kind==="invoice"?"INV":"JR";
+  const year=entry.date.slice(0,4),prefix=entry.kind==="invoice"?"INV":entry.kind==="payroll"?"PAY":"JR";
   const series=year+"-"+prefix;
   const sequence=(counters[series]||0)+1;
   counters[series]=sequence;
@@ -769,13 +788,14 @@ function save(next){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
 sectionIcons.purchaseBills=sectionIcons.progress;
 sectionIcons.costing=sectionIcons.reports;
 sectionIcons.analytics=sectionIcons.ledger;
+for(const id of ["hrEmployees","hrOrganization","hrSalary","hrAccounting"])sectionIcons[id]=sectionIcons.settings;
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
  button.innerHTML=`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sectionIcons[id]}"/></svg>`;
@@ -798,6 +818,7 @@ for(const [id,label] of Object.entries(sections)){
   if(id==="costing")refreshCosting();
   if(id==="analytics")refreshAnalytics();
   if(id==="journal")refreshJournalToolbar();
+  showErpModule(id);
   status("");
  };
  $("nav").append(button);
@@ -2300,7 +2321,7 @@ $("newCompanyForm").onsubmit=async event=>{
    const id=crypto.randomUUID();
    const registry=companyIds().filter(item=>item!==defaultCompanyId);
    const sector=companyCostSectors[fields.activity_type];
-   const data={...blank(),company:{...fields,...(sector?{sector}:{})},accounts:seedCompanyAccounts(fields.activity_type,id)};
+   const data={...blank(),company:{...fields,...(sector?{sector}:{})},accounts:normalizeChart(withPayrollAccounts(seedCompanyAccounts(fields.activity_type,id)))};
    if(sector)data.costing=costTemplate(sector);
    localStorage.setItem(companyKey(id),JSON.stringify(data));
    try{localStorage.setItem(companyRegistryKey,JSON.stringify([...registry,id]));}
@@ -3676,6 +3697,159 @@ for(const input of document.querySelectorAll('#invoice input[type="date"][name="
  input.addEventListener("focus",checkDate);
  input.addEventListener("input",()=>{checkDate();if(input.validity.customError)input.reportValidity();});
 }
+const hrAccounts=[["salary","مصروف الرواتب والأجور","expense","5901"],["housing","مصروف بدل السكن","expense","5902"],["transport","مصروف بدل النقل","expense","5903"],["other","مصروف البدلات الأخرى","expense","5904"],["gosiExpense","مصروف التأمينات الاجتماعية","expense","5905"],["salaryPayable","الرواتب المستحقة","currentLiability","2901"],["gosiPayable","التأمينات الاجتماعية المستحقة","currentLiability","2902"],["advance","سلف الموظفين","currentAsset","1901"],["endService","مخصص مكافأة نهاية الخدمة","longLiability","2903"],["cash","البنك أو الصندوق","cash","101"]];
+const hrSections=new Set(["hrEmployees","hrOrganization","hrSalary","hrAccounting"]);
+const hrPayParts=["salary","housing","transport","other"];
+const hrData=()=>({employees:[],departments:[],positions:[],mapping:{},...state.hr});
+function withPayrollAccounts(accounts){
+ const added=[];
+ for(const [id,name,group,preferred] of hrAccounts){
+  if(id==="cash"||[...accounts,...added].some(account=>account.name===name&&account.group===group))continue;
+  let code=preferred;
+  while([...accounts,...added].some(account=>account.code===code))code=String(Number(code)+1);
+  added.push(accountDefaults({code,name,group,allow_manual_entry:false}));
+ }
+ return [...accounts,...added];
+}
+function hrAccountOptions(data,id,name,group,code){
+ const eligible=state.accounts.filter(account=>accountAvailable(account)&&account.group===group&&(id!=="cash"||accountIsCash(account)));
+ const selected=data.mapping[id]??eligible.find(account=>account.name===name)?.code??(eligible.some(account=>account.code===code&&id==="cash")?code:"");
+ return {eligible,selected};
+}
+const hrEmployeeForm=$("hrEmployeeForm"),hrOrgForm=$("hrOrgForm"),hrSalaryForm=$("hrSalaryForm");
+let hrEditingEmployee="",hrEditingOrg=null;
+function resetHrEmployee(){
+ hrEditingEmployee="";
+ hrEmployeeForm.reset();
+ setAnalyticButton($("hrEmployeeAnalytics").firstElementChild);
+}
+function resetHrOrganization(){hrEditingOrg=null;hrOrgForm.reset();}
+function hrFormValues(form){return Object.fromEntries(Array.from(new FormData(form),([key,value])=>[key,value.trim()]));}
+function hrSetOptions(select,records,selected=select.value){
+ select.innerHTML=option("","—")+records.map(record=>option(record.id,record.name)).join("");
+ if(records.some(record=>record.id===selected))select.value=selected;
+}
+function renderHrTable(target,headers,rows,onEdit){
+ target.innerHTML=table(onEdit?[...headers,"الإجراءات"]:headers,rows.map(row=>onEdit?[...row.values,""]:row.values));
+ if(onEdit)target.querySelectorAll("tbody tr").forEach((row,index)=>{
+  const button=document.createElement("button");
+  button.type="button";button.textContent="تعديل";
+  button.onclick=()=>onEdit(rows[index]);
+  row.lastElementChild.append(button);
+ });
+}
+function editHrEmployee(employee){
+ hrEditingEmployee=employee.id;
+ for(const key of ["code","name","identity","nationality","hired","department","position","center"])hrEmployeeForm.elements.namedItem(key).value=employee[key]||"";
+ setAnalyticButton($("hrEmployeeAnalytics").firstElementChild,employee.analytics);
+ hrEmployeeForm.elements.namedItem("name").focus();
+}
+function loadHrSalary(){
+ const employee=hrData().employees.find(item=>item.id===hrSalaryForm.elements.employee.value);
+ for(const id of hrPayParts){
+  hrSalaryForm.elements[id].value=centsText(employee?.salary?.[id]||0);
+  hrSalaryForm.elements[id+"Gosi"].checked=employee?.gosi?.[id]||false;
+ }
+}
+function renderHr(){
+ const data=hrData();
+ for(const [field,records] of [["department",data.departments],["position",data.positions],["center",(state.costing?.centers||[]).map(center=>({id:center.code,name:center.code+" · "+center.name}))]]){
+  hrSetOptions(hrEmployeeForm.elements[field],records);
+ }
+ hrSetOptions(hrSalaryForm.elements.employee,data.employees);
+ loadHrSalary();
+ const organizationName=(list,id)=>list.find(item=>item.id===id)?.name||"—";
+ renderHrTable($("hrEmployeeList"),["الرقم الوظيفي","اسم الموظف","القسم","المسمى الوظيفي","مركز التكلفة"],data.employees.map(employee=>({employee,values:[employee.code,employee.name,organizationName(data.departments,employee.department),organizationName(data.positions,employee.position),employee.center||"—"]})),row=>editHrEmployee(row.employee));
+ renderHrTable($("hrOrgList"),["النوع","الاسم"],["departments","positions"].flatMap(type=>data[type].map(item=>({type,item,values:[type==="departments"?"قسم":"مسمى وظيفي",item.name]}))),row=>{
+  hrEditingOrg=row;hrOrgForm.elements.type.value=row.type;hrOrgForm.elements.namedItem("name").value=row.item.name;hrOrgForm.elements.namedItem("name").focus();
+ });
+ renderHrTable($("hrSalaryList"),["الموظف","الراتب الأساسي","بدل السكن","بدل النقل","بدلات أخرى"],data.employees.filter(employee=>employee.salary).map(employee=>({values:[employee.name,...hrPayParts.map(id=>money(employee.salary[id]||0))]})));
+ renderHrTable($("hrPayrollList"),["رقم القيد","التاريخ","المبلغ"],state.entries.filter(entry=>entry.kind==="payroll").map(entry=>({values:[invoiceJournalNumber(entry),entry.date,money(entry.lines.reduce((sum,line)=>sum+line.debit,0))]})));
+ for(const [id,name,group,code] of hrAccounts){
+  const {eligible,selected}=hrAccountOptions(data,id,name,group,code);
+  hrSetOptions($("hrMappingForm").elements[id],eligible.map(account=>({id:account.code,name:account.code+" · "+account.name})),selected);
+ }
+}
+$("hrEmployeeAnalytics").append(analyticButton());
+hrEmployeeForm.querySelector("[data-hr-reset]").onclick=resetHrEmployee;
+hrOrgForm.querySelector("[data-hr-reset]").onclick=resetHrOrganization;
+hrSalaryForm.elements.employee.onchange=loadHrSalary;
+hrEmployeeForm.onsubmit=action(()=>{
+ const data=hrData(),fields=hrFormValues(hrEmployeeForm);
+ if(!fields.name||!fields.code||!dateValid(fields.hired))throw Error("أكمل بيانات الموظف الأساسية.");
+ if(data.employees.some(employee=>employee.id!==hrEditingEmployee&&employee.code.toUpperCase()===fields.code.toUpperCase()))throw Error("الرقم الوظيفي مستخدم.");
+ const previous=data.employees.find(employee=>employee.id===hrEditingEmployee);
+ const employee={...previous,...fields,id:previous?.id||crypto.randomUUID(),analytics:readAnalyticButton(hrEmployeeForm)};
+ const employees=previous?data.employees.map(item=>item.id===employee.id?employee:item):[...data.employees,employee];
+ save({...state,hr:{...data,employees}});resetHrEmployee();renderHr();status("تم حفظ الموظف.");
+});
+hrOrgForm.onsubmit=action(()=>{
+ const data=hrData(),{name,type}=hrFormValues(hrOrgForm);
+ if(!["departments","positions"].includes(type)||!name)throw Error("أدخل اسمًا صالحًا.");
+ if(hrEditingOrg&&hrEditingOrg.type!==type)throw Error("احتفظ بنوع السجل عند التعديل.");
+ const id=hrEditingOrg?.item.id||crypto.randomUUID();
+ if(data[type].some(item=>item.id!==id&&item.name.toLowerCase()===name.toLowerCase()))throw Error("الاسم مستخدم.");
+ const records=hrEditingOrg?data[type].map(item=>item.id===id?{id,name}:item):[...data[type],{id,name}];
+ save({...state,hr:{...data,[type]:records}});resetHrOrganization();renderHr();status("تم حفظ الهيكل التنظيمي.");
+});
+hrSalaryForm.onsubmit=action(()=>{
+ const data=hrData(),values=hrFormValues(hrSalaryForm),employee=data.employees.find(item=>item.id===values.employee);
+ if(!employee)throw Error("اختر موظفًا.");
+ const salary=Object.fromEntries(hrPayParts.map(id=>[id,amount(values[id])]));
+ const gosi=Object.fromEntries(hrPayParts.map(id=>[id,hrSalaryForm.elements[id+"Gosi"].checked]));
+ save({...state,hr:{...data,employees:data.employees.map(item=>item.id===employee.id?{...item,salary,gosi}:item)}});renderHr();status("تم حفظ هيكل الراتب.");
+});
+$("hrSeedAccounts").onclick=action(()=>{
+ save({...state,accounts:normalizeChart(withPayrollAccounts(state.accounts))});renderHr();status("تم تجهيز حسابات الرواتب.");
+});
+$("hrMappingForm").onsubmit=action(event=>{
+ const data=hrData(),mapping=hrFormValues(event.currentTarget);
+ for(const [id,name,group,code] of hrAccounts)if(mapping[id]&&!hrAccountOptions(data,id,name,group,code).eligible.some(account=>account.code===mapping[id]))throw Error("راجع حسابات الربط.");
+ save({...state,hr:{...data,mapping}});renderHr();status("تم حفظ الربط المحاسبي.");
+});
+function payrollAccrual(data,date){
+ if(!dateValid(date))throw Error("أدخل تاريخًا صحيحًا.");
+ assertNotFuture(date);
+ const month=date.slice(0,7);
+ if(state.entries.some(entry=>entry.kind==="payroll"&&entry.date.slice(0,7)===month))throw Error("سبق ترحيل استحقاق الرواتب لهذا الشهر.");
+ const codes=Object.fromEntries(hrAccounts.map(([id,name,group,code])=>[id,hrAccountOptions(data,id,name,group,code).selected]));
+ const lines=[];
+ for(const employee of data.employees.filter(item=>item.hired<=date&&item.salary)){
+  const total=hrPayParts.reduce((sum,id)=>sum+(employee.salary[id]||0),0);
+  if(!total)continue;
+  const details={center:employee.center||"",analytics:employee.analytics,remarks:employee.code+" · "+employee.name};
+  for(const id of hrPayParts)if(employee.salary[id])lines.push({...line(codes[id],employee.salary[id]),...details});
+  lines.push({...line(codes.salaryPayable,-total),...details});
+ }
+ if(!lines.length)throw Error("لا توجد رواتب مؤهلة للترحيل.");
+ if(lines.some(item=>!item.code))throw Error("أكمل ربط حسابات الرواتب المستخدمة.");
+ return validateEntry(state,{kind:"payroll",date,memo:"استحقاق الرواتب "+month,flow:"",lines});
+}
+$("hrPayrollForm").elements.date.value=today;
+$("hrPayrollForm").onsubmit=action(event=>{
+ const entry=payrollAccrual(hrData(),event.currentTarget.elements.date.value);
+ if(!confirm("ترحيل استحقاق الرواتب إلى المالية؟"))return;
+ addEntry(entry);renderHr();status("تم ترحيل استحقاق الرواتب · "+invoiceJournalNumber(state.entries.at(-1)));
+});
+$("hrPrint").onclick=()=>window.print();
+$("hrExport").onclick=()=>{
+ const cell=value=>'"'+String(value??"").replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const rows=[["Employee No.","Name","Nationality","Hire date","Cost center"],...hrData().employees.map(item=>[item.code,item.name,item.nationality==="sa"?"Saudi":"Non-Saudi",item.hired,item.center])];
+ const url=URL.createObjectURL(new Blob(["\ufeff",rows.map(row=>row.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+ const download=document.createElement("a");download.href=url;download.download="employees.csv";download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+function showErpModule(section){
+ const hr=hrSections.has(section);
+ $("erpModule").value=hr?"hr":"finance";
+ for(const button of $("nav").children)button.hidden=hrSections.has(button.getAttribute("aria-controls"))!==hr;
+ if(hr)renderHr();
+}
+$("erpModule").onchange=()=>{
+ const section=$("erpModule").value==="hr"?"hrEmployees":"invoice";
+ if(activeSection==="journal"&&!leaveChanges()){$("erpModule").value="finance";return;}
+ $("nav").querySelector('[aria-controls="'+section+'"]').click();
+};
+showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();
 const restoredSection=sessionStorage.getItem(companySessionKey+".section");
@@ -3688,7 +3862,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
 </script>
 <script>
 (() => {
- const translations = new Map([["دفتر","Daftar"],["دفتر · نظام محاسبي","Daftar · Accounting"],["دفتر "," الفواتير والمحاسبة|Daftar | Invoicing and Accounting"],["الفواتير والمحاسبة","Invoicing and Accounting"],["اختر الشركة","Choose a company"],["إضافة شركة","Add company"],["سلة المهملات","Trash"],["سلة مهملات الشركات","Company trash"],["سلة المهملات فارغة.","Trash is empty."],["الرجوع إلى قائمة الشركات","Return to companies"],["لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser."],["تُحفظ البيانات على هذا المتصفح","Data is stored in this browser"],["إنشاء وفتح الشركة","Create and open company"],["رمز الترقيم","Numbering code"],["حذف الشركة","Delete company"],["نقل إلى سلة المهملات","Move to trash"],["استعادة","Restore"],["الشركات","Companies"],["الفواتير","Invoices"],["اليومية والتسويات","Journal and Adjustments"],["الأستاذ والحسابات","Ledger and Accounts"],["التقارير والإقفال","Reports and Closing"],["التكاليف والربحية","Costs and Profitability"],["المحاسبة التحليلية","Analytic Accounting"],["المنشأة والمراجع","Company and References"],["مستخلصات المبيعات","Sales Progress Invoices"],["مستخلصات المشتريات","Purchase Progress Invoices"],["أقسام التطبيق","Application sections"],["الريال السعودي","Saudi Riyal"],["الريال السعودي (SAR)","Saudi Riyal (SAR)"],["اسم الشركة","Company name"],["نشاط الشركة","Company activity"],["اختر نشاط الشركة","Select company activity"],["تجاري","Commercial"],["مقاولات","Contracting"],["صناعي","Industrial"],["خدمي","Service"],["ضيافة – مطاعم وفنادق","Hospitality – Restaurants and Hotels"],["شامل / مختلط","General / Mixed"],["السجل التجاري","Commercial registration"],["الرقم الضريبي","VAT number"],["العملة","Currency"],["مسح الفاتورة","Scan invoice"],["استيراد فاتورة","Import invoice"],["بحث عن فاتورة","Find invoice"],["طباعة الفاتورة","Print invoice"],["نسخ للتعديل","Copy to edit"],["بحث","Search"],["لم يُعثر على فاتورة بهذا الرقم.","No invoice matches this number."],["اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات","Drop invoice images or PDFs here, or select files"],["فتح الكاميرا","Open camera"],["التقاط صورة","Take photo"],["تبديل الكاميرا","Switch camera"],["تشغيل الفلاش","Turn on flash"],["الصفحة التالية","Next page"],["الصفحة السابقة","Previous page"],["قراءة الرمز","Read code"],["محتوى رمز QR","QR code contents"],["إدخال محتوى رمز QR كنص","Enter QR code contents as text"],["صندوق المراجعة المحلي","Local review inbox"],["النص المستخرج للمراجعة","Extracted text for review"],["بنود مقترحة من OCR","Suggested OCR items"],["فتح المسودة","Open draft"],["استبعاد المسودة","Discard draft"],["فاتورة جديدة","New invoice"],["فاتورة مبيعات","Sales invoice"],["فاتورة مشتريات","Purchase invoice"],["إشعار دائن مبيعات","Sales credit note"],["إشعار دائن مشتريات","Purchase credit note"],["بيانات الفاتورة","Invoice details"],["الفواتير المحفوظة","Saved invoices"],["اعتماد وترحيل","Approve and post"],["معاينة القيد","Preview entry"],["رقم الفاتورة","Invoice number"],["تاريخ الفاتورة","Invoice date"],["نوع المستند","Document type"],["اسم البائع","Seller name"],["اسم المشتري","Buyer name"],["إجمالي الفاتورة","Invoice total"],["النشاط المقترح","Suggested activity"],["مركز التكلفة المقترح","Suggested cost center"],["مبلغ الاستقطاع / الخصم المحتجز","Retention / withheld amount"],["البيان / الوصف","Narration / description"],["قيد يومية","Journal entry"],["قيود اليومية","Journal entries"],["سجل القيود","Journal register"],["رقم القيد","Entry number"],["قيد رقم","Entry number"],["نوع القيد","Entry type"],["نشاط التدفق النقدي","Cash flow activity"],["دون حركة نقدية","No cash movement"],["تحويل بين حسابات النقد","Transfer between cash accounts"],["تسوية جردية","Inventory adjustment"],["تسوية","Adjustment"],["يومية","Journal"],["مستند","Voucher"],["مستند فاتورة","Invoice voucher"],["الترحيل اليدوي","Manual posting"],["مرجع الحركة المخزنية","Inventory movement reference"],["مدين","Debit"],["دائن","Credit"],["الحساب المدين","Debit account"],["الحساب الدائن","Credit account"],["الحساب الأب","Parent account"],["رمز الحساب","Account code"],["اسم الحساب","Account name"],["رمز الضريبة","Tax code"],["المبلغ قبل الضريبة","Net amount"],["ضريبة القيمة المضافة","VAT"],["المبلغ شامل الضريبة","Gross amount"],["دون ضريبة","No tax"],["معفى","Exempt"],["صفري","Zero-rated"],["المبلغ","Amount"],["المرجع","Reference"],["ملاحظات","Notes"],["ملاحظات / البيان","Notes / Description"],["البيان","Description"],["التاريخ","Date"],["الحالة","Status"],["المحاسب","Accountant"],["المدير المالي","Finance manager"],["موافقة من","Approved by"],["مسودة","Draft"],["مرحل","Posted"],["مرحّل","Posted"],["غير مرحّل","Unposted"],["إضافة سطر","Add line"],["حفظ الإدخال","Save entry"],["إظهار الرصيد الافتتاحي","Show opening balance"],["كشف حساب الأستاذ العام","General ledger statement"],["دليل الحسابات وإضافة حساب","Chart of accounts"],["دليل الحسابات","Chart of accounts"],["إضافة حساب","Add account"],["حذف الحساب","Delete account"],["توليد الدليل القياسي للنشاط","Generate standard chart of accounts"],["التصنيف الرئيسي","Main classification"],["الطبيعة","Normal balance"],["فئة قائمة الدخل (IFRS 18)","Income statement category (IFRS 18)"],["حساب رئيسي (تجميعي)","Summary account"],["رقابي","Control account"],["الحساب","Account"],["نشط","Active"],["موقوف","Inactive"],["نقد أو ما يعادله","Cash or cash equivalent"],["حساب تشغيلي افتراضي للفرع","Default operating account"],["دور الحساب في اليومية","Journal account role"],["السماح بعكس طبيعة الرصيد","Allow abnormal balance"],["مركز التكلفة إلزامي","Cost center required"],["نشاط التدفق الافتراضي","Default cash flow activity"],["تشغيلي","Operating"],["استثماري","Investing"],["تمويلي","Financing"],["الأنشطة التشغيلية","Operating activities"],["الأنشطة الاستثمارية","Investing activities"],["الأنشطة التمويلية","Financing activities"],["التقرير","Report"],["ميزان المراجعة","Trial balance"],["قائمة الدخل","Income statement"],["قائمة المركز المالي","Statement of financial position"],["قائمة التدفقات النقدية","Cash flow statement"],["قائمة حقوق الملكية","Statement of changes in equity"],["إقفال","Closing"],["إقفال الفترة","Close period"],["إقفال سنوي آلي","Automatic year-end closing"],["دورية الإقفال","Closing frequency"],["شهري · شهر واحد","Monthly · 1 month"],["ربع سنوي · 3 أشهر","Quarterly · 3 months"],["نصف سنوي · 6 أشهر","Semiannual · 6 months"],["سنوي · 12 شهرًا","Annual · 12 months"],["السنة المالية الميلادية","Gregorian fiscal year"],["شهر ضمن الفترة","Month within the period"],["ملخص الدخل والإقفال","Income summary and closing"],["أساس إعداد التقارير","Basis of reporting"],["من تاريخ","From date"],["إلى تاريخ","To date"],["من مبلغ","From amount"],["إلى مبلغ","To amount"],["الإجمالي","Total"],["الرصيد","Balance"],["بحث في القيد","Search entry"],["بحث برقم القيد","Find by entry number"],["فتح القيد","Open entry"],["لم يُعثر على قيد بهذا الرقم.","No entry matches this number."],["تجميع العرض حسب الشهر","Group by month"],["الأعمدة المعروضة","Visible columns"],["خيارات العرض","Display options"],["رجوع","Back"],["تحديث","Refresh"],["طباعة","Print"],["طباعة التقرير","Print report"],["طباعة أو حفظ PDF","Print or save PDF"],["تصدير","Export"],["رسم بياني","Chart"],["تتبع القيد","Trace entry"],["تخصيص","Customize"],["تصفية","Filter"],["خيارات","Options"],["تحليل","Analysis"],["مرجع تبادلي","Cross-reference"],["خروج","Exit"],["عرض","View"],["اعتماد","Approve"],["حفظ","Save"],["حذف","Delete"],["تعديل","Edit"],["إلغاء","Cancel"],["إغلاق","Close"],["تأكيد","Confirm"],["إلغاء التعديل","Cancel edit"],["حفظ التعديل","Save changes"],["تطبيق","Apply"],["الإجراء","Action"],["الإجراءات","Actions"],["لا توجد حركات لعرضها.","No transactions to display."],["محرك التكاليف والربحية","Cost and profitability engine"],["شجرة مراكز التكلفة","Cost center tree"],["تهيئة المراكز","Set up cost centers"],["القطاع","Sector"],["أساس التوزيع","Allocation driver"],["شهر التقرير","Reporting month"],["اعتماد توزيع الشهر","Approve monthly allocation"],["ربحية المراكز الرئيسية","Primary center profitability"],["المراكز المساعدة","Support centers"],["مركز التكلفة","Cost center"],["رمز المركز","Center code"],["اسم المركز","Center name"],["إضافة مركز","Add center"],["المجموعة","Group"],["رئيسي","Primary"],["مساعد","Support"],["إعداد القوائم والبنود","Manage lists and items"],["إضافة قائمة","Add list"],["تعديل القائمة","Edit list"],["حذف القائمة","Delete list"],["حفظ القائمة","Save list"],["اسم القائمة","List name"],["القائمة","List"],["القائمة التحليلية","Analytic list"],["البند","Item"],["البنود","Items"],["اسم البند","Item name"],["إضافة بند","Add item"],["حفظ البند","Save item"],["تحليل السطر","Analyze line"],["تعديل التحليل","Edit analysis"],["تحليل مبلغ السطر","Analyze line amount"],["اختر بندًا","Select an item"],["إضافة توزيع","Add allocation"],["حذف التوزيع","Remove allocation"],["تطبيق التوزيع","Apply allocation"],["النسبة %","Percentage %"],["الربحية حسب البند ومركز التكلفة","Profitability by item and cost center"],["جميع المراكز","All centers"],["بلا مركز","No center"],["اسم المنشأة","Company name"],["شعار الشركة","Company logo"],["حفظ بيانات المنشأة","Save company details"],["تنزيل نسخة الشركة النشطة","Download active company backup"],["حالة الوصول والربط","Access and integration status"],["دليل العملاء والموردين","Customer and supplier directory"],["حفظ الطرف","Save contact"],["الصفة","Role"],["عميل","Customer"],["مورد","Supplier"],["1. رأس الفاتورة","1. Invoice header"],["1. رأس فاتورة المشتريات","1. Purchase invoice header"],["2. بنود الفاتورة","2. Invoice items"],["2. بنود المشتريات","2. Purchase items"],["3. الإجماليات والضريبة","3. Totals and tax"],["3. الملخص المالي والضريبي","3. Financial and tax summary"],["4. البيانات البنكية والاعتماد","4. Banking details and approval"],["4. المرفقات والاعتمادات","4. Attachments and approvals"],["فاتورة مستخلص مقاولات وقوى عاملة","Contracting and manpower progress invoice"],["فاتورة مشتريات ضريبية","Purchase tax invoice"],["المستخلصات المحفوظة","Saved progress invoices"],["المستندات المرحلة","Posted documents"],["حفظ وترحيل داخلي","Save and post internally"],["اعتماد المطابقة","Approve matching"],["اعتماد مالي وترحيل","Finance approval and posting"],["معاينة الطباعة","Print preview"],["عرض المستخلص","View progress invoice"],["حجز الضمان %","Retention %"],["الكمية","Quantity"],["سعر الوحدة","Unit price"],["الكود","Code"],["الوصف","Description"],["فاتورة المورد الضريبية (PDF)","Supplier tax invoice (PDF)"],["أمر الشراء أو العقد (PDF)","Purchase order or contract (PDF)"],["محضر الاستلام أو كشف الساعات (PDF)","Delivery note or timesheet (PDF)"],["ضريبة مدخلات قابلة للاسترداد","Recoverable input VAT"],["اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.","Read the invoice from an image or enter it manually, then review the journal entry before posting."],["اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.","Select an industry to set up cost centers and allocation rules."],["يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.","Split the line across items. The percentages in each list must total 100%."],["دفتر | الفواتير والمحاسبة","Daftar | Invoicing and Accounting"]]);
+ const translations = new Map([["ملفات الموظفين","Employees"],["الهيكل التنظيمي","Organization"],["هيكل الرواتب والبدلات","Salary structure"],["الربط المحاسبي للموارد البشرية","HR accounting mapping"],["مصروف الرواتب والأجور","Salaries and wages expense"],["مصروف بدل السكن","Housing allowance expense"],["مصروف بدل النقل","Transport allowance expense"],["مصروف البدلات الأخرى","Other allowances expense"],["مصروف التأمينات الاجتماعية","Employer GOSI expense"],["الرواتب المستحقة","Salaries payable"],["التأمينات الاجتماعية المستحقة","GOSI payable"],["سلف الموظفين","Employee advances"],["مخصص مكافأة نهاية الخدمة","End-of-service provision"],["البنك أو الصندوق","Bank or cash"],["المالية","Finance"],["الموارد البشرية","Human resources"],["الوحدة","Module"],["الرقم الوظيفي","Employee number"],["اسم الموظف","Employee name"],["الهوية / الإقامة","National ID / Iqama"],["الجنسية","Nationality"],["سعودي","Saudi"],["غير سعودي","Non-Saudi"],["تاريخ التعيين","Hire date"],["القسم","Department"],["المسمى الوظيفي","Job title"],["الموظف","Employee"],["حفظ الموظف","Save employee"],["تصدير الموظفين","Export employees"],["النوع","Type"],["قسم","Department"],["مسمى وظيفي","Job title"],["الاسم","Name"],["الراتب الأساسي","Basic salary"],["بدل السكن","Housing allowance"],["بدل النقل","Transport allowance"],["بدلات أخرى","Other allowances"],["خاضع للتأمينات الاجتماعية","Included in GOSI base"],["حفظ هيكل الراتب","Save salary structure"],["استحقاق الرواتب","Payroll accrual"],["ترحيل استحقاق الرواتب","Post payroll accrual"],["إضافة حسابات الرواتب الافتراضية","Add default payroll accounts"],["حفظ الربط","Save mapping"],["تاريخ القيد","Entry date"],["أكمل بيانات الموظف الأساسية.","Complete the employee details."],["تم حفظ الموظف.","Employee saved."],["تم حفظ هيكل الراتب.","Salary structure saved."],["دفتر","Daftar"],["دفتر · نظام محاسبي","Daftar · Accounting"],["دفتر "," الفواتير والمحاسبة|Daftar | Invoicing and Accounting"],["الفواتير والمحاسبة","Invoicing and Accounting"],["اختر الشركة","Choose a company"],["إضافة شركة","Add company"],["سلة المهملات","Trash"],["سلة مهملات الشركات","Company trash"],["سلة المهملات فارغة.","Trash is empty."],["الرجوع إلى قائمة الشركات","Return to companies"],["لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser."],["تُحفظ البيانات على هذا المتصفح","Data is stored in this browser"],["إنشاء وفتح الشركة","Create and open company"],["رمز الترقيم","Numbering code"],["حذف الشركة","Delete company"],["نقل إلى سلة المهملات","Move to trash"],["استعادة","Restore"],["الشركات","Companies"],["الفواتير","Invoices"],["اليومية والتسويات","Journal and Adjustments"],["الأستاذ والحسابات","Ledger and Accounts"],["التقارير والإقفال","Reports and Closing"],["التكاليف والربحية","Costs and Profitability"],["المحاسبة التحليلية","Analytic Accounting"],["المنشأة والمراجع","Company and References"],["مستخلصات المبيعات","Sales Progress Invoices"],["مستخلصات المشتريات","Purchase Progress Invoices"],["أقسام التطبيق","Application sections"],["الريال السعودي","Saudi Riyal"],["الريال السعودي (SAR)","Saudi Riyal (SAR)"],["اسم الشركة","Company name"],["نشاط الشركة","Company activity"],["اختر نشاط الشركة","Select company activity"],["تجاري","Commercial"],["مقاولات","Contracting"],["صناعي","Industrial"],["خدمي","Service"],["ضيافة – مطاعم وفنادق","Hospitality – Restaurants and Hotels"],["شامل / مختلط","General / Mixed"],["السجل التجاري","Commercial registration"],["الرقم الضريبي","VAT number"],["العملة","Currency"],["مسح الفاتورة","Scan invoice"],["استيراد فاتورة","Import invoice"],["بحث عن فاتورة","Find invoice"],["طباعة الفاتورة","Print invoice"],["نسخ للتعديل","Copy to edit"],["بحث","Search"],["لم يُعثر على فاتورة بهذا الرقم.","No invoice matches this number."],["اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات","Drop invoice images or PDFs here, or select files"],["فتح الكاميرا","Open camera"],["التقاط صورة","Take photo"],["تبديل الكاميرا","Switch camera"],["تشغيل الفلاش","Turn on flash"],["الصفحة التالية","Next page"],["الصفحة السابقة","Previous page"],["قراءة الرمز","Read code"],["محتوى رمز QR","QR code contents"],["إدخال محتوى رمز QR كنص","Enter QR code contents as text"],["صندوق المراجعة المحلي","Local review inbox"],["النص المستخرج للمراجعة","Extracted text for review"],["بنود مقترحة من OCR","Suggested OCR items"],["فتح المسودة","Open draft"],["استبعاد المسودة","Discard draft"],["فاتورة جديدة","New invoice"],["فاتورة مبيعات","Sales invoice"],["فاتورة مشتريات","Purchase invoice"],["إشعار دائن مبيعات","Sales credit note"],["إشعار دائن مشتريات","Purchase credit note"],["بيانات الفاتورة","Invoice details"],["الفواتير المحفوظة","Saved invoices"],["اعتماد وترحيل","Approve and post"],["معاينة القيد","Preview entry"],["رقم الفاتورة","Invoice number"],["تاريخ الفاتورة","Invoice date"],["نوع المستند","Document type"],["اسم البائع","Seller name"],["اسم المشتري","Buyer name"],["إجمالي الفاتورة","Invoice total"],["النشاط المقترح","Suggested activity"],["مركز التكلفة المقترح","Suggested cost center"],["مبلغ الاستقطاع / الخصم المحتجز","Retention / withheld amount"],["البيان / الوصف","Narration / description"],["قيد يومية","Journal entry"],["قيود اليومية","Journal entries"],["سجل القيود","Journal register"],["رقم القيد","Entry number"],["قيد رقم","Entry number"],["نوع القيد","Entry type"],["نشاط التدفق النقدي","Cash flow activity"],["دون حركة نقدية","No cash movement"],["تحويل بين حسابات النقد","Transfer between cash accounts"],["تسوية جردية","Inventory adjustment"],["تسوية","Adjustment"],["يومية","Journal"],["مستند","Voucher"],["مستند فاتورة","Invoice voucher"],["الترحيل اليدوي","Manual posting"],["مرجع الحركة المخزنية","Inventory movement reference"],["مدين","Debit"],["دائن","Credit"],["الحساب المدين","Debit account"],["الحساب الدائن","Credit account"],["الحساب الأب","Parent account"],["رمز الحساب","Account code"],["اسم الحساب","Account name"],["رمز الضريبة","Tax code"],["المبلغ قبل الضريبة","Net amount"],["ضريبة القيمة المضافة","VAT"],["المبلغ شامل الضريبة","Gross amount"],["دون ضريبة","No tax"],["معفى","Exempt"],["صفري","Zero-rated"],["المبلغ","Amount"],["المرجع","Reference"],["ملاحظات","Notes"],["ملاحظات / البيان","Notes / Description"],["البيان","Description"],["التاريخ","Date"],["الحالة","Status"],["المحاسب","Accountant"],["المدير المالي","Finance manager"],["موافقة من","Approved by"],["مسودة","Draft"],["مرحل","Posted"],["مرحّل","Posted"],["غير مرحّل","Unposted"],["إضافة سطر","Add line"],["حفظ الإدخال","Save entry"],["إظهار الرصيد الافتتاحي","Show opening balance"],["كشف حساب الأستاذ العام","General ledger statement"],["دليل الحسابات وإضافة حساب","Chart of accounts"],["دليل الحسابات","Chart of accounts"],["إضافة حساب","Add account"],["حذف الحساب","Delete account"],["توليد الدليل القياسي للنشاط","Generate standard chart of accounts"],["التصنيف الرئيسي","Main classification"],["الطبيعة","Normal balance"],["فئة قائمة الدخل (IFRS 18)","Income statement category (IFRS 18)"],["حساب رئيسي (تجميعي)","Summary account"],["رقابي","Control account"],["الحساب","Account"],["نشط","Active"],["موقوف","Inactive"],["نقد أو ما يعادله","Cash or cash equivalent"],["حساب تشغيلي افتراضي للفرع","Default operating account"],["دور الحساب في اليومية","Journal account role"],["السماح بعكس طبيعة الرصيد","Allow abnormal balance"],["مركز التكلفة إلزامي","Cost center required"],["نشاط التدفق الافتراضي","Default cash flow activity"],["تشغيلي","Operating"],["استثماري","Investing"],["تمويلي","Financing"],["الأنشطة التشغيلية","Operating activities"],["الأنشطة الاستثمارية","Investing activities"],["الأنشطة التمويلية","Financing activities"],["التقرير","Report"],["ميزان المراجعة","Trial balance"],["قائمة الدخل","Income statement"],["قائمة المركز المالي","Statement of financial position"],["قائمة التدفقات النقدية","Cash flow statement"],["قائمة حقوق الملكية","Statement of changes in equity"],["إقفال","Closing"],["إقفال الفترة","Close period"],["إقفال سنوي آلي","Automatic year-end closing"],["دورية الإقفال","Closing frequency"],["شهري · شهر واحد","Monthly · 1 month"],["ربع سنوي · 3 أشهر","Quarterly · 3 months"],["نصف سنوي · 6 أشهر","Semiannual · 6 months"],["سنوي · 12 شهرًا","Annual · 12 months"],["السنة المالية الميلادية","Gregorian fiscal year"],["شهر ضمن الفترة","Month within the period"],["ملخص الدخل والإقفال","Income summary and closing"],["أساس إعداد التقارير","Basis of reporting"],["من تاريخ","From date"],["إلى تاريخ","To date"],["من مبلغ","From amount"],["إلى مبلغ","To amount"],["الإجمالي","Total"],["الرصيد","Balance"],["بحث في القيد","Search entry"],["بحث برقم القيد","Find by entry number"],["فتح القيد","Open entry"],["لم يُعثر على قيد بهذا الرقم.","No entry matches this number."],["تجميع العرض حسب الشهر","Group by month"],["الأعمدة المعروضة","Visible columns"],["خيارات العرض","Display options"],["رجوع","Back"],["تحديث","Refresh"],["طباعة","Print"],["طباعة التقرير","Print report"],["طباعة أو حفظ PDF","Print or save PDF"],["تصدير","Export"],["رسم بياني","Chart"],["تتبع القيد","Trace entry"],["تخصيص","Customize"],["تصفية","Filter"],["خيارات","Options"],["تحليل","Analysis"],["مرجع تبادلي","Cross-reference"],["خروج","Exit"],["عرض","View"],["اعتماد","Approve"],["حفظ","Save"],["حذف","Delete"],["تعديل","Edit"],["إلغاء","Cancel"],["إغلاق","Close"],["تأكيد","Confirm"],["إلغاء التعديل","Cancel edit"],["حفظ التعديل","Save changes"],["تطبيق","Apply"],["الإجراء","Action"],["الإجراءات","Actions"],["لا توجد حركات لعرضها.","No transactions to display."],["محرك التكاليف والربحية","Cost and profitability engine"],["شجرة مراكز التكلفة","Cost center tree"],["تهيئة المراكز","Set up cost centers"],["القطاع","Sector"],["أساس التوزيع","Allocation driver"],["شهر التقرير","Reporting month"],["اعتماد توزيع الشهر","Approve monthly allocation"],["ربحية المراكز الرئيسية","Primary center profitability"],["المراكز المساعدة","Support centers"],["مركز التكلفة","Cost center"],["رمز المركز","Center code"],["اسم المركز","Center name"],["إضافة مركز","Add center"],["المجموعة","Group"],["رئيسي","Primary"],["مساعد","Support"],["إعداد القوائم والبنود","Manage lists and items"],["إضافة قائمة","Add list"],["تعديل القائمة","Edit list"],["حذف القائمة","Delete list"],["حفظ القائمة","Save list"],["اسم القائمة","List name"],["القائمة","List"],["القائمة التحليلية","Analytic list"],["البند","Item"],["البنود","Items"],["اسم البند","Item name"],["إضافة بند","Add item"],["حفظ البند","Save item"],["تحليل السطر","Analyze line"],["تعديل التحليل","Edit analysis"],["تحليل مبلغ السطر","Analyze line amount"],["اختر بندًا","Select an item"],["إضافة توزيع","Add allocation"],["حذف التوزيع","Remove allocation"],["تطبيق التوزيع","Apply allocation"],["النسبة %","Percentage %"],["الربحية حسب البند ومركز التكلفة","Profitability by item and cost center"],["جميع المراكز","All centers"],["بلا مركز","No center"],["اسم المنشأة","Company name"],["شعار الشركة","Company logo"],["حفظ بيانات المنشأة","Save company details"],["تنزيل نسخة الشركة النشطة","Download active company backup"],["حالة الوصول والربط","Access and integration status"],["دليل العملاء والموردين","Customer and supplier directory"],["حفظ الطرف","Save contact"],["الصفة","Role"],["عميل","Customer"],["مورد","Supplier"],["1. رأس الفاتورة","1. Invoice header"],["1. رأس فاتورة المشتريات","1. Purchase invoice header"],["2. بنود الفاتورة","2. Invoice items"],["2. بنود المشتريات","2. Purchase items"],["3. الإجماليات والضريبة","3. Totals and tax"],["3. الملخص المالي والضريبي","3. Financial and tax summary"],["4. البيانات البنكية والاعتماد","4. Banking details and approval"],["4. المرفقات والاعتمادات","4. Attachments and approvals"],["فاتورة مستخلص مقاولات وقوى عاملة","Contracting and manpower progress invoice"],["فاتورة مشتريات ضريبية","Purchase tax invoice"],["المستخلصات المحفوظة","Saved progress invoices"],["المستندات المرحلة","Posted documents"],["حفظ وترحيل داخلي","Save and post internally"],["اعتماد المطابقة","Approve matching"],["اعتماد مالي وترحيل","Finance approval and posting"],["معاينة الطباعة","Print preview"],["عرض المستخلص","View progress invoice"],["حجز الضمان %","Retention %"],["الكمية","Quantity"],["سعر الوحدة","Unit price"],["الكود","Code"],["الوصف","Description"],["فاتورة المورد الضريبية (PDF)","Supplier tax invoice (PDF)"],["أمر الشراء أو العقد (PDF)","Purchase order or contract (PDF)"],["محضر الاستلام أو كشف الساعات (PDF)","Delivery note or timesheet (PDF)"],["ضريبة مدخلات قابلة للاسترداد","Recoverable input VAT"],["اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.","Read the invoice from an image or enter it manually, then review the journal entry before posting."],["اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.","Select an industry to set up cost centers and allocation rules."],["يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.","Split the line across items. The percentages in each list must total 100%."],["دفتر | الفواتير والمحاسبة","Daftar | Invoicing and Accounting"]]);
  const attributes = ["aria-label", "title", "placeholder", "alt"];
  const originals = new WeakMap();
  const localeKey = "daftar.ui.language";

@@ -4,6 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
+.sales-tax-sheet{font-size:10pt;background:#fff;color:#182923}
+.sales-tax-sheet .progress-print-head{align-items:center;justify-content:space-between}
+.sales-tax-sheet .sales-tax-logo{max-width:105px;max-height:66px;object-fit:contain}
+.sales-tax-sheet th{background:#f2f5f3}
+.sales-tax-sheet .progress-foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sales-tax-sheet .progress-foot,.sales-tax-sheet .progress-approval{break-inside:avoid}
+.sales-tax-sheet :is(th,td){white-space:normal;overflow-wrap:anywhere}
+@media print{.sales-tax-sheet{padding:0;border:0}.sales-tax-sheet thead{display:table-header-group}.sales-tax-sheet tr{break-inside:avoid}}
+
 @media print{#budgetForm,#budgetPrint,#hrEmployees form,#hrEmployees .hr-actions,#hrEmployeeList :is(th,td):last-child{display:none!important}}
 .tax-journal-items{margin-block-start:10pt}
 .tax-journal-items{margin-block-start:8pt}
@@ -930,10 +939,14 @@ function copyPostedInvoiceToInput(entry){
  field("number").focus();
  status("جهّزت نسخة للإدخال. أدخل رقمًا جديدًا قبل الترحيل.");
 }
-function printPostedInvoice(entry){
+async function printPostedInvoice(entry){
  const doc=entry.doc,source=doc.bill||doc.progress;
+ const sheet=$("postedInvoicePrint");
+ const salesTax=doc.type==="sale"&&doc.taxable;
+ sheet.className=salesTax?"progress-sheet sales-tax-sheet":"";
  const details=source?.items?.length?table(["الوصف","الكمية","سعر الوحدة"],source.items.map(item=>[item.description,item.quantity,item.rate])):"";
- $("postedInvoicePrint").innerHTML="<h2>"+esc(documentTypes[doc.type]||"فاتورة")+"</h2>"+table(["البيانات","القيمة"],postedInvoiceDetails(entry))+details;
+ if(salesTax)await renderSavedSalesTaxInvoice(sheet,entry);
+ else sheet.innerHTML="<h2>"+esc(documentTypes[doc.type]||"فاتورة")+"</h2>"+table(["البيانات","القيمة"],postedInvoiceDetails(entry))+details;
  $("invoiceLookupDialog").close();
  document.body.classList.add("print-posted-invoice");
  try{window.print();}finally{document.body.classList.remove("print-posted-invoice");}
@@ -973,6 +986,11 @@ function invoiceData(){
  doc.recover=!field("recover").disabled&&field("recover").checked;
  doc.analytics=readAnalyticButton(invoice);
  doc.description=doc.description.trim();
+ if(doc.type==="sale"&&doc.taxable){
+  doc.timestamp=new Date().toISOString();
+  doc.registration=state.company.registration||"";
+  doc.sellerAddress=state.company.address||"";
+ }
  doc.retention=doc.retention||"0";
  if(doc.type==="purchase"&&$("invoiceStockItem").value){
   const warehouse=stockData().warehouses.find(item=>item.code===$("invoiceWarehouse").value);
@@ -2618,18 +2636,41 @@ function progressPosting(data,doc,total,serial){
  const entry=validateEntry({...data,accounts},{kind:"invoice",date:doc.date,flow:"",memo:doc.narration,doc:invoiceDoc,signature:JSON.stringify(["sale",doc.sellerVat,serial.number.toLowerCase()]),lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center,reference:serial.number,remarks:doc.project}))});
  return {...data,accounts,progressSequence:serial.sequence,entries:[...data.entries,{...entry,id:nextId(data)}]};
 }
+function savedSalesTaxData(entry){
+ const invoice=entry.doc,source=invoice.progress;
+ const meta={...invoice,...source,number:invoice.number,Journal_Entry_Number:invoiceJournalNumber(entry),narration:source?.narration||invoice.description||entry.memo||""};
+ if(source?.items?.length)return {meta,total:progressTotals(source.items,source.retentionRate)};
+ const gross=amount(invoice.total),vat=amount(invoice.vat||"0"),subtotal=gross-vat,retention=amount(invoice.retention||"0");
+ const quantity=Number(invoice.stockQuantity||0)/1000;
+ const lines=[{code:invoice.stockItem||invoice.account||"—",description:meta.narration,quantity:quantity||"—",rate:quantity?centsText(Math.round(subtotal/quantity)):null,total:subtotal}];
+ return {meta,total:{gross,vat,subtotal,retention,net:gross-retention,lines}};
+}
+async function renderSavedSalesTaxInvoice(sheet,entry){
+ const {meta,total}=savedSalesTaxData(entry);
+ await renderSalesTaxSheet(sheet,meta,total,true);
+}
 async function renderProgressSheet(doc,total,saved=false){
- const qrData=progressQr(doc,total);
  const sheet=$("progressSheet");
+ sheet.classList.add("sales-tax-sheet");
+ await renderSalesTaxSheet(sheet,doc,total,saved);
+ sheet.hidden=false;$("progressPrint").hidden=false;
+}
+async function renderSalesTaxSheet(sheet,doc,total,saved){
+
  const value=number=>number?money(amount(number)):"";
  const customer=table(["العميل / Customer","البيانات / Details"],[["الاسم / Name",doc.buyer],["الرقم الضريبي / VAT No.",doc.buyerVat],["العنوان / Address",doc.buyerAddress],["المشروع / Project",doc.project],["قيمة العقد / Project value",value(doc.projectValue)]]);
  const meta=table(["الفاتورة / Invoice","البيانات / Details"],[["الرقم / Inv. No.",saved?doc.number:"مسودة · "+doc.number],...(saved?[["رقم القيد / Journal No.",doc.Journal_Entry_Number||"—"]]:[]),["التاريخ / Date",doc.date],["تاريخ التوريد / Supply date",doc.supplyDate],["مركز التكلفة / Cost center",doc.center],["البيان / Narration",doc.narration]]);
- const lines=table(["الكود / Code","الوصف / Description","الكمية / Qty","السعر / Rate","الإجمالي / Total"],total.lines.map(item=>[item.code,item.description,item.quantity,money(amount(item.rate)),money(item.total)]));
- const bank=table(["التحويل البنكي / Bank transfer","البيانات / Details"],[["البنك / Bank",doc.bank],["المستفيد / Beneficiary",doc.beneficiary],["الآيبان / IBAN",doc.iban]]);
- sheet.innerHTML='<div class="progress-print-head"><div><h3>'+esc(doc.seller)+'</h3><p>'+esc(doc.sellerAddress)+'</p><p>VAT No. / الرقم الضريبي: <bdi>'+esc(doc.sellerVat)+'</bdi><br>CR / السجل التجاري: <bdi>'+esc(doc.registration)+'</bdi>'+(doc.capital?'<br>رأس المال / Capital: '+esc(value(doc.capital))+' SAR':'')+'</p></div><div class="progress-qr"><div data-progress-qr></div><p data-qr-caption>QR للمعاينة الداخلية</p></div></div><h3 class="progress-print-title">فاتورة ضريبية / TAX INVOICE</h3><p class="progress-print-title">نسخة داخلية · Internal copy · غير معتمدة من منصة فاتورة</p><div class="progress-parties">'+customer+meta+'</div>'+lines+'<div class="progress-foot">'+progressTotalsTable(total,doc.retentionRate)+'<div><p><strong>صافي المستحق كتابةً</strong></p><p>'+esc(progressWords(total.net,true))+'</p><p dir="ltr">'+esc(progressWords(total.net,false))+'</p>'+bank+'</div></div><div class="progress-approval"><span>المحاسب / Accountant: '+esc(doc.accountant||"________")+'</span><span>التوقيع / Signature: '+esc(doc.signature||"________")+'</span><span>المستلم / Received by: '+esc(doc.received||"________")+'</span><span>التاريخ / Date: '+esc(doc.receivedDate||"________")+'</span></div>';
- sheet.hidden=false;$("progressPrint").hidden=false;
+ const lines=table(["الكود / Code","الوصف / Description","الكمية / Qty","السعر / Rate","الإجمالي / Total"],total.lines.map(item=>[item.code,item.description,item.quantity,item.rate?money(amount(item.rate)):"—",money(item.total)]));
+ const bank=doc.bank||doc.beneficiary||doc.iban?table(["التحويل البنكي / Bank transfer","البيانات / Details"],[["البنك / Bank",doc.bank],["المستفيد / Beneficiary",doc.beneficiary],["الآيبان / IBAN",doc.iban]]):"";
+ const logo=state.company.logo?'<img class="sales-tax-logo" alt="" src="'+esc(state.company.logo)+'">':"";
+ sheet.innerHTML='<div class="progress-print-head"><div><h3>'+esc(doc.seller)+'</h3><p>'+esc(doc.sellerAddress)+'</p><p>VAT No. / الرقم الضريبي: <bdi>'+esc(doc.sellerVat)+'</bdi><br>CR / السجل التجاري: <bdi>'+esc(doc.registration)+'</bdi>'+(doc.capital?'<br>رأس المال / Capital: '+esc(value(doc.capital))+' SAR':'')+'</p></div><div class="progress-qr"><div data-progress-qr></div><p data-qr-caption>QR للمعاينة الداخلية</p></div>'+logo+'</div><h3 class="progress-print-title">فاتورة ضريبية / TAX INVOICE</h3><p class="progress-print-title">نسخة داخلية · Internal copy · غير معتمدة من منصة فاتورة</p><div class="progress-parties">'+customer+meta+'</div>'+lines+'<div class="progress-foot">'+progressTotalsTable(total,doc.retentionRate)+'<div><p><strong>صافي المستحق كتابةً</strong></p><p>'+esc(total.net>=0?progressWords(total.net,true):"—")+'</p><p dir="ltr">'+esc(total.net>=0?progressWords(total.net,false):"—")+'</p>'+bank+'</div></div><div class="progress-approval"><span>المحاسب / Accountant: '+esc(doc.accountant||"________")+'</span><span>التوقيع / Signature: '+esc(doc.signature||"________")+'</span><span>المستلم / Received by: '+esc(doc.received||"________")+'</span><span>التاريخ / Date: '+esc(doc.receivedDate||"________")+'</span></div>';
  const qr=sheet.querySelector("[data-progress-qr]"),caption=sheet.querySelector("[data-qr-caption]");
+ if(!doc.timestamp||!doc.sellerVat){
+  caption.textContent="—";
+  return;
+ }
  try{
+  const qrData=progressQr(doc,total);
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
   new QRCode(qr,{text:qrData,width:116,height:116,correctLevel:QRCode.CorrectLevel.M});
  }catch{caption.textContent="تعذّر رسم QR. أعد فتح المعاينة عند توفر الاتصال.";}

@@ -4,6 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
+#chart .chart-branch{display:inline-flex;align-items:baseline;gap:6px;text-align:start;min-height:auto;padding:2px 4px;border:0;background:transparent;color:#145640;font-weight:700}
+#chart .chart-branch:hover{text-decoration:underline}
+#chart .chart-branch-arrow{display:inline-block;width:1em;font-size:.75em}
+html[dir=ltr] #chart .chart-branch[aria-expanded=false] .chart-branch-arrow{transform:scaleX(-1)}
+
 .module-switcher{display:flex;gap:5px}.module-switcher button{padding:5px 12px}.module-switcher [aria-pressed=true]{color:white;background:#14614a;border-color:#14614a}.module-sidebar{display:grid;gap:7px}.module-sidebar details{border:1px solid #dce8e1;border-radius:8px;padding:5px}.module-sidebar summary{cursor:pointer;padding:5px;font-weight:700}.module-nav-group{display:grid;gap:3px;margin-block:6px}.module-nav-group strong{padding-inline:8px;font-size:.78rem;color:#49645a}.module-sidebar button{width:100%;text-align:start;font-size:.82rem;padding:5px 8px}.trade-ledger-only :is(#tradeContact,#tradeContacts,#tradeDraftTitle,#tradeDraft,#tradeDrafts){display:none!important}
 @media print{#commercialFrom,#commercialTo,#commercialGroup,#commercialPrint,#hrReportPrint{display:none!important}}
 
@@ -1790,27 +1795,74 @@ function openChartAccount(account){
  $("removeAccount").hidden=!account||chartHasPosted(state,account.code)||state.accounts.some(child=>child.parent===account.code)||coreAccountCodes.has(account.code)||chartReferenced(state,account.code);
  updateChartForm(!account);
 }
+const expandedChartAccounts=new Set();
+function chartTreeRows(accounts){
+ const byCode=new Map(accounts.map(account=>[account.code,account]));
+ const children=new Map();
+ for(const account of accounts){
+  const parent=byCode.has(account.parent)?account.parent:"";
+  if(!children.has(parent))children.set(parent,[]);
+  children.get(parent).push(account);
+ }
+ const category=group=>assetGroups.includes(group)?0:liabilityGroups.includes(group)?1:group==="equity"?2:group==="revenue"?3:4;
+ const byNumber=(a,b)=>a.code.localeCompare(b.code,"en",{numeric:true});
+ for(const [parent,list] of children){
+  list.sort((a,b)=>(parent?0:category(a.group)-category(b.group))||byNumber(a,b));
+ }
+ const rows=[],visited=new Set();
+ function visit(account,depth,parent){
+  if(visited.has(account.code))return;
+  visited.add(account.code);
+  const branch=children.get(account.code)||[];
+  rows.push({account,depth,parent,hasChildren:branch.length>0});
+  for(const child of branch)visit(child,depth+1,account.code);
+ }
+ for(const root of children.get("")||[])visit(root,0,"");
+ return rows;
+}
 function renderChartAccounts(){
  chartParentOptions();
  $("seedCompanyChart").hidden=Boolean(state.accounts.length||state.entries.length);
- const rows=[];
- function visit(parent,depth){
-  for(const account of state.accounts.filter(item=>item.parent===parent)){
-   const name="  ".repeat(depth)+(depth?"↳ ":"")+account.name;
-   rows.push([account.code,name,groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category]||"—",accountIsCash(account)?"نعم":"—",journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",account.code]);
-   visit(account.code,depth+1);
+ const tree=chartTreeRows(state.accounts),chart=$("chart");
+ const rows=tree.map(({account})=>[account.code,account.name,groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category]||"—",accountIsCash(account)?"نعم":"—",journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",""]);
+ chart.innerHTML=table(["رمز الحساب","الاسم","التصنيف","القائمة","الطبيعة","IFRS 18","نقد","التدفق الافتراضي","الحركة","الحالة","الإجراء"],rows);
+ const elements=Array.from(chart.querySelectorAll("tbody tr"));
+ function syncVisibility(){
+  const visible=new Set();
+  tree.forEach(({account,parent},index)=>{
+   const shown=!parent||(visible.has(parent)&&expandedChartAccounts.has(parent));
+   elements[index].hidden=!shown;
+   if(shown)visible.add(account.code);
+  });
+ }
+ tree.forEach(({account,depth,hasChildren},index)=>{
+  const row=elements[index],nameCell=row.cells[1];
+  nameCell.style.paddingInlineStart=(8+depth*16)+"px";
+  if(hasChildren){
+   const toggle=document.createElement("button"),icon=document.createElement("span");
+   toggle.type="button";toggle.className="chart-branch";icon.className="chart-branch-arrow";
+   icon.setAttribute("aria-hidden","true");
+   toggle.append(icon,document.createTextNode(account.name));nameCell.replaceChildren(toggle);
+   function syncToggle(){
+    const open=expandedChartAccounts.has(account.code);
+    toggle.setAttribute("aria-expanded",String(open));
+    icon.textContent=open?"▼":"◀";
+   }
+   toggle.onclick=()=>{
+    if(expandedChartAccounts.has(account.code))expandedChartAccounts.delete(account.code);
+    else expandedChartAccounts.add(account.code);
+    syncToggle();
+    syncVisibility();
+   };
+   syncToggle();
   }
- }
- visit("",0);
- $("chart").innerHTML=table(["رمز الحساب","الاسم","التصنيف","القائمة","الطبيعة","IFRS 18","نقد","التدفق الافتراضي","الحركة","الحالة","الإجراء"],rows);
- for(const row of $("chart").querySelectorAll("tbody tr")){
-  const cell=row.lastElementChild;
-  const account=state.accounts.find(item=>item.code===cell.textContent);
-  const button=document.createElement("button");button.type="button";button.textContent="تعديل";
-  button.setAttribute("aria-label","تعديل الحساب "+account.code);
-  button.onclick=()=>{openChartAccount(account);chartField("name").focus();};
-  cell.replaceChildren(button);
- }
+  const edit=document.createElement("button");
+  edit.type="button";edit.textContent="تعديل";
+  edit.setAttribute("aria-label","تعديل الحساب "+account.code);
+  edit.onclick=()=>{openChartAccount(account);chartField("name").focus();};
+  row.lastElementChild.replaceChildren(edit);
+ });
+ syncVisibility();
 }
 $("groups").onchange=()=>updateChartForm(true);
 $("accountParent").onchange=()=>updateChartForm(true);

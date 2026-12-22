@@ -12,7 +12,7 @@
 #chart .chart-branch-arrow{display:inline-block;width:1em;font-size:.75em}
 html[dir=ltr] #chart .chart-branch[aria-expanded=false] .chart-branch-arrow{transform:scaleX(-1)}
 
-.module-switcher{display:flex;gap:5px}.module-switcher button{padding:5px 12px}.module-switcher [aria-pressed=true]{color:white;background:#14614a;border-color:#14614a}.module-sidebar{display:grid;gap:7px}.module-sidebar details{border:1px solid #dce8e1;border-radius:8px;padding:5px}.module-sidebar summary{cursor:pointer;padding:5px;font-weight:700}.module-nav-group{display:grid;gap:3px;margin-block:6px}.module-nav-group strong{padding-inline:8px;font-size:.78rem;color:#49645a}.module-sidebar button{width:100%;text-align:start;font-size:.82rem;padding:5px 8px}.trade-ledger-only :is(#tradeContact,#tradeContacts,#tradeDraftTitle,#tradeDraft,#tradeDrafts){display:none!important}
+.module-switcher{display:flex;gap:5px}.module-switcher button{padding:5px 12px}.module-switcher [aria-pressed=true]{color:white;background:#14614a;border-color:#14614a}.module-sidebar{display:grid;gap:7px}.module-sidebar details{border:1px solid #dce8e1;border-radius:8px;padding:5px}.module-sidebar summary{cursor:pointer;padding:5px;font-weight:700}.module-nav-group{display:grid;gap:3px;margin-block:6px}.module-nav-group strong{padding-inline:8px;font-size:.78rem;color:#49645a}.module-sidebar button{width:100%;text-align:start;font-size:.82rem;padding:5px 8px}.module-sidebar .module-subgroup{margin-block:5px;border-color:rgba(220,232,225,.35);padding:4px;display:grid;gap:4px}.module-sidebar .module-subgroup:not([open]){display:block}.module-sidebar .module-subgroup summary{font-size:.8rem;padding:5px 4px}.module-sidebar .module-subgroup button{margin-block:3px}.module-sidebar .module-area-link{border:1px solid #dce8e1;border-radius:8px;padding:10px;background:transparent;color:inherit;font-size:.9rem;font-weight:700}.module-sidebar .module-area-link:hover{background:#18473c}.module-sidebar button[aria-current="page"]{background:#c8f2dc;color:#114534;font-weight:700}#reports .report-controls{margin-block-end:12px}#reports .report-controls select{max-width:100%}.trade-ledger-only :is(#tradeContact,#tradeContacts,#tradeDraftTitle,#tradeDraft,#tradeDrafts){display:none!important}
 @media print{#commercialFrom,#commercialTo,#commercialGroup,#commercialPrint,#hrReportPrint{display:none!important}}
 
 @media print{#budgetForm,#budgetPrint,#hrEmployees form,#hrEmployees .hr-actions,#hrEmployeeList :is(th,td):last-child{display:none!important}}
@@ -373,17 +373,19 @@ body.company-entry{display:block;background:#eaf2ed}
 </details>
 </section>
 <section id="reports" hidden>
-<h2>التقارير والإقفال</h2>
-<div class="row"><label>السنة المالية الميلادية<input id="year" type="number" min="1900" max="9998"></label>
-<label>التقرير<select id="reportType"></select></label>
-<button id="print">طباعة التقرير</button></div>
-<div class="row" id="monthClosing">
+<h2>ميزان المراجعة والقوائم المالية</h2>
+<div class="row report-controls"><label>التقرير<select id="statementType"><optgroup label="تقارير حسب الفترة"><option value="trial">ميزان المراجعة</option><option value="income">قائمة الدخل</option><option value="position">قائمة المركز المالي</option></optgroup><optgroup label="تقارير السنة المالية"><option value="annual-before">ميزان المراجعة قبل التسويات</option><option value="annual-after">ميزان المراجعة بعد التسويات</option><option value="annual-post">ميزان المراجعة بعد الإقفال</option><option value="annual-income">قائمة الدخل التفصيلية (سنوية)</option><option value="annual-position">قائمة المركز المالي التفصيلية (سنوية)</option><option value="annual-equity">قائمة التغيرات في حقوق الملكية</option><option value="annual-cash">قائمة التدفقات النقدية</option><option value="annual-ratios">التحليل المالي</option></optgroup></select></label></div>
+<div id="periodStatementPanel"><div class="row report-controls"><label>من تاريخ<input id="statementFrom" type="date"></label><label>إلى تاريخ<input id="statementTo" type="date"></label><label>مركز التكلفة / الفرع<select id="statementCenter"></select></label><label>مستوى العرض<select id="statementLevel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select></label><label><input id="statementHideZero" type="checkbox" checked>إخفاء الحسابات الصفرية</label><label>المقارنة<select id="statementCompare"><option value="">بدون مقارنة</option><option value="month">الشهر السابق</option><option value="year">السنة السابقة</option><option value="center">مركز تكلفة آخر</option></select></label><label id="statementCompareCenterLabel" hidden>المركز المقارن<select id="statementCompareCenter"></select></label><button id="statementPrint">طباعة / PDF</button><button id="statementExport">تصدير إلى Excel (CSV)</button></div><p id="statementPeriod"></p><div id="statementResults"></div><output id="statementCheck"></output></div>
+<div id="annualStatementPanel" hidden>
+<div class="row report-controls"><label>السنة المالية الميلادية<input id="year" type="number" min="1900" max="9998"></label><select id="reportType" hidden aria-hidden="true" tabindex="-1"></select><button id="print">طباعة التقرير</button></div>
+<div id="report"></div>
+</div>
+</section>
+<section id="financialClosing" hidden><h2>إقفال السنة المالية</h2><div class="row" id="monthClosing">
 <label>دورية الإقفال<select id="closingCadence"><option value="1">شهري · شهر واحد</option><option value="3">ربع سنوي · 3 أشهر</option><option value="6">نصف سنوي · 6 أشهر</option><option value="12">سنوي · 12 شهرًا</option></select></label>
 <label>شهر ضمن الفترة<input id="closingMonth" type="month"></label>
 <button id="closeMonth" type="button">إقفال الفترة</button><output id="closedMonths" aria-live="polite"></output>
-</div>
-<div id="report"></div>
-</section>
+</div></section>
 <section id="costing" hidden>
 <h2>محرك التكاليف والربحية</h2>
 <div id="costTemplate" class="ledger-panel" hidden><p>اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.</p><form id="costTemplateForm" class="row"><label>القطاع<select name="sector" id="costSector"></select></label><button class="primary">تهيئة المراكز</button></form></div>
@@ -413,7 +415,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3 id="analyticDialogTitle">تحليل مبلغ السطر</h3><p class="muted">يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.</p><div id="analyticSplitRows"></div><p id="analyticError" role="alert"></p><div class="row"><button class="primary" type="submit">تطبيق التوزيع</button><button id="analyticCancel" type="button">إلغاء</button></div>
 </form></dialog>
 <section id="settings" hidden>
-<h2>المنشأة والمراجع</h2>
+<h2>المنشآت والفروع</h2>
 <form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
@@ -462,7 +464,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
 <section id="vatReport" hidden><h2>إقرار ضريبة القيمة المضافة</h2>
 <div class="row report-controls"><strong id="vatCompany"></strong><label>نوع الفترة<select id="vatCadence"><option value="1">شهرية</option><option value="3">ربع سنوية</option></select></label><label>شهر ضمن الفترة<input id="vatMonth" type="month"></label><label>مركز التكلفة / الفرع<select id="vatCenter"></select></label><button id="vatPrint">طباعة / PDF</button><button id="vatExport">تصدير إلى Excel (CSV)</button><button id="vatApprove" class="primary">اعتماد الإقرار وتوليد قيد التسوية</button></div>
-<p class="muted" id="vatPeriodLabel"></p><div id="vatResults"></div><div id="vatReconciliation"></div><output id="vatWarning" role="status"></output><p class="muted">تعتمد النتائج على القيود المرحلة. تُراجع تصحيحات وأرصدة الفترات السابقة (14 و15) في البوابة قبل تقديم الإقرار. اعتماد الفترة إجراء داخلي.</p></section><section id="financialStatements" hidden><h2>التقارير المالية الختامية</h2><div class="row report-controls"><label>التقرير<select id="statementType"><option value="trial">ميزان المراجعة</option><option value="income">قائمة الدخل</option><option value="position">قائمة المركز المالي</option></select></label><label>من تاريخ<input id="statementFrom" type="date"></label><label>إلى تاريخ<input id="statementTo" type="date"></label><label>مركز التكلفة / الفرع<select id="statementCenter"></select></label><label>مستوى العرض<select id="statementLevel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select></label><label><input id="statementHideZero" type="checkbox" checked>إخفاء الحسابات الصفرية</label><label>المقارنة<select id="statementCompare"><option value="">بدون مقارنة</option><option value="month">الشهر السابق</option><option value="year">السنة السابقة</option><option value="center">مركز تكلفة آخر</option></select></label><label id="statementCompareCenterLabel" hidden>المركز المقارن<select id="statementCompareCenter"></select></label><button id="statementPrint">طباعة / PDF</button><button id="statementExport">تصدير إلى Excel (CSV)</button></div><p id="statementPeriod"></p><div id="statementResults"></div><output id="statementCheck"></output></section>
+<p class="muted" id="vatPeriodLabel"></p><div id="vatResults"></div><div id="vatReconciliation"></div><output id="vatWarning" role="status"></output><p class="muted">تعتمد النتائج على القيود المرحلة. تُراجع تصحيحات وأرصدة الفترات السابقة (14 و15) في البوابة قبل تقديم الإقرار. اعتماد الفترة إجراء داخلي.</p></section>
 <section id="commercialReport" hidden><h2 id="commercialTitle"></h2>
 <div class="row"><label>من تاريخ<input type="date" id="commercialFrom"></label><label>إلى تاريخ<input type="date" id="commercialTo"></label><label>التجميع حسب<select id="commercialGroup"><option value="party">العميل أو المورد</option><option value="item">الصنف</option><option value="center">مركز التكلفة</option></select></label><button id="commercialPrint">طباعة التقرير</button></div><div id="commercialResults"></div></section>
 <section id="hrAttendance" hidden><h2>الحضور والانصراف والإجازات</h2>
@@ -1274,7 +1276,7 @@ function save(next,explicitAudit=[]){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"إقرار ضريبة القيمة المضافة",financialStatements:"التقارير المالية الختامية",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"ميزان المراجعة والقوائم المالية",financialClosing:"إقفال السنة المالية",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشآت والفروع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"إقرار ضريبة القيمة المضافة",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
@@ -1283,7 +1285,7 @@ sectionIcons.costing=sectionIcons.reports;
 sectionIcons.analytics=sectionIcons.ledger;
 sectionIcons.budgets=sectionIcons.reports;
 sectionIcons.inventory=sectionIcons.ledger;
-sectionIcons.trade=sectionIcons.invoice;sectionIcons.vatReport=sectionIcons.reports;sectionIcons.financialStatements=sectionIcons.reports;
+sectionIcons.trade=sectionIcons.invoice;sectionIcons.vatReport=sectionIcons.reports;sectionIcons.financialClosing=sectionIcons.settings;
 sectionIcons.commercialReport=sectionIcons.reports;sectionIcons.hrAttendance=sectionIcons.settings;sectionIcons.hrReports=sectionIcons.reports;sectionIcons.localPermissions=sectionIcons.settings;sectionIcons.depreciation=sectionIcons.ledger;sectionIcons.auditLog=sectionIcons.reports;
 for(const id of ["hrEmployees","hrOrganization","hrSalary","hrAccounting"])sectionIcons[id]=sectionIcons.settings;
 for(const [id,label] of Object.entries(sections)){
@@ -1354,7 +1356,7 @@ function invoiceAccounts(reset=false){
 }
 function applyCompany(){
  const sale=field("type").value.startsWith("sale");
- $("invoiceCompanyHint").textContent=(sale?"أدخل بيانات العميل. ":"أدخل بيانات المورد. ")+(state.company.name?"المنشأة النشطة: "+state.company.name+".":"أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل الترحيل.");
+ $("invoiceCompanyHint").textContent=(sale?"أدخل بيانات العميل. ":"أدخل بيانات المورد. ")+(state.company.name?"المنشأة النشطة: "+state.company.name+".":"أضف اسم منشأتك من قسم «المنشآت والفروع» قبل الترحيل.");
 }
 let invoiceSale=field("type").value.startsWith("sale");
 field("type").onchange=()=>{
@@ -1446,7 +1448,7 @@ $("invoiceLookup").onsubmit=action(event=>{
  }
 });
 function invoiceData(){
- if(!state.company.name.trim())throw Error("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل اعتماد الفاتورة.");
+ if(!state.company.name.trim())throw Error("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل اعتماد الفاتورة.");
  const {partyName,partyVat,...doc}=Object.fromEntries(new FormData(invoice));
  assertNotFuture(doc.date);
  Object.assign(doc,invoiceParties(doc.type,state.company,partyName,partyVat));
@@ -2932,7 +2934,7 @@ function refresh(){
  if(!$("ledgerAccount").value)$("ledgerAccount").value=systemAccountCode(state.accounts,"101");
  renderChartAccounts();
  ledger();
- renderReport();
+ if(activeSection==="reports")renderUnifiedReports();else renderReport();
  updateMonthClosing();
  refreshJournalToolbar();
 }
@@ -4625,7 +4627,8 @@ function showErpModule(section){
  if(section==="inventory")renderStock();
  if(section==="trade")renderTrade();
  if(section==="vatReport")renderVatSummary();
- if(section==="financialStatements")renderStatements();
+ if(section==="reports")renderUnifiedReports();
+ if(section==="financialClosing")updateMonthClosing();
 }
 
 const budgetForm=$("budgetForm");
@@ -5129,7 +5132,15 @@ function renderStatements(){
  $("statementCheck").textContent=report.check;
 }
 $("statementFrom").value=today.slice(0,4)+"-01-01";$("statementTo").value=today;
-for(const id of ["statementType","statementFrom","statementTo","statementCenter","statementLevel","statementHideZero","statementCompare","statementCompareCenter"])$(id).onchange=action(renderStatements);
+function renderUnifiedReports(){
+ const type=$("statementType").value,annual=type.startsWith("annual-");
+ $("periodStatementPanel").hidden=annual;
+ $("annualStatementPanel").hidden=!annual;
+ if(annual){$("reportType").value=type.slice(7);renderReport();}
+ else renderStatements();
+}
+$("statementType").onchange=action(renderUnifiedReports);
+for(const id of ["statementFrom","statementTo","statementCenter","statementLevel","statementHideZero","statementCompare","statementCompareCenter"])$(id).onchange=action(renderStatements);
 $("statementPrint").onclick=()=>window.print();
 $("statementExport").onclick=()=>{if(currentStatement)reportExport("financial-"+$("statementType").value,currentStatement.headers,currentStatement.rows);};
 
@@ -5189,11 +5200,13 @@ const financeLabels={
   ["الأستاذ",[["كشوف حسابات الموردين","trade","ledger"]]],
   ["التقارير",[["تقارير المشتريات","commercialReport"]]]
  ]],
+ inventory:["المخزون والأصناف",[]],
  general:["المحاسبة العامة",[
-  ["اليومية",[["القيود اليدوية","journal"]]],
-  ["الأستاذ",[["شجرة الحسابات والأستاذ","ledger"],["تشغيل إهلاك الأصول الثابتة","depreciation"]]],
-  ["التقارير",[["ميزان المراجعة والقوائم المالية","reports"],["إقرار ضريبة القيمة المضافة","vatReport"],["التقارير المالية الختامية","financialStatements"]]],
-  ["الإدارة",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"],["المخزون والأصناف","inventory"],["المنشأة والمراجع","settings"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
+  ["العمليات اليومية",[["قيود اليومية","journal"]]],
+  ["الحسابات والأصول",[["شجرة الحسابات والأستاذ","ledger"],["تشغيل إهلاك الأصول الثابتة","depreciation"]]],
+  ["التحليل والموازنات",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"]]],
+  ["التقارير والضرائب",[["ميزان المراجعة والقوائم المالية","reports"],["إقرار ضريبة القيمة المضافة","vatReport"]]],
+  ["الإعدادات والرقابة",[["إقفال السنة المالية","financialClosing"],["المنشآت والفروع","settings"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
  ]]
 };
 const hrLabels=[
@@ -5224,11 +5237,16 @@ function sidebarButton(label,section,area,mode){
 function initModuleSidebar(){
  const finance=$("financeSidebar"),hr=$("hrSidebar");
  for(const [area,[label,groups]] of Object.entries(financeLabels)){
+  if(area==="inventory"){
+   const button=sidebarButton(label,"inventory",area);button.className="module-area-link";finance.append(button);continue;
+  }
   const details=document.createElement("details"),summary=document.createElement("summary");
   details.dataset.area=area;details.open=area==="sales";summary.textContent=label;details.append(summary);
   for(const [heading,routes] of groups){
-   const group=document.createElement("div"),title=document.createElement("strong");
-   group.className="module-nav-group";title.textContent=heading;group.append(title);
+   const collapsible=area==="general";
+   const group=document.createElement(collapsible?"details":"div"),title=document.createElement(collapsible?"summary":"strong");
+   group.className=collapsible?"module-subgroup":"module-nav-group";title.textContent=heading;group.append(title);
+   if(collapsible)group.name="general-accounting-groups";
    for(const [name,section,mode] of routes)group.append(sidebarButton(name,section,area,mode));
    details.append(group);
   }
@@ -5239,7 +5257,7 @@ function initModuleSidebar(){
 function renderModuleSidebar(section){
  const hr=hrSections.has(section);
  const voucherArea=section==="journal"&&selectedSidebarRoute?.section==="journal"&&selectedSidebarRoute.mode?selectedSidebarRoute.area:null;
- const area=hr?"hr":voucherArea|| (section==="progress"?"sales":section==="purchaseBills"?"purchases":["invoice","trade","commercialReport"].includes(section)?invoiceModule:"general");
+ const area=hr?"hr":voucherArea|| (section==="inventory"?"inventory":section==="progress"?"sales":section==="purchaseBills"?"purchases":["invoice","trade","commercialReport"].includes(section)?invoiceModule:"general");
  $("financeSidebar").hidden=hr;$("hrSidebar").hidden=!hr;
  for(const button of $("moduleSwitcher").querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.dataset.module===(hr?"hr":"finance")));
  const nav=$(hr?"hrSidebar":"financeSidebar");
@@ -5250,8 +5268,7 @@ function renderModuleSidebar(section){
   button.setAttribute("aria-current",button===selected?"page":"false");
   button.setAttribute("aria-selected",String(button===selected));
  }
- const group=selected?.closest("details");
- if(group)group.open=true;
+ for(let group=selected?.closest("details");group;group=group.parentElement.closest("details"))group.open=true;
 }
 initModuleSidebar();
 $("moduleSwitcher").onclick=event=>{
@@ -5515,7 +5532,8 @@ renderLocalProfiles();
 showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();
-const restoredSection=sessionStorage.getItem(companySessionKey+".section");
+const savedSection=sessionStorage.getItem(companySessionKey+".section");
+const restoredSection=savedSection==="financialStatements"?"reports":savedSection;
 sessionStorage.removeItem(companySessionKey+".section");
 if(Object.hasOwn(sections,restoredSection))$("nav").children[Object.keys(sections).indexOf(restoredSection)].click();
 $("companyEntry").hidden=companyEntered;
@@ -6121,8 +6139,8 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("أدخل نسب التأمينات المعتمدة للموظف والشركة.","Enter the approved employee and employer insurance rates.");
  translations.set("أرفق","Attach");
  translations.set("أرفق ملف PDF صالحًا في خانة","Attach a valid PDF in field");
- translations.set("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل اعتماد الفاتورة.","Add your company's name in Company and References before approving the invoice.");
- translations.set("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل الترحيل.","Add your company's name in Company and References before posting.");
+ translations.set("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل اعتماد الفاتورة.","Add your company's name in Company and References before approving the invoice.");
+ translations.set("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل الترحيل.","Add your company's name in Company and References before posting.");
  translations.set("أضف سطرًا واحدًا على الأقل.","Add at least one row.");
  translations.set("أضف قائمة تحليلية لعرض التقرير.","Add an analytic dimension to view the report.");
  translations.set("أعد رفع ملف PDF لقراءة هذه الصفحة.","Upload the PDF again to read this page.");
@@ -6593,7 +6611,20 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("المستوى","Level");
  translations.set("الطرف المقابل","Counterparty");
  translations.set("مؤشر","Indicator");
- const attributes = ["aria-label", "title", "placeholder", "alt"];
+ translations.set("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل اعتماد الفاتورة.","Add your company name in Companies and Branches before approving the invoice.");
+ translations.set("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل الترحيل.","Add your company name in Companies and Branches before posting.");
+ translations.set("العمليات اليومية","Daily operations");
+ translations.set("الحسابات والأصول","Accounts and assets");
+ translations.set("التحليل والموازنات","Analysis and budgets");
+ translations.set("التقارير والضرائب","Reports and taxes");
+ translations.set("الإعدادات والرقابة","Settings and controls");
+ translations.set("إقفال السنة المالية","Financial year closing");
+ translations.set("المنشآت والفروع","Companies and branches");
+ translations.set("تقارير حسب الفترة","Period-based reports");
+ translations.set("تقارير السنة المالية","Financial year reports");
+ translations.set("قائمة الدخل التفصيلية (سنوية)","Detailed income statement (annual)");
+ translations.set("قائمة المركز المالي التفصيلية (سنوية)","Detailed balance sheet (annual)");
+ const attributes = ["aria-label", "title", "placeholder", "alt", "label"];
  const originals = new WeakMap();
  const localeKey = "daftar.ui.language";
  const arabicLang = document.documentElement.lang;
@@ -6683,7 +6714,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
   if (root.nodeType === Node.TEXT_NODE) { renderText(root); return; }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   renderAttributes(root);
-  for (const element of root.querySelectorAll("[aria-label],[title],[placeholder],[alt],[dir],input[readonly]")) renderAttributes(element);
+  for (const element of root.querySelectorAll("[aria-label],[title],[placeholder],[alt],[label],[dir],input[readonly]")) renderAttributes(element);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) renderText(node);
  }

@@ -12,7 +12,7 @@
 #chart .chart-branch-arrow{display:inline-block;width:1em;font-size:.75em}
 html[dir=ltr] #chart .chart-branch[aria-expanded=false] .chart-branch-arrow{transform:scaleX(-1)}
 
-.module-switcher{display:flex;gap:5px}.module-switcher button{padding:5px 12px}.module-switcher [aria-pressed=true]{color:white;background:#14614a;border-color:#14614a}.module-sidebar{display:grid;gap:7px}.module-sidebar details{border:1px solid #dce8e1;border-radius:8px;padding:5px}.module-sidebar summary{cursor:pointer;padding:5px;font-weight:700}.module-nav-group{display:grid;gap:3px;margin-block:6px}.module-nav-group strong{padding-inline:8px;font-size:.78rem;color:#49645a}.module-sidebar button{width:100%;text-align:start;font-size:.82rem;padding:5px 8px}.module-sidebar .module-subgroup{margin-block:5px;border-color:rgba(220,232,225,.35);padding:4px;display:grid;gap:4px}.module-sidebar .module-subgroup:not([open]){display:block}.module-sidebar .module-subgroup summary{font-size:.8rem;padding:5px 4px}.module-sidebar .module-subgroup button{margin-block:3px}.module-sidebar .module-area-link{border:1px solid #dce8e1;border-radius:8px;padding:10px;background:transparent;color:inherit;font-size:.9rem;font-weight:700}.module-sidebar .module-area-link:hover{background:#18473c}.module-sidebar button[aria-current="page"]{background:#c8f2dc;color:#114534;font-weight:700}#reports .report-controls{margin-block-end:12px}#reports .report-controls select{max-width:100%}.trade-ledger-only :is(#tradeContact,#tradeContacts,#tradeDraftTitle,#tradeDraft,#tradeDrafts){display:none!important}
+#reports .report-controls{margin-block-end:12px}#reports .report-controls select{max-width:100%}.trade-ledger-only :is(#tradeContact,#tradeContacts,#tradeDraftTitle,#tradeDraft,#tradeDrafts){display:none!important}
 @media print{#commercialFrom,#commercialTo,#commercialGroup,#commercialPrint,#hrReportPrint{display:none!important}}
 
 @media print{#budgetForm,#budgetPrint,#hrEmployees form,#hrEmployees .hr-actions,#hrEmployeeList :is(th,td):last-child{display:none!important}}
@@ -46,11 +46,10 @@ html[dir=ltr] #chart .chart-branch[aria-expanded=false] .chart-branch-arrow{tran
 </style>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#172e29;background:#f2f6f4;accent-color:#167357}
-body{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start}
-.sidebar{position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;background:#0c3029;color:#e7f4ed;padding:28px 17px;gap:32px}
-.brand{display:flex;align-items:center;gap:12px;padding-inline:8px}.brand-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#c8f2dc;color:#154d3d;flex:none}.brand-mark svg{width:23px;height:23px}.brand strong{font-size:1.45rem;display:block;line-height:1.25}.brand small{color:#b4d0c4;font-size:.72rem}.sidebar nav{display:grid;gap:5px;margin:0}.sidebar nav button{width:100%;text-align:start;display:flex;align-items:center;gap:10px;border:1px solid transparent;color:#d7eae1;background:transparent;padding:11px 10px;border-radius:10px;font-size:.87rem}.sidebar nav button:hover{background:#18473c}.sidebar nav button[aria-selected=true]{background:#c8f2dc;color:#114534;font-weight:700}.nav-icon{width:19px;height:19px;flex:none}.sidebar-footer{margin-block-start:auto;border-top:1px solid #346056;padding:16px 8px 0;font-size:.78rem;color:#b9d7ca}
-main{width:100%;max-width:1540px;min-width:0;padding:32px clamp(16px,3.5vw,52px)}.workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid #dae5df;color:#486359;font-size:.88rem}.workspace-bar strong{color:#203e34}.currency{background:#e4efe8;border:1px solid #d3e3da;border-radius:40px;padding:4px 12px;white-space:nowrap}
-section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;box-shadow:0 6px 20px #183f2d08}section h2{font-size:clamp(1.35rem,2.5vw,2rem);line-height:1.35;letter-spacing:-.025em;margin:0 0 20px}section h3{font-size:1.02rem;margin:24px 0 10px}.section-intro{color:#526d63;margin:-12px 0 20px;font-size:.94rem}.invoice-source{padding:16px;background:#edf6f0;border:1px solid #d7e8dd;border-radius:14px;margin-bottom:22px}.invoice-source h3{margin:0 0 8px}.invoice-source p{font-size:.85rem;margin:.65rem 0 0}.invoice-source label{min-width:0}.invoice-source input[type=file]{max-width:100%}.invoice-source input::file-selector-button{font:inherit;border:0;background:#dceee3;color:#164b39;border-radius:6px;padding:4px 8px;margin-inline-end:6px;cursor:pointer}.invoice-source video{display:block;margin-block:10px;border-radius:10px}.invoice-source details{margin-top:8px}.invoice-source summary{cursor:pointer;color:#17654c}.invoice-manual{padding-top:4px}.invoice-manual h3{margin:0 0 12px}.invoice-actions{margin-top:18px}.grid{gap:14px}label{font-size:.87rem;font-weight:600;gap:5px}button,input,select,textarea{border-color:#bacfc4;min-height:42px}button{font-weight:600}button:hover:not(:disabled){border-color:#167357}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #167357;outline-offset:2px}.sidebar button:focus-visible{outline-color:#e4fff0}.primary{background:#147055;border-color:#147055}.primary:hover:not(:disabled){background:#105a45}#status:empty{display:none}#status:not(:empty){margin-bottom:14px;background:#e4f3e8;border-radius:10px}#status.error{background:#fbe9ec}.scroll{border-radius:9px}.journal-toolbar fieldset{background:#f4f8f5}
+body{min-height:100vh;display:block}
+.nav-icon{width:19px;height:19px;flex:none}
+main{width:100%;max-width:none;min-width:0;padding:12px clamp(12px,2vw,32px) 28px}.workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid #dae5df;color:#486359;font-size:.88rem}.workspace-bar strong{color:#203e34}.currency{background:#e4efe8;border:1px solid #d3e3da;border-radius:40px;padding:4px 12px;white-space:nowrap}
+section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;box-shadow:0 6px 20px #183f2d08}section h2{font-size:clamp(1.35rem,2.5vw,2rem);line-height:1.35;letter-spacing:-.025em;margin:0 0 20px}section h3{font-size:1.02rem;margin:24px 0 10px}.section-intro{color:#526d63;margin:-12px 0 20px;font-size:.94rem}.invoice-source{padding:16px;background:#edf6f0;border:1px solid #d7e8dd;border-radius:14px;margin-bottom:22px}.invoice-source h3{margin:0 0 8px}.invoice-source p{font-size:.85rem;margin:.65rem 0 0}.invoice-source label{min-width:0}.invoice-source input[type=file]{max-width:100%}.invoice-source input::file-selector-button{font:inherit;border:0;background:#dceee3;color:#164b39;border-radius:6px;padding:4px 8px;margin-inline-end:6px;cursor:pointer}.invoice-source video{display:block;margin-block:10px;border-radius:10px}.invoice-source details{margin-top:8px}.invoice-source summary{cursor:pointer;color:#17654c}.invoice-manual{padding-top:4px}.invoice-manual h3{margin:0 0 12px}.invoice-actions{margin-top:18px}.grid{gap:14px}label{font-size:.87rem;font-weight:600;gap:5px}button,input,select,textarea{border-color:#bacfc4;min-height:42px}button{font-weight:600}button:hover:not(:disabled){border-color:#167357}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #167357;outline-offset:2px}.primary{background:#147055;border-color:#147055}.primary:hover:not(:disabled){background:#105a45}#status:empty{display:none}#status:not(:empty){margin-bottom:14px;background:#e4f3e8;border-radius:10px}#status.error{background:#fbe9ec}.scroll{border-radius:9px}.journal-toolbar fieldset{background:#f4f8f5}
 /* Primary journal operations share one compact toolbar. */
 .journal-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:10px 14px;padding:9px;border:1px solid #d6e6dc;border-radius:10px;background:#edf6f0}
 .journal-more{position:relative;margin-inline-start:auto}.journal-more summary{cursor:pointer;list-style:none;padding:4px 9px;border:1px solid #bacfc4;background:white;border-radius:6px;font-size:.8rem;font-weight:700;min-height:30px}.journal-more summary::after{content:" ▾"}.journal-more-items{position:absolute;inset-inline-end:0;top:calc(100% + 5px);z-index:20;display:grid;gap:4px;min-width:180px;padding:7px;background:white;border:1px solid #d6e6dc;border-radius:8px;box-shadow:0 8px 22px #183f2d20}.journal-more-items button{width:100%}
@@ -58,11 +57,20 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 .journal-grid :is(td:nth-child(2),td:nth-child(3)){min-width:16rem}.journal-grid :is(select[data-field="debit"],select[data-field="credit"]){width:100%;min-width:15rem;font-size:.8rem}
 .workspace-navigation{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.workspace-bar{flex-wrap:wrap;position:relative}.workspace-bar .module-switcher{display:flex;gap:7px;flex-wrap:wrap;margin:0}.workspace-menu{position:relative}.workspace-menu>summary{cursor:pointer;list-style:none;border:1px solid #bacfc4;border-radius:8px;background:white;padding:5px 10px;min-height:36px;display:flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}.workspace-menu>summary::-webkit-details-marker{display:none}.top-module>summary::after{content:"▾";font-size:.75rem}.top-module[data-active="true"]>summary,.workspace-settings[data-active="true"]>summary{background:#14614a;border-color:#14614a;color:white}.workspace-menu-items{position:absolute;top:calc(100% + 5px);inset-inline-start:0;z-index:30;display:grid;gap:4px;min-width:180px;padding:7px;background:white;border:1px solid #d6e6dc;border-radius:9px;box-shadow:0 8px 24px #183f2d20}.workspace-settings .workspace-menu-items{inset-inline-start:auto;inset-inline-end:0;min-width:205px}.workspace-menu-items button{width:100%;text-align:start;white-space:normal}.workspace-menu-items button[aria-current="page"]{background:#dceee3;color:#14614a}.workspace-settings>summary{padding:7px;justify-content:center}.workspace-settings svg{flex:none}.workspace-menu:not([open]) .workspace-menu-items,.journal-more:not([open]) .journal-more-items{display:none}
 @media(max-width:650px){.workspace-navigation,.company-switch{width:100%}.journal-balance>span:not(.journal-balance-status){min-width:90px;padding:5px 8px}.journal-more{margin-inline-start:0}}
+.workspace-brand{display:flex;align-items:center;gap:8px;color:#14614a;font-size:1.15rem;white-space:nowrap}.workspace-brand-mark{width:34px;height:34px;display:grid;place-items:center;background:#dceee3;border-radius:8px}
+.workspace-navigation{gap:16px}.workspace-bar{position:sticky;top:0;z-index:40;background:#f2f6f4;padding-block:9px 12px;margin-bottom:18px}.workspace-current{font-size:.85rem;color:#486359;overflow-wrap:anywhere}
+.finance-menu{position:static}.workspace-menu-items.finance-mega{position:absolute;inset-inline-start:0;inset-inline-end:auto;top:calc(100% + 2px);width:min(900px,100%);max-height:min(74vh,650px);overflow:auto;grid-template-columns:minmax(145px,195px) minmax(0,1fr);gap:12px;padding:12px}
+.mega-areas{display:flex;flex-direction:column;gap:6px;border-inline-end:1px solid #d6e6dc;padding-inline-end:10px}.mega-areas .mega-area{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;padding:8px 10px;text-align:start;font-weight:700;background:#f4f8f5;border:1px solid transparent;border-radius:7px}.mega-area::after{content:"›";font-size:1.4rem;line-height:1;transform:scaleX(-1)}html[dir=ltr] .mega-area::after{transform:none}.mega-areas .mega-area[aria-expanded="true"]{background:#dceee3;color:#14614a;border-color:#b9d8c5}.mega-area[aria-current="true"]{font-weight:800}
+.mega-panels{min-width:0}.mega-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;align-content:start}.mega-group{display:grid;gap:5px;align-content:start;min-width:0;padding:10px;border:1px solid #dce8e1;border-radius:9px;background:#fbfdfb}.mega-group strong{font-size:.85rem;color:#14614a;border-bottom:1px solid #e0ebe5;padding-block-end:7px}.workspace-menu-items .mega-group button,.workspace-menu-items .mega-panel>button{min-height:36px;line-height:1.45;padding:6px 8px;border:1px solid transparent;background:transparent;text-align:start;font-size:.86rem;border-radius:6px;white-space:normal}.workspace-menu-items .mega-group button:hover,.workspace-menu-items .mega-panel>button:hover{background:#edf6f0;border-color:#c8dfd1}.workspace-menu-items .mega-group button[aria-current="page"],.workspace-menu-items .mega-panel>button[aria-current="page"]{background:#dceee3;color:#14614a;font-weight:700}
+.workspace-menu-items.hr-mega{grid-template-columns:repeat(2,minmax(170px,1fr));width:min(440px,calc(100vw - 32px));max-height:70vh;overflow:auto}.workspace-menu-items.hr-mega .mega-group{border:none;background:none;padding:5px}
+@media(max-width:760px){.workspace-menu-items.finance-mega{width:100%;grid-template-columns:minmax(115px,145px) minmax(0,1fr);padding:8px;gap:8px}.mega-panel{grid-template-columns:1fr;gap:7px}.mega-group{padding:7px}.hr-menu{position:static}.workspace-menu-items.hr-mega{position:absolute;inset-inline:0;top:calc(100% + 2px);width:100%;grid-template-columns:1fr}.workspace-current{width:100%;order:3}.workspace-brand{font-size:1rem}.workspace-bar{gap:8px}}
+@media(max-height:600px){.workspace-menu-items.finance-mega,.workspace-menu-items.hr-mega{max-height:65vh}}
+
 .journal-toolbar button{display:inline-flex;align-items:center;width:auto;min-height:30px;margin:0;padding:2px 7px;border-radius:6px;font-size:.75rem;line-height:1.35;text-align:start}
 @media(pointer:coarse){.journal-toolbar button{min-height:36px}}
-@media(max-width:860px){body{display:block}.sidebar{position:static;min-height:auto;gap:15px;padding:15px 16px}.sidebar nav{display:flex;flex-wrap:wrap;gap:4px}.sidebar nav button{width:auto;padding:7px 9px;min-height:40px}.sidebar-footer{display:none}main{padding-block:20px}}
-@media(max-width:420px){.sidebar nav button{font-size:.78rem;gap:5px}.nav-icon{width:15px;height:15px}.invoice-source .row>label{width:100%}}
-@media print{body{display:block}.sidebar,.workspace-bar{display:none!important}main{max-width:none}section{box-shadow:none}}
+@media(max-width:860px){main{padding-block:10px 20px}}
+@media(max-width:420px){.invoice-source .row>label{width:100%}}
+@media print{body{display:block}.workspace-bar{display:none!important}main{max-width:none}section{box-shadow:none}}
 </style>
 <style>
 .ledger-picker{justify-content:space-between;margin-bottom:10px}.ledger-picker select{min-width:min(270px,100%)}
@@ -183,17 +191,11 @@ body.company-entry{display:block;background:#eaf2ed}
 <p id="companyTrashError" role="alert" hidden></p>
 <button id="closeCompanyTrash" type="button">إغلاق</button>
 </dialog>
-<aside id="workspaceSidebar" class="sidebar" hidden>
-<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><div><strong>دفتر</strong><small>الفواتير والمحاسبة</small></div></div>
-<nav id="nav" hidden aria-label="أقسام التطبيق"></nav><nav id="financeSidebar" class="module-sidebar" aria-label="المالية"></nav><nav id="hrSidebar" class="module-sidebar" aria-label="الموارد البشرية" hidden></nav>
-<div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
-</aside>
+<nav id="nav" hidden aria-label="أقسام التطبيق"></nav>
 <main id="companyWorkspace" hidden>
-<div class="workspace-bar"><div class="workspace-navigation"><strong id="activeSection">الفواتير</strong><nav id="moduleSwitcher" class="module-switcher" aria-label="الوحدات الرئيسية">
-<details class="workspace-menu top-module" data-module="finance" name="workspace-menus"><summary aria-current="true">المالية</summary><div class="workspace-menu-items">
-<button type="button" data-section="invoice" data-area="sales" data-mode="sale">المبيعات</button><button type="button" data-section="invoice" data-area="purchases" data-mode="purchase">المشتريات</button><button type="button" data-section="inventory" data-area="inventory">المخزون والأصناف</button><button type="button" data-section="journal" data-area="general">المحاسبة العامة</button></div></details>
-<details class="workspace-menu top-module" data-module="hr" name="workspace-menus"><summary aria-current="false">الموارد البشرية</summary><div class="workspace-menu-items"><button type="button" data-section="hrEmployees" data-area="hr">شؤون الموظفين</button><button type="button" data-section="hrSalary" data-area="hr">الرواتب والبدلات</button></div></details>
-</nav></div><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select>
+<div class="workspace-bar"><div class="workspace-navigation"><div class="workspace-brand"><span class="workspace-brand-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2Zm-1 15a2 2 0 0 1 2-2h13M8 7h7m-7 4h5"/></svg></span><strong>دفتر</strong></div><nav id="moduleSwitcher" class="module-switcher" aria-label="الوحدات الرئيسية">
+<details class="workspace-menu top-module finance-menu" data-module="finance" name="workspace-menus"><summary aria-current="true">المالية</summary><div id="financeMega" class="workspace-menu-items finance-mega"><div id="financeAreas" class="mega-areas" role="group" aria-label="أقسام المالية"></div><div id="financePanels" class="mega-panels"></div></div></details>
+<details class="workspace-menu top-module hr-menu" data-module="hr" name="workspace-menus"><summary aria-current="false">الموارد البشرية</summary><div id="hrMega" class="workspace-menu-items hr-mega"></div></details></nav><strong id="activeSection" class="workspace-current">الفواتير</strong></div><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select>
 <details id="workspaceSettings" class="workspace-menu workspace-settings" name="workspace-menus"><summary aria-label="الإعدادات الموحدة" title="الإعدادات الموحدة"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1m0-14.2L17 7M7 17l-2.1 2.1"></path><circle cx="12" cy="12" r="8"></circle></svg></summary><div class="workspace-menu-items"><button type="button" data-settings-route="company">إعدادات المنشأة والفروع</button><button type="button" data-settings-route="journal">إعدادات اليومية والتسويات</button><button type="button" data-settings-route="adjustment">التسويات الجردية</button></div></details>
 </div></div>
 <output id="status" role="status" aria-live="polite"></output>
@@ -4675,7 +4677,7 @@ function syncInvoiceModule(){
 }
 function showErpModule(section){
  if(hrSections.has(section))renderHr();
- renderModuleSidebar(section);
+ renderTopNavigation(section);
  if(section==="hrAttendance")renderAttendance();
  if(section==="hrReports")renderHrReports();
  if(section==="localPermissions")renderPermissionScreen();
@@ -5273,82 +5275,113 @@ const hrLabels=[
  ["الحضور والانصراف والإجازات","hrAttendance"],["مسيرات الرواتب والبدلات والخصومات","hrSalary"],
  ["الربط المحاسبي للموارد البشرية","hrAccounting"],["التقارير الإدارية","hrReports"]
 ];
-let selectedSidebarRoute=null;
-function openSidebarRoute(section,area,mode){
+let selectedTopRoute=null;
+function openTopRoute(section,area,mode){
  if((section==="ledger"||section==="trade"&&mode==="ledger")&&!localPermission("chartView")||["localPermissions","auditLog"].includes(section)&&!["admin","financeManager","reviewer"].includes(activeLocalProfile().role)){status("ملف الصلاحيات الحالي لا يسمح بعرض هذه الشاشة.",true);return;}
  if(activeSection==="journal"&&(section!=="journal"||mode)&&!leaveChanges())return;
  if(area==="sales"||area==="purchases")invoiceModule=area;
- selectedSidebarRoute={section,area,mode};
+ selectedTopRoute={section,area,mode};
  $("nav").querySelector('[aria-controls="'+section+'"]').click();
  if(section==="invoice"&&mode&&field("type").value!==mode){field("type").value=mode;field("type").onchange();}
  if(section==="trade")$("trade").classList.toggle("trade-ledger-only",mode==="ledger");
  if(section==="journal"&&(mode==="receipt"||mode==="payment"))loadJournal({...blankJournal(),kind:"voucher",memo:mode==="receipt"?"سند قبض":"سند صرف"});
  if(section==="journal"&&mode==="adjustment")loadJournal({...blankJournal(),kind:"adjust"});
- renderModuleSidebar(section);
+ renderTopNavigation(section);
  return true;
 }
-function sidebarButton(label,section,area,mode){
+function topRouteButton(label,section,area,mode){
  const button=document.createElement("button");
- button.type="button";button.textContent=label;
+ button.type="button";button.textContent=label;button.setAttribute("aria-label",label);
  button.dataset.section=section;button.dataset.area=area;button.dataset.mode=mode||"";
  button.hidden=(section==="ledger"||section==="trade"&&mode==="ledger")&&!localPermission("chartView")||["localPermissions","auditLog"].includes(section)&&!["admin","financeManager","reviewer"].includes(activeLocalProfile().role);
- button.onclick=()=>openSidebarRoute(section,area,mode);
  return button;
 }
-function initModuleSidebar(){
- const finance=$("financeSidebar"),hr=$("hrSidebar");
+let currentMegaArea="sales";
+function activateMegaArea(area){
+ if(!Object.hasOwn(financeLabels,area))return;
+ currentMegaArea=area;
+ for(const button of $("financeAreas").querySelectorAll("[data-mega-area]"))button.setAttribute("aria-expanded",String(button.dataset.megaArea===area));
+ for(const panel of $("financePanels").children)panel.hidden=panel.dataset.megaPanel!==area;
+}
+function appendMegaGroup(panel,heading,routes,area){
+ const group=document.createElement("div"),title=document.createElement("strong");
+ group.className="mega-group";title.textContent=heading;group.append(title);
+ for(const [name,section,mode] of routes)group.append(topRouteButton(name,section,area,mode));
+ if([...group.querySelectorAll("button")].some(button=>!button.hidden))panel.append(group);
+}
+function initTopNavigation(){
+ const areaList=$("financeAreas"),panels=$("financePanels");
  for(const [area,[label,groups]] of Object.entries(financeLabels)){
-  if(area==="inventory"){
-   const button=sidebarButton(label,"inventory",area);button.className="module-area-link";finance.append(button);continue;
-  }
-  const details=document.createElement("details"),summary=document.createElement("summary");
-  details.dataset.area=area;details.open=area==="sales";summary.textContent=label;details.append(summary);
-  for(const [heading,routes] of groups){
-   const collapsible=area==="general";
-   const group=document.createElement(collapsible?"details":"div"),title=document.createElement(collapsible?"summary":"strong");
-   group.className=collapsible?"module-subgroup":"module-nav-group";title.textContent=heading;group.append(title);
-   if(collapsible)group.name="general-accounting-groups";
-   for(const [name,section,mode] of routes)group.append(sidebarButton(name,section,area,mode));
-   details.append(group);
-  }
-  finance.append(details);
+  const category=document.createElement("button"),panel=document.createElement("div");
+  category.type="button";category.className="mega-area";category.dataset.megaArea=area;category.textContent=label;category.setAttribute("aria-label",label);
+  panel.id="megaPanel-"+area;panel.dataset.megaPanel=area;panel.className="mega-panel";panel.hidden=true;
+  category.setAttribute("aria-controls",panel.id);category.setAttribute("aria-expanded","false");
+  category.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse")activateMegaArea(area);});
+  category.onclick=event=>{activateMegaArea(area);if(event.detail===0)panel.querySelector("button:not([hidden])")?.focus();};
+  if(area==="inventory")panel.append(topRouteButton(label,"inventory",area));
+  else for(const [heading,routes] of groups)appendMegaGroup(panel,heading,routes,area);
+  areaList.append(category);panels.append(panel);
  }
- for(const [label,section] of hrLabels)hr.append(sidebarButton(label,section,"hr"));
+ const hr=$("hrMega");
+ appendMegaGroup(hr,"شؤون الموظفين",hrLabels.filter(([,section])=>["hrEmployees","hrOrganization","hrAttendance","hrReports"].includes(section)),"hr");
+ appendMegaGroup(hr,"الرواتب والبدلات",hrLabels.filter(([,section])=>["hrSalary","hrAccounting"].includes(section)),"hr");
+ activateMegaArea(currentMegaArea);
 }
-function renderModuleSidebar(section){
+function renderTopNavigation(section){
  const hr=hrSections.has(section);
- const voucherArea=section==="journal"&&selectedSidebarRoute?.section==="journal"&&selectedSidebarRoute.mode?selectedSidebarRoute.area:null;
- const area=hr?"hr":voucherArea|| (section==="inventory"?"inventory":section==="progress"?"sales":section==="purchaseBills"?"purchases":["invoice","trade","commercialReport"].includes(section)?invoiceModule:"general");
- $("financeSidebar").hidden=hr;$("hrSidebar").hidden=!hr;
+ const voucherArea=section==="journal"&&selectedTopRoute?.section==="journal"&&selectedTopRoute.mode?selectedTopRoute.area:null;
+ const area=hr?"hr":voucherArea||(section==="inventory"?"inventory":section==="progress"?"sales":section==="purchaseBills"?"purchases":["invoice","trade","commercialReport"].includes(section)?invoiceModule:"general");
  for(const module of $("moduleSwitcher").querySelectorAll("[data-module]")){
-  const active=module.dataset.module===(hr?"hr":"finance");module.dataset.active=String(active);module.querySelector("summary").setAttribute("aria-current",String(active));
+  const active=module.dataset.module===(hr?"hr":"finance");
+  module.dataset.active=String(active);module.querySelector("summary").setAttribute("aria-current",String(active));
  }
- for(const button of $("moduleSwitcher").querySelectorAll("button[data-section]"))button.setAttribute("aria-current",button.dataset.area===area&&(area!=="hr"||button.dataset.section===section)?"page":"false");
- $("workspaceSettings").dataset.active=String(section==="settings");
- const nav=$(hr?"hrSidebar":"financeSidebar");
- const buttons=Array.from(nav.querySelectorAll("button"));
+ for(const button of $("financeAreas").querySelectorAll("[data-mega-area]"))button.setAttribute("aria-current",button.dataset.megaArea===area?"true":"false");
+ const buttons=[...$("moduleSwitcher").querySelectorAll("button[data-section]")];
  const matches=buttons.filter(button=>button.dataset.section===section&&button.dataset.area===area);
- const selected=matches.find(button=>selectedSidebarRoute?.section===section&&button.dataset.mode===(selectedSidebarRoute.mode||""))||matches[0];
- for(const button of buttons){
-  button.setAttribute("aria-current",button===selected?"page":"false");
-  button.setAttribute("aria-selected",String(button===selected));
- }
- for(let group=selected?.closest("details");group;group=group.parentElement.closest("details"))group.open=true;
+ const selected=matches.find(button=>selectedTopRoute?.section===section&&button.dataset.mode===(selectedTopRoute.mode||""))||matches[0];
+ for(const button of buttons)button.setAttribute("aria-current",button===selected?"page":"false");
+ if(!hr)activateMegaArea(area);
+ $("workspaceSettings").dataset.active=String(section==="settings");
+ $("activeSection").textContent=sections[section]||"";
 }
-initModuleSidebar();
+initTopNavigation();
 $("moduleSwitcher").onclick=event=>{
  const button=event.target.closest("button[data-section]");
  if(!button)return;
- if(openSidebarRoute(button.dataset.section,button.dataset.area,button.dataset.mode))button.closest("details").open=false;
+ if(openTopRoute(button.dataset.section,button.dataset.area,button.dataset.mode)){
+  button.closest("details").open=false;
+ }
 };
+for(const menu of $("moduleSwitcher").querySelectorAll(".top-module")){
+ const summary=menu.querySelector("summary");
+ let hoverOpened=false,closeTimer;
+ menu.addEventListener("pointerenter",event=>{
+  if(event.pointerType!=="mouse")return;
+  clearTimeout(closeTimer);
+  if(!menu.open){hoverOpened=true;menu.open=true;}
+ });
+ menu.addEventListener("pointerleave",event=>{
+  if(event.pointerType!=="mouse"||!hoverOpened)return;
+  closeTimer=setTimeout(()=>{if(!menu.matches(":hover")&&!menu.contains(document.activeElement))menu.open=false;},200);
+ });
+ summary.addEventListener("click",event=>{
+  event.preventDefault();clearTimeout(closeTimer);
+  if(menu.open&&hoverOpened){hoverOpened=false;return;}
+  hoverOpened=false;menu.open=!menu.open;
+ });
+ menu.addEventListener("toggle",()=>{if(!menu.open){hoverOpened=false;clearTimeout(closeTimer);}});
+ menu.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&menu.open){event.preventDefault();menu.open=false;summary.focus();}
+ });
+}
 $("workspaceSettings").onclick=event=>{
  const button=event.target.closest("button[data-settings-route]");
  if(!button)return;
  action(async()=>{
  const route=button.dataset.settingsRoute;
- if(route==="company"){if(openSidebarRoute("settings","general"))$("workspaceSettings").open=false;return;}
- if(route==="adjustment"){if(openSidebarRoute("journal","general","adjustment"))$("workspaceSettings").open=false;return;}
- if(activeSection!=="journal"&&!openSidebarRoute("journal","general"))return;
+ if(route==="company"){if(openTopRoute("settings","general"))$("workspaceSettings").open=false;return;}
+ if(route==="adjustment"){if(openTopRoute("journal","general","adjustment"))$("workspaceSettings").open=false;return;}
+ if(activeSection!=="journal"&&!openTopRoute("journal","general"))return;
  $("workspaceSettings").open=false;await journalCommands.settings();
  })(event);
 };
@@ -5615,7 +5648,6 @@ const restoredSection=savedSection==="financialStatements"?"reports":savedSectio
 sessionStorage.removeItem(companySessionKey+".section");
 if(Object.hasOwn(sections,restoredSection))$("nav").children[Object.keys(sections).indexOf(restoredSection)].click();
 $("companyEntry").hidden=companyEntered;
-$("workspaceSidebar").hidden=!companyEntered;
 $("companyWorkspace").hidden=!companyEntered;
 document.body.classList.toggle("company-entry",!companyEntered);
 </script>
@@ -6707,6 +6739,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("أكمل القيد وتأكد من تساوي إجمالي المدين والدائن قبل الاعتماد.","Complete the journal and ensure total debits equal total credits before approval.");
  translations.set("حفظ مسودة","Save draft");
  translations.set("المزيد","More");
+ translations.set("أقسام المالية","Finance sections");
  translations.set("العمليات اليومية","Daily operations");
  translations.set("الحسابات والأصول","Accounts and assets");
  translations.set("التحليل والموازنات","Analysis and budgets");

@@ -1893,7 +1893,7 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  reverseOf=doc.reverseOf;
  journalBasis=doc.basis;
  const record=activeRecord();
- journalFields.namedItem("number").value=record?.entry?invoiceJournalNumber(record.entry):(id?"مسودة محفوظة":"يُمنح عند الاعتماد");
+ journalFields.namedItem("number").value=record?.entry?invoiceJournalNumber(record.entry):uiText(id?"مسودة محفوظة":"يُمنح عند الاعتماد");
  for(const name of ["date","memo","kind","stock"])journalFields.namedItem(name).value=doc[name]||"";
  $("journalRows").replaceChildren();
  (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
@@ -6644,7 +6644,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
    english=phrase;
    if(namePattern)english=english.replace(namePattern,name=>knownNames.get(name));
    if(interfacePattern)english=english.replace(interfacePattern,key=>translations.get(key));
-   english=english.replace(/،/g,",").replace(/؟/g,"?");
+   english=english.replace(/(?<=\d)\s+إلى\s+(?=\d)/g," to ").replace(/(?<=\d)\s+ر\.س(?=$|\s)/g," SAR").replace(/^(حذف|تعديل|استعادة)\s+/,(_,action)=>translations.get(action)+" ").replace(/،/g,",").replace(/؟/g,"?");
   }
   return english&&english!==phrase?start+english+end:text;
  }
@@ -6695,6 +6695,8 @@ document.body.classList.toggle("company-entry",!companyEntered);
   document.title = language === "en" ? "Daftar | Invoicing and Accounting" : "دفتر | الفواتير والمحاسبة";
   for (const select of switches) select.value = language;
   render(document.body);
+  const entryNumber=journalFields.namedItem("number");
+  for(const label of ["يُمنح عند الاعتماد","مسودة محفوظة"])if([label,translations.get(label)].includes(entryNumber.value))entryNumber.value=language==="en"?translations.get(label):label;
   const party=scanDirectoryParty(field("partyVat").value.trim(),field("type").value.startsWith("sale"));
   if(party&&[party.name,party.name_en].includes(field("partyName").value)&&field("partyName").value)field("partyName").value=language==="en"&&party.name_en?party.name_en:party.name;
   if(typeof refreshChartFeedback==="function")refreshChartFeedback();

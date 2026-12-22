@@ -338,7 +338,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <form id="accountForm" class="row">
 <label>الحساب الأب<select id="accountParent" name="parent"></select></label>
 <label>التصنيف الرئيسي<select name="group" id="groups"></select></label>
-<label>رمز الحساب<input name="code" required pattern="[0-9]{3,8}" maxlength="8" inputmode="numeric" dir="ltr" aria-describedby="accountCodeFeedback"><small id="accountCodeFeedback" class="account-feedback" aria-live="polite"></small></label>
+<label>رمز الحساب<input name="code" required pattern="[0-9]{3,24}" maxlength="24" inputmode="numeric" dir="ltr" aria-describedby="accountCodeFeedback"><small id="accountCodeFeedback" class="account-feedback" aria-live="polite"></small></label>
+<label>المستوى<input name="level" readonly inputmode="numeric"></label>
 <label>اسم الحساب<input name="name" required aria-describedby="accountNameFeedback"><small id="accountNameFeedback" class="account-feedback" aria-live="polite"></small></label>
 <label><span>نقد أو ما يعادله</span><input type="checkbox" name="is_cash_equivalent" id="cashEquivalent"></label>
 <label>نشاط التدفق الافتراضي<select name="default_cash_flow" id="defaultCashFlow"></select></label>
@@ -980,7 +981,7 @@ function normalizeChart(accounts){
   const parent=raw.get(account.parent);
   if(path.has(account.code))throw Error("توجد حلقة غير صالحة في شجرة الحسابات.");
   const inherited=parent&&!parent.chart_heading&&!account.template_defined?accountInheritance(resolve(parent,new Set([...path,account.code]))):{};
-  for(const property of ["nature","default_cash_flow","ifrs18_category"])if(account.inherited_overrides?.includes(property))delete inherited[property];
+  for(const property of ["nature","default_cash_flow","ifrs18_category","allow_manual_entry"])if(account.inherited_overrides?.includes(property))delete inherited[property];
   const normalized={...accountDefaults({...account,...inherited}),is_postable:!account.is_summary&&!parents.has(account.code)};
   resolved.set(account.code,normalized);return normalized;
  }
@@ -2097,9 +2098,37 @@ function chartReferenced(data,code){
  return (data.journalDrafts||[]).some(draft=>draft.data.rows.some(row=>row.debit===code||row.credit===code))||
   (data.purchaseDrafts||[]).some(draft=>draft.items.some(item=>item.account===code));
 }
+const chartParentMovementMessage="لا يمكن تفريع حسابات جديدة أسفل هذا الحساب لوجود حركات مالية مسجلة عليه";
+function chartAccountLevel(accounts,code){
+ let level=0;
+ const visited=new Set();
+ while(code&&!visited.has(code)){
+  const account=accounts.find(item=>item.code===code);
+  if(!account)break;
+  visited.add(code);level++;
+  code=account.parent||account.parent_id;
+ }
+ return level;
+}
 const codeBands={cash:[101,109],receivable:[110,119],inventory:[120,129],currentAsset:[130,149],fixedAsset:[150,199],currentLiability:[201,249],longLiability:[250,299],equity:[301,399],revenue:[401,499],cost:[501,509],expense:[510,599]};
 function suggestChartCode(accounts,group,parent){
  const used=new Set(accounts.map(account=>account.code));
+ if(parent){
+  let highest=0;
+  for(const account of accounts){
+   if(account.parent!==parent||!account.code.startsWith(parent))continue;
+   const suffix=account.code.slice(parent.length);
+   if(/^\d+$/.test(suffix)&&Number.isSafeInteger(Number(suffix)))highest=Math.max(highest,Number(suffix));
+  }
+  let next=highest+1;
+  while(Number.isSafeInteger(next)){
+   const code=parent+String(next).padStart(2,"0");
+   if(code.length>24)return "";
+   if(!used.has(code))return code;
+   next++;
+  }
+  return "";
+ }
  const band=codeBands[group];
  if(!band)return "";
  const peers=accounts.filter(account=>parent?account.parent===parent:!account.parent&&account.group===group);
@@ -2127,7 +2156,10 @@ function similarAccountNames(first,second){
 function refreshChartFeedback(){
  const code=chartField("code"),value=code.value.trim();
  const duplicate=state.accounts.some(account=>account.code===value&&account.code!==editingAccount);
- const codeMessage=duplicate?"هذا الرمز مستخدم في الشركة.":"";
+ const parent=chartField("parent"),previous=state.accounts.find(account=>account.code===editingAccount)?.parent||"";
+ const blocked=parent.value&&parent.value!==previous&&chartHasPosted(state,parent.value);
+ parent.setCustomValidity(blocked?chartParentMovementMessage:"");
+ const codeMessage=blocked?chartParentMovementMessage:duplicate?"هذا الرمز مستخدم في الشركة.":"";
  code.setCustomValidity(codeMessage);$("accountCodeFeedback").textContent=codeMessage;
  const name=accountNameKey(chartField("name").value.trim());
  const similar=name&&state.accounts.find(account=>account.code!==editingAccount&&similarAccountNames(name,accountNameKey(account.name)));
@@ -2139,7 +2171,7 @@ function updateChartForm(reset=false){
  const parent=state.accounts.find(account=>account.code===chartField("parent").value);
  if(parent&&!parent.chart_heading&&!existing?.template_defined){
   for(const [name,value] of Object.entries(accountInheritance(parent))){
-   const input=chartField(name);if(!input||locked&&["nature","ifrs18_category","default_cash_flow"].includes(name))continue;
+   const input=chartField(name);if(!input||name==="allow_manual_entry"&&(!existing||existing.inherited_overrides?.includes(name))||locked&&["nature","ifrs18_category","default_cash_flow"].includes(name))continue;
    if(input.type==="checkbox")input.checked=value;else input.value=typeof value==="boolean"?(value?"yes":"no"):value;
   }
  }else if(reset){
@@ -2159,10 +2191,15 @@ function updateChartForm(reset=false){
  chartField("default_cash_flow").querySelector('[value="transfer"]').hidden=!chartField("is_cash_equivalent").checked;
  for(const name of ["parent","allow_manual_entry","is_taxable","allow_negative_balance","require_cost_center","operational_default","is_summary","journal_role"])chartField(name).disabled=Boolean(locked);
  if(parent?.chart_heading)chartField("parent").disabled=true;
- if(parent?.allow_manual_entry===false)chartField("allow_manual_entry").disabled=true;
+ if(parent?.allow_manual_entry===false&&existing&&!existing.inherited_overrides?.includes("allow_manual_entry"))chartField("allow_manual_entry").disabled=true;
  chartField("code").disabled=Boolean(locked||existing&&(coreAccountCodes.has(existing.code)||state.accounts.some(child=>child.parent===existing.code)||chartReferenced(state,existing.code)));
  chartField("is_active").querySelector('[value="yes"]').disabled=Boolean(locked&&existing.is_active===false);
- if(reset&&!existing)chartField("code").value=suggestChartCode(state.accounts,chartField("group").value,parent?.code);
+ if(reset&&!existing){
+  chartField("code").value=suggestChartCode(state.accounts,chartField("group").value,parent?.code);
+  chartField("allow_manual_entry").value="yes";
+  chartField("is_summary").checked=false;
+ }
+ chartField("level").value=String(parent?chartAccountLevel(state.accounts,parent.code)+1:1);
  $("accountPolicyHint").textContent=locked?"توجد حركات مرحلة على الحساب أو فروعه. يمكنك تعديل الاسم أو إيقاف الحساب.":parent?"يرث الحساب الفرعي تصنيف الأب وطبيعته وفئة قائمة الدخل ونشاط التدفق تلقائيًا.":"";
  refreshChartFeedback();
 }
@@ -2276,16 +2313,27 @@ function chartUpdate(data,oldCode,fields){
   return normalizeChart(data.accounts.map(account=>account.code===oldCode?{...account,name,is_active:fields.is_active}:account));
  }
  const {code,parent}=fields;
- if(code!==oldCode&&(!/^\d{3,8}$/.test(code)||data.accounts.some(account=>account.code===code)))throw Error("أدخل رمز حساب فريدًا من 3 إلى 8 أرقام.");
+ if(code!==oldCode&&(!/^\d{3,24}$/.test(code)||data.accounts.some(account=>account.code===code)))throw Error("أدخل رمز حساب فريدًا من 3 إلى 24 رقمًا.");
  if(existing&&code!==oldCode&&(coreAccountCodes.has(oldCode)||data.accounts.some(child=>child.parent===oldCode)||chartReferenced(data,oldCode)))throw Error("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.");
  const parentAccount=data.accounts.find(account=>account.code===parent);
  if(parent&&(!parentAccount||parentAccount.chart_heading&&existing?.parent!==parent||parent===code||oldCode&&chartDescends(data.accounts,parent,oldCode)))throw Error("اختر حسابًا أب صالحًا.");
+ const newBranch=Boolean(parentAccount&&existing?.parent!==parent);
+ if(newBranch&&chartHasPosted(data,parent))throw Error(chartParentMovementMessage);
+ const converting=Boolean(newBranch&&parentAccount.is_postable);
  const inherited=parentAccount&&!parentAccount.chart_heading&&!(existing?.template_defined&&existing.parent===parent)?accountInheritance(parentAccount):{};
- const next=accountDefaults({...existing,...fields,name,...inherited,parent_id:parent||null});
+ const manualOverride=!existing||existing.inherited_overrides?.includes("allow_manual_entry");
+ if(manualOverride)delete inherited.allow_manual_entry;
+ const overrides=[...new Set([...(existing?.inherited_overrides||[]),...(manualOverride?["allow_manual_entry"]:[])])];
+ const next=accountDefaults({...existing,...fields,name,...inherited,parent_id:parent||null,
+  level:parentAccount?chartAccountLevel(data.accounts,parent)+1:1,
+  ...(overrides.length?{inherited_overrides:overrides}:{}),
+  ...(converting?{is_summary:false,operational_default:true}:{}),
+ });
  if(!Object.hasOwn(groups,next.group)||next.statement==="income"&&!Object.hasOwn(ifrsCategories,next.ifrs18_category)||!["debit","credit","both"].includes(next.nature))throw Error("راجع تصنيف الحساب وطبيعته.");
  if(next.is_cash_equivalent&&!["cash","currentAsset","receivable"].includes(next.group))throw Error("اختر تصنيف أصول متداولة للحساب النقدي.");
  if(next.operational_default&&!parent)throw Error("الحساب التشغيلي الافتراضي يجب أن يكون حسابًا فرعيًا.");
- return normalizeChart([...data.accounts.filter(account=>account.code!==oldCode),next].sort((a,b)=>a.code.localeCompare(b.code)));
+ const accounts=data.accounts.filter(account=>account.code!==oldCode).map(account=>converting&&account.code===parent?{...account,is_summary:true,is_postable:false,operational_default:false}:account);
+ return normalizeChart([...accounts,next].sort((a,b)=>a.code.localeCompare(b.code)));
 }
 chartForm.onsubmit=action(()=>{
  const fields=Object.fromEntries(["code","name","parent","group","nature","ifrs18_category","default_cash_flow","journal_role"].map(name=>[name,chartField(name).value.trim()]));
@@ -2296,7 +2344,9 @@ chartForm.onsubmit=action(()=>{
  if(editingAccount&&fields.code!==editingAccount&&Object.hasOwn(analysisRoles,editingAccount)){
   analysisRoles[fields.code]=analysisRoles[editingAccount];delete analysisRoles[editingAccount];
  }
- save({...state,accounts,analysisRoles});openChartAccount();status("تم حفظ الحساب.");
+ save({...state,accounts,analysisRoles});
+ if(fields.parent){let code=fields.parent;while(code){expandedChartAccounts.add(code);code=state.accounts.find(account=>account.code===code)?.parent;}renderChartAccounts();}
+ openChartAccount();status("تم حفظ الحساب.");
 });
 $("removeAccount").onclick=action(()=>{
  const account=state.accounts.find(item=>item.code===editingAccount);

@@ -51,10 +51,13 @@ body{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr);ali
 .brand{display:flex;align-items:center;gap:12px;padding-inline:8px}.brand-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#c8f2dc;color:#154d3d;flex:none}.brand-mark svg{width:23px;height:23px}.brand strong{font-size:1.45rem;display:block;line-height:1.25}.brand small{color:#b4d0c4;font-size:.72rem}.sidebar nav{display:grid;gap:5px;margin:0}.sidebar nav button{width:100%;text-align:start;display:flex;align-items:center;gap:10px;border:1px solid transparent;color:#d7eae1;background:transparent;padding:11px 10px;border-radius:10px;font-size:.87rem}.sidebar nav button:hover{background:#18473c}.sidebar nav button[aria-selected=true]{background:#c8f2dc;color:#114534;font-weight:700}.nav-icon{width:19px;height:19px;flex:none}.sidebar-footer{margin-block-start:auto;border-top:1px solid #346056;padding:16px 8px 0;font-size:.78rem;color:#b9d7ca}
 main{width:100%;max-width:1540px;min-width:0;padding:32px clamp(16px,3.5vw,52px)}.workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid #dae5df;color:#486359;font-size:.88rem}.workspace-bar strong{color:#203e34}.currency{background:#e4efe8;border:1px solid #d3e3da;border-radius:40px;padding:4px 12px;white-space:nowrap}
 section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;box-shadow:0 6px 20px #183f2d08}section h2{font-size:clamp(1.35rem,2.5vw,2rem);line-height:1.35;letter-spacing:-.025em;margin:0 0 20px}section h3{font-size:1.02rem;margin:24px 0 10px}.section-intro{color:#526d63;margin:-12px 0 20px;font-size:.94rem}.invoice-source{padding:16px;background:#edf6f0;border:1px solid #d7e8dd;border-radius:14px;margin-bottom:22px}.invoice-source h3{margin:0 0 8px}.invoice-source p{font-size:.85rem;margin:.65rem 0 0}.invoice-source label{min-width:0}.invoice-source input[type=file]{max-width:100%}.invoice-source input::file-selector-button{font:inherit;border:0;background:#dceee3;color:#164b39;border-radius:6px;padding:4px 8px;margin-inline-end:6px;cursor:pointer}.invoice-source video{display:block;margin-block:10px;border-radius:10px}.invoice-source details{margin-top:8px}.invoice-source summary{cursor:pointer;color:#17654c}.invoice-manual{padding-top:4px}.invoice-manual h3{margin:0 0 12px}.invoice-actions{margin-top:18px}.grid{gap:14px}label{font-size:.87rem;font-weight:600;gap:5px}button,input,select,textarea{border-color:#bacfc4;min-height:42px}button{font-weight:600}button:hover:not(:disabled){border-color:#167357}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #167357;outline-offset:2px}.sidebar button:focus-visible{outline-color:#e4fff0}.primary{background:#147055;border-color:#147055}.primary:hover:not(:disabled){background:#105a45}#status:empty{display:none}#status:not(:empty){margin-bottom:14px;background:#e4f3e8;border-radius:10px}#status.error{background:#fbe9ec}.scroll{border-radius:9px}.journal-toolbar fieldset{background:#f4f8f5}
-/* Keep each group together while allowing its actions to wrap. */
-.journal-toolbar{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));align-items:stretch;gap:6px;margin-block:10px 14px}
-.journal-toolbar fieldset{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:4px;padding:3px 6px 6px}
-.journal-toolbar legend{padding-inline:4px;color:#486359;font-size:.72rem;font-weight:700}
+/* Primary journal operations share one compact toolbar. */
+.journal-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-block:10px 14px;padding:9px;border:1px solid #d6e6dc;border-radius:10px;background:#edf6f0}
+.journal-more{position:relative;margin-inline-start:auto}.journal-more summary{cursor:pointer;list-style:none;padding:4px 9px;border:1px solid #bacfc4;background:white;border-radius:6px;font-size:.8rem;font-weight:700;min-height:30px}.journal-more summary::after{content:" ▾"}.journal-more-items{position:absolute;inset-inline-end:0;top:calc(100% + 5px);z-index:20;display:grid;gap:4px;min-width:180px;padding:7px;background:white;border:1px solid #d6e6dc;border-radius:8px;box-shadow:0 8px 22px #183f2d20}.journal-more-items button{width:100%}
+.journal-balance{display:flex;flex-wrap:wrap;align-items:center;gap:0;background:#f4f8f6;border:1px solid #d5e5dc;border-radius:9px;font-size:.85rem;padding:8px;margin-block:8px;line-height:1.5}.journal-balance>span:not(.journal-balance-status){display:grid;gap:3px;min-width:110px;flex:1;padding:6px 14px;border-inline-end:1px solid currentColor}.journal-balance strong{font-size:1.05rem;font-variant-numeric:tabular-nums;text-align:start}.journal-balance-status{padding:8px 12px;font-weight:700}.journal-balance[data-state="unbalanced"]{background:#fff1f0;border-color:#e7a6a4;color:#a42624}.journal-balance[data-state="balanced"]{background:#e6f4eb;border-color:#b1d8bc;color:#17654c}
+.journal-grid :is(td:nth-child(2),td:nth-child(3)){min-width:16rem}.journal-grid :is(select[data-field="debit"],select[data-field="credit"]){width:100%;min-width:15rem;font-size:.8rem}
+.workspace-navigation{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.workspace-bar{flex-wrap:wrap;position:relative}.workspace-bar .module-switcher{display:flex;gap:7px;flex-wrap:wrap;margin:0}.workspace-menu{position:relative}.workspace-menu>summary{cursor:pointer;list-style:none;border:1px solid #bacfc4;border-radius:8px;background:white;padding:5px 10px;min-height:36px;display:flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}.workspace-menu>summary::-webkit-details-marker{display:none}.top-module>summary::after{content:"▾";font-size:.75rem}.top-module[data-active="true"]>summary,.workspace-settings[data-active="true"]>summary{background:#14614a;border-color:#14614a;color:white}.workspace-menu-items{position:absolute;top:calc(100% + 5px);inset-inline-start:0;z-index:30;display:grid;gap:4px;min-width:180px;padding:7px;background:white;border:1px solid #d6e6dc;border-radius:9px;box-shadow:0 8px 24px #183f2d20}.workspace-settings .workspace-menu-items{inset-inline-start:auto;inset-inline-end:0;min-width:205px}.workspace-menu-items button{width:100%;text-align:start;white-space:normal}.workspace-menu-items button[aria-current="page"]{background:#dceee3;color:#14614a}.workspace-settings>summary{padding:7px;justify-content:center}.workspace-settings svg{flex:none}.workspace-menu:not([open]) .workspace-menu-items,.journal-more:not([open]) .journal-more-items{display:none}
+@media(max-width:650px){.workspace-navigation,.company-switch{width:100%}.journal-balance>span:not(.journal-balance-status){min-width:90px;padding:5px 8px}.journal-more{margin-inline-start:0}}
 .journal-toolbar button{display:inline-flex;align-items:center;width:auto;min-height:30px;margin:0;padding:2px 7px;border-radius:6px;font-size:.75rem;line-height:1.35;text-align:start}
 @media(pointer:coarse){.journal-toolbar button{min-height:36px}}
 @media(max-width:860px){body{display:block}.sidebar{position:static;min-height:auto;gap:15px;padding:15px 16px}.sidebar nav{display:flex;flex-wrap:wrap;gap:4px}.sidebar nav button{width:auto;padding:7px 9px;min-height:40px}.sidebar-footer{display:none}main{padding-block:20px}}
@@ -186,7 +189,13 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="sidebar-footer">تُحفظ البيانات على هذا المتصفح</div>
 </aside>
 <main id="companyWorkspace" hidden>
-<div class="workspace-bar"><div class="row"><strong id="activeSection">الفواتير</strong><div id="moduleSwitcher" class="module-switcher" aria-label="الوحدة"><button type="button" data-module="finance" aria-pressed="true">المالية</button><button type="button" data-module="hr" aria-pressed="false">الموارد البشرية</button></div></div><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select></div></div>
+<div class="workspace-bar"><div class="workspace-navigation"><strong id="activeSection">الفواتير</strong><nav id="moduleSwitcher" class="module-switcher" aria-label="الوحدات الرئيسية">
+<details class="workspace-menu top-module" data-module="finance" name="workspace-menus"><summary aria-current="true">المالية</summary><div class="workspace-menu-items">
+<button type="button" data-section="invoice" data-area="sales" data-mode="sale">المبيعات</button><button type="button" data-section="invoice" data-area="purchases" data-mode="purchase">المشتريات</button><button type="button" data-section="inventory" data-area="inventory">المخزون والأصناف</button><button type="button" data-section="journal" data-area="general">المحاسبة العامة</button></div></details>
+<details class="workspace-menu top-module" data-module="hr" name="workspace-menus"><summary aria-current="false">الموارد البشرية</summary><div class="workspace-menu-items"><button type="button" data-section="hrEmployees" data-area="hr">شؤون الموظفين</button><button type="button" data-section="hrSalary" data-area="hr">الرواتب والبدلات</button></div></details>
+</nav></div><div class="company-switch"><img id="workspaceLogo" alt="" hidden><button id="returnToCompanies" type="button" title="الرجوع إلى قائمة الشركات"></button><span class="currency">الريال السعودي</span><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select>
+<details id="workspaceSettings" class="workspace-menu workspace-settings" name="workspace-menus"><summary aria-label="الإعدادات الموحدة" title="الإعدادات الموحدة"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1m0-14.2L17 7M7 17l-2.1 2.1"></path><circle cx="12" cy="12" r="8"></circle></svg></summary><div class="workspace-menu-items"><button type="button" data-settings-route="company">إعدادات المنشأة والفروع</button><button type="button" data-settings-route="journal">إعدادات اليومية والتسويات</button><button type="button" data-settings-route="adjustment">التسويات الجردية</button></div></details>
+</div></div>
 <output id="status" role="status" aria-live="polite"></output>
 <section id="invoice">
 <div class="row"><h2>استيراد فاتورة</h2><button id="openInvoiceLookup" type="button">بحث عن فاتورة</button></div>
@@ -292,7 +301,7 @@ body.company-entry{display:block;background:#eaf2ed}
 </section>
 <section id="journal" hidden>
 <h2>قيود اليومية</h2>
-<div id="journalToolbar" class="journal-toolbar" aria-label="أدوات قيود اليومية"></div>
+<div id="journalToolbar" class="journal-toolbar" role="group" aria-label="أدوات قيود اليومية"></div>
 <form id="journalLookup" class="row"><label>بحث برقم القيد<input name="entryNumber" required></label><button type="submit">فتح القيد</button></form>
 <form id="journalForm"><fieldset id="journalFields">
 <div class="journal-meta">
@@ -306,7 +315,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <p class="muted" id="journalTaxHint"></p>
 <output id="journalPolicy" role="status" hidden></output>
 <div class="scroll"><table class="journal-grid"><thead id="journalHead"></thead><tbody id="journalRows"></tbody></table></div>
-<div class="row"><button type="button" id="journalAdd">إضافة سطر</button><output id="journalTotals"></output></div>
+<div class="journal-bottom"><div class="row"><button type="button" id="journalAdd">إضافة سطر</button><output id="journalTotals"></output></div><output id="journalBalance" class="journal-balance" aria-live="polite" data-state="empty"><span><span>إجمالي المدين</span><strong id="journalDebitTotal" dir="ltr">0.00</strong></span><span><span>إجمالي الدائن</span><strong id="journalCreditTotal" dir="ltr">0.00</strong></span><span><span>الفرق</span><strong id="journalDifference" dir="ltr">0.00</strong></span><span id="journalBalanceStatus" class="journal-balance-status">أدخل سطرًا للقيد</span></output></div>
 </fieldset></form>
 <div id="journalPosting" hidden></div>
 <dialog id="journalDialog"><form method="dialog"><h3 id="dialogTitle"></h3><div id="dialogBody"></div><div class="row"><button value="cancel">إلغاء</button><button class="primary" value="ok">تأكيد</button></div></form></dialog>
@@ -1556,7 +1565,7 @@ function invoiceCandidates(text){
 }
 function setAccountOptions(select,manual=false){
  const previous=select.value;
- select.innerHTML=option("","اختر حسابًا")+state.accounts.filter(account=>!manual||accountAvailable(account,true)).map(a=>option(a.code,a.code+" · "+a.name)).join("");
+ select.innerHTML=option("","اختر حسابًا")+state.accounts.filter(account=>!manual||accountAvailable(account,true)).map(a=>option(a.code,a.code+(manual?" - ":" · ")+a.name)).join("");
  if(state.accounts.some(a=>a.code===previous))select.value=previous;
 }
 const journalColumns={center:"مركز التكلفة",debit:"الحساب المدين",credit:"الحساب الدائن",tax:"رمز الضريبة",net:"المبلغ قبل الضريبة",vat:"ضريبة القيمة المضافة",gross:"المبلغ شامل الضريبة",reference:"المرجع",remarks:"ملاحظات / البيان"};
@@ -1635,20 +1644,54 @@ function validateJournalRows(doc,data){
  }
  if(inspection.rare&&doc.anomalyConfirmed!==true)throw Error(anomalyMessage);
 }
+function journalPostingAmounts(row,basis){
+ const {net,vat}=rowValue(row,basis);
+ const debitTax=["output","inputReverse"].includes(row.tax)?vat:0;
+ const creditTax=["input","outputReverse"].includes(row.tax)?vat:0;
+ const taxAccount=row.tax.startsWith("input")?"130":"210";
+ return {net,vat,debit:net+debitTax,credit:net+creditTax,taxSigned:creditTax-debitTax,taxAccount};
+}
+function journalBalanceSummary(doc,postedEntry){
+ if(postedEntry){
+  const debit=postedEntry.lines.reduce((sum,item)=>sum+item.debit,0),credit=postedEntry.lines.reduce((sum,item)=>sum+item.credit,0);
+  return {debit,credit,difference:debit-credit,ready:false,complete:true,empty:false};
+ }
+ const rows=meaningfulRows(doc.rows);
+ let debit=0,credit=0,complete=rows.length>0;
+ for(const row of rows){
+  try{
+   const amounts=journalPostingAmounts(row,doc.basis);
+   if(row.debit)debit+=amounts.debit;
+   if(row.credit)credit+=amounts.credit;
+   if(row.debit||row.credit){
+    debit+=Math.max(amounts.taxSigned,0);
+    credit+=Math.max(-amounts.taxSigned,0);
+   }
+   if(!amounts.net||!row.debit||!row.credit||row.debit===row.credit)complete=false;
+  }catch{complete=false;}
+ }
+ complete=complete&&Number.isSafeInteger(debit)&&Number.isSafeInteger(credit);
+ const difference=debit-credit;
+ return {debit,credit,difference,complete,empty:rows.length===0,ready:complete&&difference===0};
+}
+function updateJournalBalance(){
+ const balance=journalBalanceSummary(readJournal(),activeRecord()?.entry),indicator=$("journalBalance");
+ const balanced=balance.complete&&balance.difference===0;
+ indicator.dataset.state=balance.empty?"empty":balanced?"balanced":"unbalanced";
+ $("journalDebitTotal").textContent=money(balance.debit);
+ $("journalCreditTotal").textContent=money(balance.credit);
+ $("journalDifference").textContent=money(balance.difference);
+ $("journalBalanceStatus").textContent=balance.empty?"أدخل سطرًا للقيد":balance.difference!==0?"القيد غير متوازن":balanced?"القيد متوازن":"أكمل أطراف القيد والمبالغ";
+ return balance;
+}
 function journalToEntry(state,doc){
  if(!doc.rows.length)throw Error("أضف سطرًا واحدًا على الأقل.");
  validateJournalRows(doc,state);
  const lines=doc.rows.flatMap((row,index)=>{
-  const {net,vat}=rowValue(row,doc.basis);
+  const {net,vat,debit,credit,taxSigned,taxAccount}=journalPostingAmounts(row,doc.basis);
   if(!net||!row.debit||!row.credit||row.debit===row.credit)throw Error("راجع طرفي القيد والمبلغ في السطر "+(index+1)+".");
-  let debit=net,credit=net,taxLine;
   if(vat&&[row.debit,row.credit].some(code=>["130","210"].some(root=>chartDescends(state.accounts,code,root))))throw Error("اختر الطرفين الأساسيين. يضيف النظام حساب الضريبة من رمز الضريبة.");
-  if(vat)switch(row.tax){
-   case "input": credit+=vat;taxLine=line(operationalAccount(state.accounts,"130"),vat);break;
-   case "output": debit+=vat;taxLine=line(operationalAccount(state.accounts,"210"),-vat);break;
-   case "inputReverse": debit+=vat;taxLine=line(operationalAccount(state.accounts,"130"),-vat);break;
-   case "outputReverse": credit+=vat;taxLine=line(operationalAccount(state.accounts,"210"),vat);break;
-  }
+  const taxLine=taxSigned?line(operationalAccount(state.accounts,taxAccount),taxSigned):null;
   return [line(row.debit,debit),line(row.credit,-credit),...(taxLine?[taxLine]:[])].map(item=>({...item,center:row.center,reference:row.reference,remarks:row.remarks,row:index+1,analytics:row.analytics}));
  });
  if(doc.reverseOf){
@@ -1702,7 +1745,8 @@ function clipboardRows(text,accounts){
   }
   rowValue(row,row.amountBasis);
   for(const name of ["debit","credit"]){
-   const matches=accounts.filter(account=>account.code===row[name]||account.name===row[name]||account.name_en&&account.name_en.toLowerCase()===row[name].toLowerCase());
+   const entered=row[name].toLowerCase();
+   const matches=accounts.filter(account=>[account.code,account.name,account.name_en,...[account.name,account.name_en].filter(Boolean).flatMap(label=>[account.code+" - "+label,account.code+" · "+label])].some(label=>label&&label.toLowerCase()===entered));
    if(matches.length!==1)throw Error("الحساب في السطر "+(index+1)+" يحتاج رمزًا أو اسمًا مطابقًا وفريدًا.");
    row[name]=matches[0].code;
   }
@@ -1742,6 +1786,10 @@ const journalStatus=()=>activeRecord()?.status||"new";
 const journalLocked=()=>["posted","stopped"].includes(journalStatus());
 const blankJournal=()=>({date:today,memo:"",kind:"normal",flow:"",stock:"",basis:journalSettings().basis,rows:[blankJournalRow()]});
 $("journalHead").innerHTML="<tr>"+Object.values(journalColumns).map(label=>"<th scope='col'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
+function updateJournalAccountTooltip(control){
+ const account=state.accounts.find(item=>item.code===control.value);
+ control.title=account?account.code+" - "+account.name:"اختر حسابًا";
+}
 function renderJournalRow(data){
  const tr=document.createElement("tr");
  tr.dataset.amountBasis=data.amountBasis||journalBasis||"net";
@@ -1754,11 +1802,12 @@ function renderJournalRow(data){
   if(name==="tax")control.innerHTML=options(taxCodes);
   if(name==="debit"||name==="credit"){
    setAccountOptions(control,true);
-   if(data[name]&&![...control.options].some(option=>option.value===data[name]))control.add(new Option(data[name]+" · "+accountName(data[name])+" (غير متاح)",data[name]));
+   if(data[name]&&![...control.options].some(option=>option.value===data[name]))control.add(new Option(data[name]+" - "+accountName(data[name])+" (غير متاح)",data[name]));
   }
   if(name==="net"||name==="gross")control.inputMode="decimal";
   if(name==="center")control.setAttribute("list","costCenterOptions");
   control.value=name==="net"||name==="gross"?(name===tr.dataset.amountBasis?data.amount||"":""):data[name]||"";
+  if(name==="debit"||name==="credit")updateJournalAccountTooltip(control);
   cell.append(control);
   if(name==="center")cell.append(analyticButton(data.analytics));
  }
@@ -1880,7 +1929,8 @@ function refreshJournalTotals(){
 function refreshJournalToolbar(){
  const hasRecords=Boolean(state.entries.length||drafts().length);
  const current=journalStatus(), locked=journalLocked(), posted=current==="posted";
- const disabled={save:locked,delete:!journalId||posted,previous:!hasRecords,next:!hasRecords,suspend:locked,authorize:locked,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
+ const balance=updateJournalBalance();
+ const disabled={save:locked,delete:!journalId||posted,previous:!hasRecords,next:!hasRecords,suspend:locked,authorize:locked||!balance.ready,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
  const {canLinkStock}=applyJournalTypeContext(readJournal().rows);
  disabled.stock=!canLinkStock;
  for(const command of ["new","save","delete","suspend","reject","stop","resume","copy","paste","stock","suspendSave"])if(!localPermission("journalCreate"))disabled[command]=true;
@@ -1938,6 +1988,7 @@ async function postJournal(){
  requireLocalPermission("journalPost");
  const data=readJournal();
  const doc={...data,id:journalId||crypto.randomUUID(),rows:meaningfulRows(data.rows)};
+ if(!journalBalanceSummary(doc).ready)throw Error("أكمل القيد وتأكد من تساوي إجمالي المدين والدائن قبل الاعتماد.");
  if(!await confirmJournalRules(doc))return;
  const entry=journalToEntry(state,doc);
  const actor=journalSettings().actor.trim();
@@ -2128,28 +2179,21 @@ const journalCommands={
  },
  close:()=>{if(leaveChanges()){loadJournal();$("nav").children[0].click();}}
 };
-const journalGroups=[
- ["المستند",[["new","جديد"],["save","حفظ"],["delete","حذف"]]],
- ["التنقل والحالة",[["previous","السابق"],["next","التالي"],["suspend","تعليق"]]],
- ["الاعتماد",[["authorize","اعتماد"],["reject","رفض"],["stop","إيقاف"],["resume","استئناف"]]],
- ["النسخ والطباعة",[["copy","نسخ المستند"],["revert","تراجع عن التغييرات"],["print","طباعة"]]],
- ["الحافظة والترحيل",[["clipboard","نسخ إلى الحافظة"],["paste","لصق من الحافظة"],["posting","تفاصيل الترحيل"]]],
- ["المخزون والعكس",[["stock","ربط بالمخزون"],["suspendSave","تعليق وحفظ"],["reverse","عكس القيد"]]],
- ["التصدير والإعدادات",[["xml","تصدير XML"],["settings","الإعدادات"],["close","إغلاق"]]]
-];
-for(const [name,commands] of journalGroups){
- const group=document.createElement("fieldset");
- const legend=document.createElement("legend");
- legend.textContent=name;group.append(legend);
- for(const [id,label] of commands){
-  const button=document.createElement("button");
-  button.type="button";button.textContent=label;button.dataset.command=id;
-  if(id==="authorize")button.className="primary";
-  button.onclick=action(journalCommands[id]);
-  group.append(button);
- }
- $("journalToolbar").append(group);
+const journalPrimaryCommands=[["new","جديد"],["save","حفظ مسودة"],["authorize","اعتماد"],["reverse","عكس القيد"],["print","طباعة"],["xml","تصدير XML"],["previous","السابق"],["next","التالي"]];
+const journalAdditionalCommands=[["delete","حذف"],["suspend","تعليق"],["reject","رفض"],["stop","إيقاف"],["resume","استئناف"],["copy","نسخ المستند"],["revert","تراجع عن التغييرات"],["clipboard","نسخ إلى الحافظة"],["paste","لصق من الحافظة"],["posting","تفاصيل الترحيل"],["stock","ربط بالمخزون"],["suspendSave","تعليق وحفظ"],["close","إغلاق"]];
+function journalCommandButton(id,label){
+ const button=document.createElement("button");
+ button.type="button";button.textContent=label;button.dataset.command=id;
+ if(id==="authorize")button.className="primary";
+ button.onclick=action(journalCommands[id]);
+ return button;
 }
+for(const [id,label] of journalPrimaryCommands)$("journalToolbar").append(journalCommandButton(id,label));
+const journalMore=document.createElement("details"),journalMoreTitle=document.createElement("summary"),journalMoreItems=document.createElement("div");
+journalMore.className="journal-more";journalMoreTitle.textContent="المزيد";journalMoreItems.className="journal-more-items";
+for(const [id,label] of journalAdditionalCommands)journalMoreItems.append(journalCommandButton(id,label));
+journalMoreItems.addEventListener("click",event=>{if(event.target.closest("button"))journalMore.open=false;});
+journalMore.append(journalMoreTitle,journalMoreItems);$("journalToolbar").append(journalMore);
 journal.onsubmit=event=>event.preventDefault();
 journal.addEventListener("input",event=>{
  const fieldName=event.target.dataset.field;
@@ -2171,6 +2215,7 @@ function suggestTemplateTax(tr){
 journal.addEventListener("change",event=>{
  const name=event.target.dataset.field;
  if(name==="debit"||name==="credit"){
+  updateJournalAccountTooltip(event.target);
   applyAutomaticJournalType();
   if(!journalLocked())suggestTemplateTax(event.target.closest("tr"));
  }
@@ -2178,7 +2223,21 @@ journal.addEventListener("change",event=>{
  else applyJournalTypeContext(readJournal().rows,true);
  refreshJournalTotals();refreshJournalToolbar();
 });
-$("journalAdd").onclick=()=>{renderJournalRow(blankJournalRow());refreshJournalToolbar();};
+function addJournalRow(){
+ if(journalLocked()||$("journalFields").disabled)return;
+ renderJournalRow(blankJournalRow());
+ refreshJournalTotals();refreshJournalToolbar();
+ $("journalRows").lastElementChild.querySelector('[data-field="center"]').focus();
+}
+$("journalAdd").onclick=addJournalRow;
+journal.addEventListener("keydown",event=>{
+ if(event.key!=="Enter"||event.isComposing||event.repeat||event.target.dataset.field!=="remarks"||journalLocked()||$("journalFields").disabled)return;
+ event.preventDefault();
+ const row=event.target.closest("tr");
+ if(row.nextElementSibling){row.nextElementSibling.querySelector('[data-field="center"]').focus();return;}
+ if(meaningfulRows([journalRowData(row)]).length)addJournalRow();
+ else row.querySelector('[data-field="center"]').focus();
+});
 $("groups").innerHTML=options(groups);
 $("defaultCashFlow").innerHTML=[...Object.keys(flowNames),"transfer"].map(value=>option(value,journalFlowLabels[value])).join("");
 $("accountIfrs").innerHTML=options(ifrsCategories);
@@ -5206,7 +5265,7 @@ const financeLabels={
   ["الحسابات والأصول",[["شجرة الحسابات والأستاذ","ledger"],["تشغيل إهلاك الأصول الثابتة","depreciation"]]],
   ["التحليل والموازنات",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"]]],
   ["التقارير والضرائب",[["ميزان المراجعة والقوائم المالية","reports"],["إقرار ضريبة القيمة المضافة","vatReport"]]],
-  ["الإعدادات والرقابة",[["إقفال السنة المالية","financialClosing"],["المنشآت والفروع","settings"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
+  ["الإعدادات والرقابة",[["إقفال السنة المالية","financialClosing"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
  ]]
 };
 const hrLabels=[
@@ -5224,7 +5283,9 @@ function openSidebarRoute(section,area,mode){
  if(section==="invoice"&&mode&&field("type").value!==mode){field("type").value=mode;field("type").onchange();}
  if(section==="trade")$("trade").classList.toggle("trade-ledger-only",mode==="ledger");
  if(section==="journal"&&(mode==="receipt"||mode==="payment"))loadJournal({...blankJournal(),kind:"voucher",memo:mode==="receipt"?"سند قبض":"سند صرف"});
+ if(section==="journal"&&mode==="adjustment")loadJournal({...blankJournal(),kind:"adjust"});
  renderModuleSidebar(section);
+ return true;
 }
 function sidebarButton(label,section,area,mode){
  const button=document.createElement("button");
@@ -5259,7 +5320,11 @@ function renderModuleSidebar(section){
  const voucherArea=section==="journal"&&selectedSidebarRoute?.section==="journal"&&selectedSidebarRoute.mode?selectedSidebarRoute.area:null;
  const area=hr?"hr":voucherArea|| (section==="inventory"?"inventory":section==="progress"?"sales":section==="purchaseBills"?"purchases":["invoice","trade","commercialReport"].includes(section)?invoiceModule:"general");
  $("financeSidebar").hidden=hr;$("hrSidebar").hidden=!hr;
- for(const button of $("moduleSwitcher").querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.dataset.module===(hr?"hr":"finance")));
+ for(const module of $("moduleSwitcher").querySelectorAll("[data-module]")){
+  const active=module.dataset.module===(hr?"hr":"finance");module.dataset.active=String(active);module.querySelector("summary").setAttribute("aria-current",String(active));
+ }
+ for(const button of $("moduleSwitcher").querySelectorAll("button[data-section]"))button.setAttribute("aria-current",button.dataset.area===area&&(area!=="hr"||button.dataset.section===section)?"page":"false");
+ $("workspaceSettings").dataset.active=String(section==="settings");
  const nav=$(hr?"hrSidebar":"financeSidebar");
  const buttons=Array.from(nav.querySelectorAll("button"));
  const matches=buttons.filter(button=>button.dataset.section===section&&button.dataset.area===area);
@@ -5272,12 +5337,25 @@ function renderModuleSidebar(section){
 }
 initModuleSidebar();
 $("moduleSwitcher").onclick=event=>{
- const button=event.target.closest("button[data-module]");
+ const button=event.target.closest("button[data-section]");
  if(!button)return;
- const module=button.dataset.module;
- if((module==="hr")===hrSections.has(activeSection))return;
- openSidebarRoute(module==="hr"?"hrEmployees":"journal",module==="hr"?"hr":"general");
+ if(openSidebarRoute(button.dataset.section,button.dataset.area,button.dataset.mode))button.closest("details").open=false;
 };
+$("workspaceSettings").onclick=event=>{
+ const button=event.target.closest("button[data-settings-route]");
+ if(!button)return;
+ action(async()=>{
+ const route=button.dataset.settingsRoute;
+ if(route==="company"){if(openSidebarRoute("settings","general"))$("workspaceSettings").open=false;return;}
+ if(route==="adjustment"){if(openSidebarRoute("journal","general","adjustment"))$("workspaceSettings").open=false;return;}
+ if(activeSection!=="journal"&&!openSidebarRoute("journal","general"))return;
+ $("workspaceSettings").open=false;await journalCommands.settings();
+ })(event);
+};
+document.addEventListener("click",event=>{
+ if(event.target.closest(".workspace-menu,.journal-more"))return;
+ for(const menu of document.querySelectorAll(".workspace-menu[open],.journal-more[open]"))menu.open=false;
+});
 const permissionForm=$("permissionForm");
 function renderLocalProfiles(){
  const selected=activeLocalProfile().id;
@@ -6613,6 +6691,22 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("مؤشر","Indicator");
  translations.set("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل اعتماد الفاتورة.","Add your company name in Companies and Branches before approving the invoice.");
  translations.set("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل الترحيل.","Add your company name in Companies and Branches before posting.");
+ translations.set("الوحدات الرئيسية","Main modules");
+ translations.set("شؤون الموظفين","Employee affairs");
+ translations.set("الرواتب والبدلات","Payroll and allowances");
+ translations.set("الإعدادات الموحدة","Settings");
+ translations.set("إعدادات المنشأة والفروع","Company and branch settings");
+ translations.set("إعدادات اليومية والتسويات","Journal and adjustment settings");
+ translations.set("التسويات الجردية","Inventory adjustments");
+ translations.set("إجمالي المدين","Total debit");
+ translations.set("إجمالي الدائن","Total credit");
+ translations.set("القيد متوازن","Journal is balanced");
+ translations.set("القيد غير متوازن","Journal is unbalanced");
+ translations.set("أدخل سطرًا للقيد","Enter a journal line");
+ translations.set("أكمل أطراف القيد والمبالغ","Complete journal accounts and amounts");
+ translations.set("أكمل القيد وتأكد من تساوي إجمالي المدين والدائن قبل الاعتماد.","Complete the journal and ensure total debits equal total credits before approval.");
+ translations.set("حفظ مسودة","Save draft");
+ translations.set("المزيد","More");
  translations.set("العمليات اليومية","Daily operations");
  translations.set("الحسابات والأصول","Accounts and assets");
  translations.set("التحليل والموازنات","Analysis and budgets");
@@ -6647,7 +6741,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
    if(!english||english===record.name)continue;
    if(names.has(record.name)&&names.get(record.name)!==english)conflicts.add(record.name);
    else names.set(record.name,english);
-   if(record.code)names.set(record.code+" · "+record.name,record.code+" · "+english);
+   if(record.code){names.set(record.code+" · "+record.name,record.code+" · "+english);names.set(record.code+" - "+record.name,record.code+" - "+english);}
   }
   for(const name of conflicts)names.delete(name);
   knownNames=names;namePattern=phrasePattern([...names.keys()].filter(key=>key.length>1));
@@ -6662,7 +6756,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
   const account=state.accounts.find(item=>item.code===code);
   if(account?.name_en){
    if(phrase===account.name)return start+account.name_en+end;
-   if(phrase.startsWith(account.code+" · "+account.name))return start+phrase.replace(account.name,account.name_en)+end;
+   if([" · "," - "].some(separator=>phrase.startsWith(account.code+separator+account.name)))return start+phrase.replace(account.name,account.name_en)+end;
   }
   let english=knownNames.get(phrase)||translations.get(phrase);
   if(!english){

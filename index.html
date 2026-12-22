@@ -4,7 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
-#auditResults td:nth-last-child(-n+2){white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;min-width:220px;max-width:420px}#auditResults td{vertical-align:top}#depreciationResults td{vertical-align:middle}@media print{#auditExport,#auditPrint,#depreciationPreview,#depreciationPost{display:none!important}}
+#auditResults td:nth-last-child(-n+2){white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;min-width:220px;max-width:420px}#auditResults td{vertical-align:top}#depreciationResults td{vertical-align:middle}@media print{.report-controls{display:none!important}}
+@media print{#auditExport,#auditPrint,#depreciationPreview,#depreciationPost{display:none!important}}
 .fixed-asset-card{width:100%;border:1px solid #c6dbce;border-radius:10px;padding:14px;margin-block:10px}.fixed-asset-card legend{font-weight:700;color:#17654c;padding-inline:6px}
 #chart .chart-branch{display:inline-flex;align-items:baseline;gap:6px;text-align:start;min-height:auto;padding:2px 4px;border:0;background:transparent;color:#145640;font-weight:700}
 #chart .chart-branch:hover{text-decoration:underline}
@@ -298,7 +299,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
 <label>البيان<input name="memo" required></label>
-<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option><option value="payroll" disabled>استحقاق الرواتب</option><option value="payrollPayment" disabled>صرف الرواتب</option><option value="stock" disabled>حركة مخزون</option><option value="depreciation" disabled>إهلاك الأصول الثابتة</option></select></label>
+<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option><option value="payroll" disabled>استحقاق الرواتب</option><option value="payrollPayment" disabled>صرف الرواتب</option><option value="stock" disabled>حركة مخزون</option><option value="depreciation" disabled>إهلاك الأصول الثابتة</option><option value="vatSettlement" disabled>تسوية ضريبة القيمة المضافة</option></select></label>
 <label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
 <label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
 </div>
@@ -459,7 +460,9 @@ body.company-entry{display:block;background:#eaf2ed}
 <form id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
 <h3 id="tradeDraftTitle"></h3><form id="tradeDraft" class="row"><label>المرجع<input name="number" required maxlength="60"></label><label>التاريخ<input name="date" type="date" required></label><label>الطرف<select name="vat" required></select></label><label>البيان<input name="memo" required maxlength="400"></label><label>المبلغ<input name="amount" type="number" required min=".01" step=".01"></label><button class="primary">حفظ المسودة</button></form><div id="tradeDrafts"></div>
 <h3>كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
-<section id="vatReport" hidden><h2>ملخص ضريبة القيمة المضافة</h2><div class="row"><label>من تاريخ<input id="vatFrom" type="date"></label><label>إلى تاريخ<input id="vatTo" type="date"></label><button id="vatPrint">طباعة التقرير</button></div><div id="vatResults"></div></section>
+<section id="vatReport" hidden><h2>إقرار ضريبة القيمة المضافة</h2>
+<div class="row report-controls"><strong id="vatCompany"></strong><label>نوع الفترة<select id="vatCadence"><option value="1">شهرية</option><option value="3">ربع سنوية</option></select></label><label>شهر ضمن الفترة<input id="vatMonth" type="month"></label><label>مركز التكلفة / الفرع<select id="vatCenter"></select></label><button id="vatPrint">طباعة / PDF</button><button id="vatExport">تصدير إلى Excel (CSV)</button><button id="vatApprove" class="primary">اعتماد الإقرار وتوليد قيد التسوية</button></div>
+<p class="muted" id="vatPeriodLabel"></p><div id="vatResults"></div><div id="vatReconciliation"></div><output id="vatWarning" role="status"></output><p class="muted">تعتمد النتائج على القيود المرحلة. تُراجع تصحيحات وأرصدة الفترات السابقة (14 و15) في البوابة قبل تقديم الإقرار. اعتماد الفترة إجراء داخلي.</p></section><section id="financialStatements" hidden><h2>التقارير المالية الختامية</h2><div class="row report-controls"><label>التقرير<select id="statementType"><option value="trial">ميزان المراجعة</option><option value="income">قائمة الدخل</option><option value="position">قائمة المركز المالي</option></select></label><label>من تاريخ<input id="statementFrom" type="date"></label><label>إلى تاريخ<input id="statementTo" type="date"></label><label>مركز التكلفة / الفرع<select id="statementCenter"></select></label><label>مستوى العرض<select id="statementLevel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select></label><label><input id="statementHideZero" type="checkbox" checked>إخفاء الحسابات الصفرية</label><label>المقارنة<select id="statementCompare"><option value="">بدون مقارنة</option><option value="month">الشهر السابق</option><option value="year">السنة السابقة</option><option value="center">مركز تكلفة آخر</option></select></label><label id="statementCompareCenterLabel" hidden>المركز المقارن<select id="statementCompareCenter"></select></label><button id="statementPrint">طباعة / PDF</button><button id="statementExport">تصدير إلى Excel (CSV)</button></div><p id="statementPeriod"></p><div id="statementResults"></div><output id="statementCheck"></output></section>
 <section id="commercialReport" hidden><h2 id="commercialTitle"></h2>
 <div class="row"><label>من تاريخ<input type="date" id="commercialFrom"></label><label>إلى تاريخ<input type="date" id="commercialTo"></label><label>التجميع حسب<select id="commercialGroup"><option value="party">العميل أو المورد</option><option value="item">الصنف</option><option value="center">مركز التكلفة</option></select></label><button id="commercialPrint">طباعة التقرير</button></div><div id="commercialResults"></div></section>
 <section id="hrAttendance" hidden><h2>الحضور والانصراف والإجازات</h2>
@@ -941,7 +944,7 @@ function seedCompanyAccounts(activity,ownerId){
 }
 const documentTypes={sale:"فاتورة مبيعات",purchase:"فاتورة مشتريات",saleCredit:"إشعار دائن مبيعات",purchaseCredit:"إشعار دائن مشتريات"};
 const flowNames={operating:"الأنشطة التشغيلية",investing:"الأنشطة الاستثمارية",financing:"الأنشطة التمويلية"};
-const entryTypes={normal:"يومية",adjust:"تسوية",voucher:"مستند",journalClose:"إقفال",invoice:"مستند فاتورة",close:"إقفال سنوي آلي"};
+const entryTypes={normal:"يومية",adjust:"تسوية",voucher:"مستند",journalClose:"إقفال",invoice:"مستند فاتورة",vatSettlement:"تسوية ضريبة القيمة المضافة",close:"إقفال سنوي آلي"};
 const editableJournalTypes=new Set(["normal","adjust","voucher","journalClose"]);
 const isClosingEntry=entry=>entry.kind==="close"||entry.kind==="journalClose";
 const assetGroups=["cash","receivable","inventory","currentAsset","fixedAsset"];
@@ -1098,6 +1101,7 @@ function validateEntry(state,entry){
  if(!dateValid(date)||!entry.memo.trim())throw Error("أدخل تاريخًا صحيحًا وبيانًا للقيد.");
  if(kind!=="close")assertNotFuture(date);
  if(kind!=="close"&&isPeriodLocked(state,date))throw Error("تاريخ القيد يقع ضمن فترة مقفلة.");
+ if(kind!=="vatSettlement"&&kind!=="close"&&taxPeriodLocked(state,date)&&(kind==="invoice"||lines.some(item=>["130","210"].some(code=>chartDescends(state.accounts,item.code,code)))))throw Error("الفترة الضريبية معتمدة ومقفلة.");
  if(lines.length<2||lines.some(({code,debit,credit})=>!state.accounts.some(a=>a.code===code)||![debit,credit].every(n=>Number.isSafeInteger(n)&&n>=0)||Boolean(debit)===Boolean(credit)))throw Error("كل طرف يحتاج حسابًا ومبلغًا مدينًا أو دائنًا.");
  const debit=lines.reduce((sum,line)=>sum+line.debit,0);
  const credit=lines.reduce((sum,line)=>sum+line.credit,0);
@@ -1138,7 +1142,12 @@ function invoiceEntry(state,doc){
  if(!gross||gross<vat||(!doc.taxable&&vat)||!doc.number.trim()||!doc.seller.trim()||!doc.buyer.trim()||!Object.hasOwn(documentTypes,doc.type))throw Error("راجع نوع المستند والرقم والأطراف والإجمالي والضريبة.");
  if(reversal<0&&!doc.original.trim())throw Error("أدخل رقم الفاتورة الأصلية للإشعار الدائن.");
  for(const number of [doc.sellerVat,doc.buyerVat])if(number&&!/^\d{15}$/.test(number))throw Error("الرقم الضريبي السعودي يتكون من 15 رقمًا.");
- if(doc.taxable&&(!doc.sellerVat||!doc.activity.trim()))throw Error("أكمل رقم البائع الضريبي ونوع النشاط.");
+ const category=invoiceVatCategory(doc,state.accounts);
+ if(doc.taxable&&((!doc.sellerVat&&!( !sale&&["reverse","customs"].includes(category)))||!doc.activity.trim()))throw Error("أكمل رقم البائع الضريبي ونوع النشاط.");
+ if(category!=="unknown"&&category!=="outside"&&!vatBoxNumber(sale,category))throw Error("المعاملة الضريبية لا تناسب نوع الفاتورة.");
+ if(["outside","zero","exempt","export"].includes(category)&&vat)throw Error("المعاملة المعفاة أو الصفرية أو غير الخاضعة لا تقبل مبلغ ضريبة.");
+ if(["reverse","standard","customs"].includes(category)&&(!doc.taxable||!vat))throw Error("حدد مبلغ الضريبة للمعاملة الخاضعة.");
+ if(category==="reverse"&&Math.abs(vat-Math.round((gross-vat)*0.15))>1)throw Error("راجع ضريبة الاحتساب العكسي بنسبة 15% من الأساس.");
  if(state.company.name){
   const companyName=sale?doc.seller:doc.buyer;
   const companyVat=sale?doc.sellerVat:doc.buyerVat;
@@ -1154,7 +1163,12 @@ function invoiceEntry(state,doc){
  const sign=(sale?1:-1)*reversal;
  const cash=["cash","bank","pos"].includes(doc.payment);
  const settlement=cash?doc.payment==="bank"?"bank":doc.payment==="pos"?"pos":"101":sale?"110":"201";
- const lines=[line(operationalAccount(state.accounts,settlement),sign*gross),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
+ const foreign=category==="reverse"&&!cash&&accountAvailable(state.accounts.find(account=>account.code==="210102"))?"210102":settlement;
+ const lines=category==="reverse"?[
+  line(operationalAccount(state.accounts,foreign),sign*(gross-vat)),
+  line(doc.account,-sign*(gross-vat+(recoverable?0:vat))),
+  line(operationalAccount(state.accounts,"210"),sign*vat)
+ ]:[line(operationalAccount(state.accounts,settlement),sign*gross),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
  if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
  return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc,signature});
 }
@@ -1258,7 +1272,7 @@ function save(next,explicitAudit=[]){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"ملخص ضريبة القيمة المضافة",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"إقرار ضريبة القيمة المضافة",financialStatements:"التقارير المالية الختامية",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
@@ -1267,7 +1281,7 @@ sectionIcons.costing=sectionIcons.reports;
 sectionIcons.analytics=sectionIcons.ledger;
 sectionIcons.budgets=sectionIcons.reports;
 sectionIcons.inventory=sectionIcons.ledger;
-sectionIcons.trade=sectionIcons.invoice;sectionIcons.vatReport=sectionIcons.reports;
+sectionIcons.trade=sectionIcons.invoice;sectionIcons.vatReport=sectionIcons.reports;sectionIcons.financialStatements=sectionIcons.reports;
 sectionIcons.commercialReport=sectionIcons.reports;sectionIcons.hrAttendance=sectionIcons.settings;sectionIcons.hrReports=sectionIcons.reports;sectionIcons.localPermissions=sectionIcons.settings;sectionIcons.depreciation=sectionIcons.ledger;sectionIcons.auditLog=sectionIcons.reports;
 for(const id of ["hrEmployees","hrOrganization","hrSalary","hrAccounting"])sectionIcons[id]=sectionIcons.settings;
 for(const [id,label] of Object.entries(sections)){
@@ -1310,6 +1324,7 @@ const fields=[
  ["retention","مبلغ الاستقطاع / الخصم المحتجز","number"],
  ["description","البيان / الوصف","textarea"],
  ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
+ ["vatCategory","المعاملة الضريبية",'<select><option value="auto">تلقائي</option><option value="standard">النسبة الأساسية 15%</option><option value="zero">صفرية محلية 0%</option><option value="export">صادرات صفرية</option><option value="exempt">معفى</option><option value="outside">غير خاضع</option><option value="customs">استيراد — ضريبة جمركية</option><option value="reverse">احتساب عكسي</option></select>'],
  ["payment","التسوية",'<select><option value="credit">آجل</option><option value="cash">نقدي</option><option value="bank">تحويل بنكي</option><option value="pos">نقاط البيع / مدى</option></select>'],
  ["account","حساب الإيراد / المشتريات","<select></select>"]
 ];
@@ -1324,6 +1339,9 @@ field("center").setAttribute("list","costCenterOptions");
 field("date").value=today;
 function invoiceAccounts(reset=false){
  const sale=field("type").value.startsWith("sale");
+ const category=field("vatCategory");
+ for(const choice of category.options){choice.disabled=sale?["customs","reverse"].includes(choice.value):choice.value==="export";}
+ if(category.selectedOptions[0]?.disabled)category.value="auto";
  const previous=field("account").value;
  const accounts=state.accounts.filter(account=>accountAvailable(account)&&!accountIsCash(account)&&(sale?account.group==="revenue":["inventory","fixedAsset","currentAsset","cost","expense"].includes(account.group)&&!chartDescends(state.accounts,account.code,"130")));
  field("account").innerHTML=accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
@@ -1371,6 +1389,7 @@ function copyPostedInvoiceToInput(entry){
  $("scanInbox").value="";
  field("type").value=doc.type;
  field("type").onchange();
+ field("vatCategory").value=doc.vatCategory||"auto";
  for(const name of ["date","original","total","vat","base","activity","center","retention","payment","account"]){
   if(doc[name]!=null)field(name).value=doc[name];
  }
@@ -1601,6 +1620,7 @@ function inspectJournalRows(data,rows){
 }
 function validateJournalRows(doc,data){
  assertNotFuture(doc.date);
+ if(taxPeriodLocked(data,doc.date)&&doc.rows.some(row=>row.tax&&row.tax!=="none"))throw Error("الفترة الضريبية معتمدة ومقفلة.");
  validateJournalType(data,doc);
  const inspection=inspectJournalRows(data,doc.rows);
  for(const [index,row] of doc.rows.entries()){
@@ -4068,6 +4088,7 @@ function scanFill(name,value,source){
 }
 function openScanDraft(draft){
  scanSelected=draft.id;
+ field("vatCategory").value="auto";
  for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";
  for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","description"])field(name).value="";
  field("retention").value="0";
@@ -4593,6 +4614,7 @@ function showErpModule(section){
  if(section==="inventory")renderStock();
  if(section==="trade")renderTrade();
  if(section==="vatReport")renderVatSummary();
+ if(section==="financialStatements")renderStatements();
 }
 
 const budgetForm=$("budgetForm");
@@ -4810,21 +4832,292 @@ $("tradeDraft").onsubmit=action(event=>{
  if(drafts.some(item=>item.kind===kind&&item.id===id))throw Error("المرجع مستخدم.");
  save({...state,tradeDrafts:[...drafts,{...fields,kind,id,amount:amount(fields.amount)}]});renderTrade();status("تم حفظ المسودة.");
 });
-$("vatFrom").value=today.slice(0,7)+"-01";$("vatTo").value=today;
-function renderVatSummary(){
- const from=$("vatFrom").value,to=$("vatTo").value;
- let output=0,input=0;
- for(const entry of state.entries){
-  if(entry.kind==="close"||from&&entry.date<from||to&&entry.date>to)continue;
-  for(const row of entry.lines){
-   if(chartDescends(state.accounts,row.code,"210"))output+=row.credit-row.debit;
-   if(chartDescends(state.accounts,row.code,"130"))input+=row.debit-row.credit;
+const vatCategories={auto:"حسب بيانات الفاتورة",standard:"خاضع للنسبة الأساسية",zero:"صفرية محلية",exempt:"معفى",outside:"غير خاضع",export:"تصدير",special:"مبيعات الرعاية الصحية أو التعليم المؤهلة",customs:"استيراد ضريبة مدفوعة للجمارك",reverse:"احتساب عكسي"};
+const vatBoxes=[
+ [1,"المبيعات الخاضعة للنسبة الأساسية"],[2,"الرعاية الصحية والتعليم الأهلي المؤهل"],[3,"المبيعات المحلية الصفرية"],[4,"الصادرات"],[5,"المبيعات المعفاة"],
+ [7,"المشتريات المحلية الخاضعة للنسبة الأساسية"],[8,"الاستيرادات — الضريبة المدفوعة للجمارك"],[9,"الاستيرادات — الاحتساب العكسي"],[10,"المشتريات الصفرية"],[11,"المشتريات المعفاة"]
+];
+function selectedVatPeriod(){
+ const month=$("vatMonth").value;
+ if(!/^\d{4}-\d{2}$/.test(month)||!dateValid(month+"-01"))throw Error("اختر فترة ضريبية صحيحة.");
+ const [year,number]=month.split("-").map(Number),cadence=Number($("vatCadence").value);
+ const first=cadence===3?Math.floor((number-1)/3)*3+1:number;
+ const from=year+"-"+String(first).padStart(2,"0")+"-01";
+ const to=new Date(Date.UTC(year,first+cadence-1,0)).toISOString().slice(0,10);
+ return {from,to,center:$("vatCenter").value};
+}
+function taxPeriodLocked(data,date){
+ return (data.vatReturns||[]).some(period=>date>=period.from&&date<=period.to);
+}
+function reportCenterMatch(entry,line,center){
+ return !center||String(line?.center||entry.doc?.center||entry.doc?.bill?.center||entry.doc?.progress?.center||"").trim().toUpperCase()===center.toUpperCase();
+}
+function invoiceVatCategory(doc,accounts){
+ if(doc.vatCategory&&doc.vatCategory!=="auto")return doc.vatCategory;
+ if(Number(doc.vat)>0)return "standard";
+ const defaultTax=accounts.find(account=>account.code===doc.account)?.tax_default;
+ if(defaultTax==="zero"||defaultTax==="exempt")return defaultTax;
+ if(!doc.taxable)return "outside";
+ return "unknown";
+}
+function vatBoxNumber(sale,category){
+ if(sale)return {standard:1,special:2,zero:3,export:4,exempt:5}[category];
+ return {standard:7,customs:8,reverse:9,zero:10,exempt:11}[category];
+}
+function vatReturnPlan(data,period){
+ const boxes=new Map(vatBoxes.map(([number,label])=>[number,{number,label,base:0,adjustments:0,vat:0,output:0,input:0}]));
+ const controls=new Map(),issues=[];
+ const entries=data.entries.filter(entry=>entry.date>=period.from&&entry.date<=period.to&&entry.kind!=="vatSettlement"&&!isClosingEntry(entry));
+ function taxLines(entry,rows){
+  let output=0,input=0;
+  for(const line of rows){
+   if(chartDescends(data.accounts,line.code,"210"))output+=line.credit-line.debit;
+   if(chartDescends(data.accounts,line.code,"130"))input+=line.debit-line.credit;
+  }
+  return {output,input};
+ }
+ function add(box,base,adjustment,output,input,reference){
+  if(!box){issues.push("تصنيف ضريبي غير محدد: "+reference);return;}
+  const row=boxes.get(box);
+  if(adjustment)row.adjustments+=base;else row.base+=base;
+  row.output+=output;row.input+=input;
+  row.vat+=box===9?input-output:box<=5?output:input;
+ }
+ for(const entry of entries){
+  const matching=entry.lines.filter(line=>reportCenterMatch(entry,line,period.center));
+  if(!matching.length)continue;
+  for(const row of matching){
+   if(chartDescends(data.accounts,row.code,"210")||chartDescends(data.accounts,row.code,"130"))controls.set(row.code,(controls.get(row.code)||0)+row.debit-row.credit);
+  }
+  const doc=entry.doc;
+  if(doc?.type&&Object.hasOwn(documentTypes,doc.type)){
+   const sale=doc.type.startsWith("sale"),category=invoiceVatCategory(doc,data.accounts);
+   if(category==="outside"){if(amount(doc.vat||"0"))issues.push("ضريبة في معاملة غير خاضعة: "+doc.number);continue;}
+   const sign=doc.type.endsWith("Credit")?-1:1;
+   const base=sign*(amount(doc.total||"0")-amount(doc.vat||"0"));
+   const tax=sign*amount(doc.vat||"0"),taxes=taxLines(entry,matching);
+   const output=sale||category==="reverse"?tax:0;
+   const input=!sale?(doc.recover===undefined?taxes.input:doc.recover?tax:0):0;
+   if(["zero","exempt","export","special"].includes(category)&&tax)issues.push("راجع مبلغ الضريبة للمعاملة: "+doc.number);
+   add(vatBoxNumber(sale,category),base,sign<0,output,input,doc.number||invoiceJournalNumber(entry));
+  }else if(entry.journalDoc?.rows?.length){
+   for(const [index,row] of entry.journalDoc.rows.entries()){
+    if(!row.tax||row.tax==="none"||!reportCenterMatch(entry,row,period.center))continue;
+    const debit=data.accounts.find(account=>account.code===row.debit),credit=data.accounts.find(account=>account.code===row.credit);
+    const sale=row.tax.startsWith("output")||["zero","exempt"].includes(row.tax)&&(entry.journalDoc.reverseOf?debit:credit)?.group==="revenue";
+    const category=row.tax==="zero"?"zero":row.tax==="exempt"?"exempt":"standard";
+    const reversed=row.tax.endsWith("Reverse")||(["zero","exempt"].includes(row.tax)&&Boolean(entry.journalDoc.reverseOf));
+    const amounts=rowValue(row,entry.journalDoc.basis),direction=reversed?-1:1;
+    const base=amounts.net*direction;
+    const taxes={output:sale?amounts.vat*direction:0,input:sale?0:amounts.vat*direction};
+    if(["zero","exempt"].includes(row.tax)&&!sale&&!["cost","expense","inventory","fixedAsset","currentAsset"].includes(debit?.group)){issues.push("راجع اتجاه المعاملة الضريبية: "+invoiceJournalNumber(entry));continue;}
+    add(vatBoxNumber(sale,category),base,reversed,taxes.output,taxes.input,invoiceJournalNumber(entry));
+   }
   }
  }
- $("vatResults").innerHTML=table(["البيان","المبلغ"],[["ضريبة المخرجات",money(output)],["ضريبة المدخلات القابلة للاسترداد",money(input)],["صافي الضريبة",money(output-input)]]);
+ const rows=[...boxes.values()];
+ const reportedOutput=rows.reduce((sum,row)=>sum+row.output,0),reportedInput=rows.reduce((sum,row)=>sum+row.input,0);
+ let ledgerOutput=0,ledgerInput=0;
+ for(const [code,value] of controls){
+  if(chartDescends(data.accounts,code,"210"))ledgerOutput-=value;
+  else ledgerInput+=value;
+ }
+ const deltaOutput=reportedOutput-ledgerOutput,deltaInput=reportedInput-ledgerInput;
+ return {rows,controls,reportedOutput,reportedInput,ledgerOutput,ledgerInput,deltaOutput,deltaInput,issues};
 }
-$("vatFrom").onchange=$("vatTo").onchange=renderVatSummary;
+function reportCenters(){
+ const centers=new Map((state.costing?.centers||[]).map(center=>[center.code,center.code+" · "+center.name]));
+ for(const entry of state.entries)for(const row of entry.lines){
+  const code=row.center||entry.doc?.center||entry.doc?.bill?.center||entry.doc?.progress?.center;
+  if(code&&!centers.has(code))centers.set(code,code);
+ }
+ return [...centers].map(([id,name])=>({id,name}));
+}
+function reportCenterOptions(id){
+ const select=$(id),previous=select.value,centers=reportCenters();
+ hrSetOptions(select,centers,previous);select.options[0].textContent="جميع المراكز";
+}
+function reportExport(filename,headers,rows){
+ const cell=value=>'"'+String(value??"").replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const csv=[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+ const link=document.createElement("a");link.href=url;link.download=filename+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const vatHeaders=["رقم البند","البيان","المبلغ الأساسي","التعديلات / المرتجعات","مبلغ الضريبة"];
+let displayedVatRows=[];
+function renderVatSummary(){
+ reportCenterOptions("vatCenter");
+ const period=selectedVatPeriod(),plan=vatReturnPlan(state,period);
+ const approved=!period.center&&(state.vatReturns||[]).find(item=>item.from===period.from&&item.to===period.to);
+ if(approved){plan.rows=approved.rows;plan.ledgerOutput=plan.reportedOutput=approved.output;plan.ledgerInput=plan.reportedInput=approved.input;plan.deltaOutput=plan.deltaInput=0;plan.issues=[];}
+ $("vatCompany").textContent=state.company.name||"—";
+ $("vatPeriodLabel").textContent=(state.company.name||"")+" · "+period.from+" إلى "+period.to+(approved?" · معتمد"+(approved.entryId?" · "+invoiceJournalNumber(state.entries.find(entry=>entry.id===approved.entryId)):""):"");
+ const totals=(start,end)=>plan.rows.filter(row=>row.number>=start&&row.number<=end).reduce((sum,row)=>({base:sum.base+row.base,adjustments:sum.adjustments+row.adjustments,vat:sum.vat+row.vat}),{base:0,adjustments:0,vat:0});
+ const lineRow=row=>[row.number,row.label,money(row.base),money(row.adjustments),money(row.vat)];
+ const sales=totals(1,5),purchases=totals(7,11);
+ displayedVatRows=[...plan.rows.filter(row=>row.number<=5).map(lineRow),lineRow({number:6,label:"إجمالي المبيعات",...sales}),...plan.rows.filter(row=>row.number>=7).map(lineRow),lineRow({number:12,label:"إجمالي المشتريات",...purchases}),[13,"صافي الضريبة عن الفترة","","",money(plan.ledgerOutput-plan.ledgerInput)],[14,"تصحيحات الفترات السابقة","—","—","—"],[15,"رصيد مرحل من فترات سابقة","—","—","—"],[16,"صافي الضريبة للفترة الحالية","","",money(plan.ledgerOutput-plan.ledgerInput)]];
+ $("vatResults").innerHTML=table(vatHeaders,displayedVatRows);
+ $("vatReconciliation").innerHTML=table(["المطابقة","الإقرار","دفتر الأستاذ","الفرق"],[["ضريبة المخرجات",money(plan.reportedOutput),money(plan.ledgerOutput),money(plan.deltaOutput)],["ضريبة المدخلات",money(plan.reportedInput),money(plan.ledgerInput),money(plan.deltaInput)]]);
+ const locked=(state.vatReturns||[]).some(item=>item.from<=period.to&&item.to>=period.from);
+ const warnings=[...plan.issues];
+ if(plan.deltaOutput||plan.deltaInput)warnings.push("توجد فروقات بين المعاملات المصنفة وحسابات الضريبة.");
+ if(locked&&!approved)warnings.push("توجد فترة ضريبية معتمدة تتداخل مع هذه الفترة.");
+ if(period.center)warnings.push("اعتماد الإقرار متاح على مستوى المنشأة بالكامل.");
+ $("vatWarning").textContent=warnings.join(" · ");
+ $("vatApprove").disabled=locked||Boolean(period.center)||period.to>todayInRiyadh()||isPeriodLocked(state,period.to)||warnings.length>0||!localPermission("journalPost");
+}
+function vatSettlementAccount(accounts,receivable){
+ const name=receivable?"ضريبة القيمة المضافة المستردة لدى الهيئة":"ضريبة القيمة المضافة المستحقة للهيئة";
+ const group=receivable?"currentAsset":"currentLiability",parentCode=receivable?"1104":"2102";
+ const existing=accounts.find(account=>account.name===name&&account.group===group);
+ if(existing){
+  if(!accountAvailable(existing))throw Error("حساب التسوية الضريبية غير متاح للترحيل.");
+  return {accounts,code:existing.code};
+ }
+ const parent=accounts.find(account=>account.code===parentCode&&account.is_summary);
+ const code=suggestChartCode(accounts,group,parent?.code||"");
+ if(!code)throw Error("تعذر تخصيص حساب للتسوية الضريبية.");
+ const account=accountDefaults({code,name,group,parent:parent?.code||"",company_id:companyId,template_defined:true,is_summary:false,allow_manual_entry:false,is_taxable:false,allow_negative_balance:true});
+ return {accounts:normalizeChart([...accounts,account]),code};
+}
+$("vatMonth").value=today.slice(0,7);
+for(const id of ["vatMonth","vatCadence","vatCenter"])$(id).onchange=action(renderVatSummary);
 $("vatPrint").onclick=()=>window.print();
+$("vatExport").onclick=()=>reportExport("VAT-return",vatHeaders,displayedVatRows);
+$("vatApprove").onclick=action(()=>{
+ requireLocalPermission("journalPost");
+ const period=selectedVatPeriod(),plan=vatReturnPlan(state,period);
+ if(period.center||plan.issues.length||plan.deltaOutput||plan.deltaInput)throw Error("راجع التصنيف والمطابقة للفترة على مستوى المنشأة.");
+ assertNotFuture(period.to);
+ if(isPeriodLocked(state,period.to)||(state.vatReturns||[]).some(item=>item.from<=period.to&&item.to>=period.from))throw Error("الفترة مقفلة أو معتمدة سابقًا.");
+ let accounts=state.accounts;
+ const difference=plan.ledgerOutput-plan.ledgerInput;
+ const lines=[...plan.controls].filter(([,value])=>value).map(([code,value])=>line(code,-value));
+ if(difference){const target=vatSettlementAccount(accounts,difference<0);accounts=target.accounts;lines.push(line(target.code,-difference));}
+ const id=lines.length?nextId(state):null;
+ const entry=lines.length?{...validateEntry({...state,accounts},{kind:"vatSettlement",date:period.to,memo:"تسوية ضريبة القيمة المضافة "+period.from+" — "+period.to,flow:"",lines}),id,posting:{actor:activeLocalProfile().name,at:new Date().toISOString()}}:null;
+ if(!confirm("اعتماد الفترة الضريبية من "+period.from+" إلى "+period.to+" وإقفال مستنداتها الضريبية؟"))return;
+ const record={...period,output:plan.ledgerOutput,input:plan.ledgerInput,net:difference,entryId:id,rows:plan.rows,approvedAt:new Date().toISOString()};
+ save({...state,accounts,entries:entry?[...state.entries,entry]:state.entries,vatReturns:[...(state.vatReturns||[]),record]});
+ renderVatSummary();status("تم اعتماد الفترة الضريبية.");
+});
+
+const statementHeaders={trial:["رقم الحساب","اسم الحساب","افتتاحي مدين","افتتاحي دائن","حركة مدين","حركة دائن","ختامي مدين","ختامي دائن"],income:["البند","المبلغ"],position:["البند","المبلغ"]};
+function statementRange(data,from,to,center,excludeClosing=false){
+ if(!dateValid(from)||!dateValid(to)||from>to)throw Error("اختر نطاقًا زمنيًا صالحًا.");
+ const values=new Map(data.accounts.map(account=>[account.code,{opening:0,debit:0,credit:0,ending:0}]));
+ for(const entry of data.entries){
+  if(entry.date>to||excludeClosing&&isClosingEntry(entry))continue;
+  for(const line of entry.lines){
+   const value=values.get(line.code);
+   if(!value||!reportCenterMatch(entry,line,center))continue;
+   if(entry.date<from)value.opening+=line.debit-line.credit;
+   else{value.debit+=line.debit;value.credit+=line.credit;}
+  }
+ }
+ for(const value of values.values())value.ending=value.opening+value.debit-value.credit;
+ return values;
+}
+function statementAccountAtLevel(data,account,level){
+ let selected=account;
+ const visited=new Set();
+ while(chartAccountLevel(data.accounts,selected.code)>level&&selected.parent&&!visited.has(selected.code)){
+  visited.add(selected.code);
+  const parent=data.accounts.find(item=>item.code===selected.parent);
+  if(!parent)break;
+  selected=parent;
+ }
+ return selected;
+}
+function trialBalanceReport(data,from,to,center,level,hideZero){
+ const values=statementRange(data,from,to,center),grouped=new Map();
+ for(const account of data.accounts){
+  const value=values.get(account.code);
+  if(!account.is_summary||value.opening||value.debit||value.credit){
+   const target=statementAccountAtLevel(data,account,level);
+   const result=grouped.get(target.code)||{account:target,opening:0,debit:0,credit:0,ending:0};
+   for(const field of ["opening","debit","credit","ending"])result[field]+=value[field];
+   grouped.set(target.code,result);
+  }
+ }
+ const totals=[0,0,0,0,0,0],rows=[];
+ for(const result of [...grouped.values()].sort((a,b)=>a.account.code.localeCompare(b.account.code,"en",{numeric:true}))){
+  const {account,opening,debit,credit,ending}=result;
+  const amounts=[Math.max(opening,0),Math.max(-opening,0),debit,credit,Math.max(ending,0),Math.max(-ending,0)];
+  amounts.forEach((amount,index)=>totals[index]+=amount);
+  if(!hideZero||amounts.some(Boolean))rows.push([account.code,account.name,...amounts.map(money)]);
+ }
+ rows.push(["","الإجمالي",...totals.map(money)]);
+ const differences=[totals[0]-totals[1],totals[2]-totals[3],totals[4]-totals[5]];
+ return {headers:statementHeaders.trial,rows,check:differences.every(value=>value===0)?"متوازن — المدين يساوي الدائن":"فروق المدين والدائن (افتتاحي / حركة / ختامي): "+differences.map(money).join(" / ")};
+}
+function incomeStatementAmounts(data,from,to,center){
+ const values=statementRange(data,from,to,center,true);
+ let sales=0,deductions=0,cost=0,expense=0,zakat=0;
+ for(const account of data.accounts){
+  const value=values.get(account.code);
+  if(account.group==="revenue"){sales+=value.credit;deductions+=value.debit;}
+  if(account.group==="cost")cost+=value.debit-value.credit;
+  if(account.group==="expense"){
+   if(account.code==="5210"||account.ifrs18_category==="zakat_tax")zakat+=value.debit-value.credit;
+   else expense+=value.debit-value.credit;
+  }
+ }
+ const net=sales-deductions,gross=net-cost,operating=gross-expense;
+ return {sales,deductions,net,cost,gross,margin:net?gross/net*100:null,expense,operating,zakat,profit:operating-zakat};
+}
+const incomeLines=[["إجمالي الإيرادات","sales"],["المردودات والخصومات والحركات المدينة للإيرادات","deductions"],["صافي الإيرادات","net"],["تكلفة المبيعات والتكاليف المباشرة","cost"],["مجمل الربح","gross"],["نسبة هامش مجمل الربح","margin"],["المصروفات العمومية والإدارية والتسويقية","expense"],["الربح التشغيلي","operating"],["مصروف الزكاة والضرائب","zakat"],["صافي الربح أو الخسارة","profit"]];
+function shiftedReportDate(date,months){
+ const [year,month,day]=date.split("-").map(Number);
+ const first=new Date(Date.UTC(year,month-1+months,1)),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+ first.setUTCDate(Math.min(day,last));
+ return first.toISOString().slice(0,10);
+}
+function incomeStatementReport(data,from,to,center,compare,otherCenter){
+ const current=incomeStatementAmounts(data,from,to,center);
+ let other=null,label="";
+ if(compare==="center"){other=incomeStatementAmounts(data,from,to,otherCenter);label=otherCenter||"جميع المراكز";}
+ else if(compare==="month"||compare==="year"){
+  const months=compare==="month"?-1:-12,previousFrom=shiftedReportDate(from,months),previousTo=shiftedReportDate(to,months);
+  other=incomeStatementAmounts(data,previousFrom,previousTo,center);label=previousFrom+" — "+previousTo;
+ }
+ const format=(key,value)=>key==="margin"?(value===null?"—":value.toFixed(2)+"%"):money(value);
+ return {headers:other?["البند","الفترة المختارة",label]:statementHeaders.income,rows:incomeLines.map(([label,key])=>[label,format(key,current[key]),...(other?[format(key,other[key])]:[])]),check:""};
+}
+function financialPositionReport(data,to,center){
+ const values=statementRange(data,"1900-01-01",to,center);
+ let current=0,nonCurrent=0,accumulatedDep=0,currentLiability=0,longLiability=0,equity=0,income=0;
+ for(const account of data.accounts){
+  const value=values.get(account.code).ending;
+  if(assetGroups.includes(account.group)){if(account.group==="fixedAsset"){nonCurrent+=value;if(chartDescends(data.accounts,account.code,"1202")||account.code==="151")accumulatedDep+=value;}else current+=value;}
+  if(account.group==="currentLiability")currentLiability-=value;
+  if(account.group==="longLiability")longLiability-=value;
+  if(account.group==="equity")equity-=value;
+  if(temporary.includes(account.group))income-=value;
+ }
+ const assets=current+nonCurrent,liabilities=currentLiability+longLiability,totalEquity=equity+income,difference=assets-liabilities-totalEquity;
+ const rows=[["الأصول المتداولة",current],["الأصول غير المتداولة قبل مجمع الإهلاك",nonCurrent-accumulatedDep],["مجمع الإهلاك",accumulatedDep],["صافي الأصول غير المتداولة بعد مجمع الإهلاك",nonCurrent],["إجمالي الأصول",assets],["الالتزامات المتداولة",currentLiability],["الالتزامات غير المتداولة",longLiability],["إجمالي الالتزامات",liabilities],["حقوق الملكية",equity],["نتيجة الفترات غير المقفلة",income],["إجمالي حقوق الملكية",totalEquity],["إجمالي الالتزامات وحقوق الملكية",liabilities+totalEquity],["فرق التوازن",difference]];
+ return {headers:statementHeaders.position,rows:rows.map(([label,value])=>[label,money(value)]),check:difference===0?"متوازن — الأصول تساوي الالتزامات وحقوق الملكية":"فرق التوازن "+money(difference)};
+}
+let currentStatement=null;
+function renderStatements(){
+ reportCenterOptions("statementCenter");reportCenterOptions("statementCompareCenter");
+ const type=$("statementType").value,from=$("statementFrom").value,to=$("statementTo").value,center=$("statementCenter").value,compare=$("statementCompare").value;
+ $("statementLevel").disabled=$("statementHideZero").disabled=type!=="trial";
+ $("statementFrom").disabled=type==="position";
+ $("statementCompare").disabled=type!=="income";
+ $("statementCompareCenterLabel").hidden=type!=="income"||compare!=="center";
+ const report=type==="trial"?trialBalanceReport(state,from,to,center,Number($("statementLevel").value),$("statementHideZero").checked):type==="income"?incomeStatementReport(state,from,to,center,compare,$("statementCompareCenter").value):financialPositionReport(state,to,center);
+ currentStatement=report;
+ $("statementPeriod").textContent=(state.company.name||"")+" · "+(type==="position"?to:from+" — "+to);
+ $("statementResults").innerHTML=table(report.headers,report.rows);
+ $("statementCheck").textContent=report.check;
+}
+$("statementFrom").value=today.slice(0,4)+"-01-01";$("statementTo").value=today;
+for(const id of ["statementType","statementFrom","statementTo","statementCenter","statementLevel","statementHideZero","statementCompare","statementCompareCenter"])$(id).onchange=action(renderStatements);
+$("statementPrint").onclick=()=>window.print();
+$("statementExport").onclick=()=>{if(currentStatement)reportExport("financial-"+$("statementType").value,currentStatement.headers,currentStatement.rows);};
+
 const attendanceKinds={present:"حضور",leave:"إجازة",absent:"غياب"};
 const attendanceForm=$("attendanceForm");
 attendanceForm.elements.date.value=today;
@@ -4884,7 +5177,7 @@ const financeLabels={
  general:["المحاسبة العامة",[
   ["اليومية",[["القيود اليدوية","journal"]]],
   ["الأستاذ",[["شجرة الحسابات والأستاذ","ledger"],["تشغيل إهلاك الأصول الثابتة","depreciation"]]],
-  ["التقارير",[["ميزان المراجعة والقوائم المالية","reports"],["ملخص ضريبة القيمة المضافة","vatReport"]]],
+  ["التقارير",[["ميزان المراجعة والقوائم المالية","reports"],["إقرار ضريبة القيمة المضافة","vatReport"],["التقارير المالية الختامية","financialStatements"]]],
   ["الإدارة",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"],["المخزون والأصناف","inventory"],["المنشأة والمراجع","settings"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
  ]]
 };
@@ -5152,14 +5445,14 @@ function collectAuditEvents(previous,next){
   const entry=value||old,doc=entry.doc;
   let action=old?actionFor(old,value):"ترحيل";
   if(entry.journalDoc?.reverseOf&&!old)action="إلغاء بقيد عكسي";
-  const screen=entry.kind==="depreciation"?"تشغيل إهلاك الأصول الثابتة":entry.kind==="close"?"الإقفال المالي":doc?.type?"الفواتير":entry.kind==="voucher"?"سندات القبض والصرف":"قيود اليومية";
+  const screen=entry.kind==="vatSettlement"?"إقرار ضريبة القيمة المضافة":entry.kind==="depreciation"?"تشغيل إهلاك الأصول الثابتة":entry.kind==="close"?"الإقفال المالي":doc?.type?"الفواتير":entry.kind==="voucher"?"سندات القبض والصرف":"قيود اليومية";
   const reference=invoiceJournalNumber(entry)+(doc?.number?" / "+doc.number:"");
   const before=old||previous.journalDrafts?.find(draft=>draft.id===entry.journalDoc?.id)||previous.purchaseDrafts?.find(draft=>draft.voucher&&draft.voucher===(doc?.bill?.voucher||doc?.voucher))||null;
   const centers=[...new Set((entry.lines||[]).map(line=>line.center).filter(Boolean))];
   events.push(auditEvent(action,screen,reference,before,value,{...doc,center:doc?.center||centers.join("، ")}));
  });
- for(const [key,label] of [["company","بيانات المنشأة"],["journalSettings","إعدادات اليومية"],["analysisRoles","إعدادات التقارير"],["analyticAxes","إعدادات المحاسبة التحليلية"],["costing","إعدادات مراكز التكلفة والتوزيع"],["closed","إقفال السنة"],["closedMonths","إقفال الفترات"]]){
-  if(auditComparable(previous[key])!==auditComparable(next[key]))events.push(auditEvent(key.startsWith("closed")?"إقفال":"تعديل","إعدادات النظام",label,previous[key],next[key]));
+ for(const [key,label] of [["company","بيانات المنشأة"],["journalSettings","إعدادات اليومية"],["analysisRoles","إعدادات التقارير"],["analyticAxes","إعدادات المحاسبة التحليلية"],["costing","إعدادات مراكز التكلفة والتوزيع"],["closed","إقفال السنة"],["closedMonths","إقفال الفترات"],["vatReturns","إقفال الفترة الضريبية"]]){
+  if(auditComparable(previous[key])!==auditComparable(next[key]))events.push(auditEvent(key.startsWith("closed")||key==="vatReturns"?"إقفال":"تعديل","إعدادات النظام",label,previous[key],next[key]));
  }
  if(auditComparable(previous.hr?.mapping)!==auditComparable(next.hr?.mapping))events.push(auditEvent("تعديل","إعدادات الربط المحاسبي للرواتب","HR",previous.hr?.mapping,next.hr?.mapping));
  return events;

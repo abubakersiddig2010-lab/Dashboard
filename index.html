@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر | الفواتير والمحاسبة</title>
 <style>
+#auditResults td:nth-last-child(-n+2){white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;min-width:220px;max-width:420px}#auditResults td{vertical-align:top}#depreciationResults td{vertical-align:middle}@media print{#auditExport,#auditPrint,#depreciationPreview,#depreciationPost{display:none!important}}
 .fixed-asset-card{width:100%;border:1px solid #c6dbce;border-radius:10px;padding:14px;margin-block:10px}.fixed-asset-card legend{font-weight:700;color:#17654c;padding-inline:6px}
 #chart .chart-branch{display:inline-flex;align-items:baseline;gap:6px;text-align:start;min-height:auto;padding:2px 4px;border:0;background:transparent;color:#145640;font-weight:700}
 #chart .chart-branch:hover{text-decoration:underline}
@@ -297,7 +298,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
 <label>البيان<input name="memo" required></label>
-<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option><option value="payroll" disabled>استحقاق الرواتب</option><option value="payrollPayment" disabled>صرف الرواتب</option><option value="stock" disabled>حركة مخزون</option></select></label>
+<label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option><option value="payroll" disabled>استحقاق الرواتب</option><option value="payrollPayment" disabled>صرف الرواتب</option><option value="stock" disabled>حركة مخزون</option><option value="depreciation" disabled>إهلاك الأصول الثابتة</option></select></label>
 <label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
 <label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
 </div>
@@ -360,7 +361,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>تكلفة الشراء<input name="assetCost" type="number" min="0" step=".01"></label><label>القيمة التخريدية<input name="assetSalvage" type="number" min="0" step=".01"></label>
 <label>العمر الإنتاجي (بالسنوات)<input name="assetLife" type="number" min=".0001" step="any"></label><label>نسبة الإهلاك السنوي %<input name="assetRate" type="number" min=".0001" step="any"></label>
 <label>حساب مجمع الإهلاك<select name="assetAccumulated"></select></label><label>حساب مصروف الإهلاك<select name="assetExpense"></select></label>
-<label>حالة الأصل<select name="assetStatus"><option value="active">نشط</option><option value="maintenance">تحت الصيانة</option><option value="disposed">مستبعد أو مباع</option></select></label>
+<label>مركز التكلفة للأصل<input name="assetCenter" list="costCenterOptions" maxlength="80"></label><label>مجمع الإهلاك السابق قبل تشغيل دفتر<input name="assetOpeningDep" type="number" min="0" step=".01" placeholder="0"></label>
+<label>حالة الأصل<select name="assetStatus"><option value="active">نشط</option><option value="maintenance">تحت الصيانة</option><option value="disposed">مستبعد أو مباع</option><option value="fully_depreciated">مهلك دفترياً بالكامل</option></select></label>
 </div></fieldset>
 <button class="primary" id="saveAccount">إضافة حساب</button><button type="button" id="cancelAccount" hidden>إلغاء التعديل</button><button type="button" id="removeAccount" hidden>حذف الحساب</button>
 </form>
@@ -471,6 +473,14 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>الشركات المصرح بها<select name="companies" multiple size="4" required></select></label></div>
 <div class="grid" id="permissionChecks"></div><div class="row"><button class="primary">حفظ ملف الصلاحيات</button></div></form>
 <h3>سجل المراقبة</h3><div id="localAuditLog"></div></section>
+<section id="depreciation" hidden><h2>تشغيل إهلاك الأصول الثابتة</h2>
+<div class="row"><label>الشهر والسنة<input id="depreciationMonth" type="month" required></label><button id="depreciationPreview" type="button">معاينة الإهلاك</button><button id="depreciationPost" class="primary" type="button" disabled>اعتماد وتوليد قيد الإهلاك</button></div>
+<p class="muted">يُحتسب القسط الشهري من شهر بدء التشغيل، ويُرحّل في آخر يوم من الشهر.</p>
+<output id="depreciationStatus" role="status"></output><div id="depreciationResults"></div></section>
+<section id="auditLog" hidden><h2>سجل مراقبة العمليات (Audit Log)</h2>
+<p class="muted">سجل محلي للعمليات المحفوظة في هذا المتصفح. عنوان IP غير متاح في السجل المحلي.</p>
+<div class="grid"><label>المستخدم<select id="auditUser"><option value="">الجميع</option></select></label><label>نوع العملية<select id="auditAction"><option value="">الجميع</option></select></label><label>من تاريخ<input type="date" id="auditFrom"></label><label>إلى تاريخ<input type="date" id="auditTo"></label><label>رقم المستند<input id="auditNumber" type="search"></label></div>
+<div class="row"><button id="auditExport" type="button">تصدير إلى Excel (CSV)</button><button id="auditPrint" type="button">طباعة</button><span id="auditCount"></span></div><div id="auditResults"></div></section>
 </main>
 <script>
 "use strict";
@@ -1224,7 +1234,7 @@ function numberNewJournalEntries(previous,next){
 function invoiceJournalNumber(entry){
  return entry?.Journal_Entry_Number??entry?.doc?.Journal_Entry_Number??entry?.id??"—";
 }
-function save(next){
+function save(next,explicitAudit=[]){
  if(!localCompanyAllowed(companyId))throw Error("ملف الصلاحيات الحالي لا يسمح بالدخول لهذه الشركة.");
  if(companyIsTrashed(companyId))throw Error("هذه الشركة في سلة المهملات. استعدها قبل تعديل بياناتها.");
  next={...next,accounts:next.accounts.map(account=>({...account,company_id:companyId}))};
@@ -1235,9 +1245,10 @@ function save(next){
   if(posted.length)requireLocalPermission("journalPost");
   if(posted.some(entry=>entry.journalDoc?.reverseOf))requireLocalPermission("journalReverse");
   next=numberNewJournalEntries(state,next);
-  const reversals=next.entries.filter(entry=>!previousIds.has(entry.id)&&entry.journalDoc?.reverseOf);
-  if(reversals.length){const profile=activeLocalProfile();next.auditLog=[...(state.auditLog||[]),...reversals.map(entry=>({at:new Date().toISOString(),user:profile.id,name:profile.name,action:"عكس قيد مرحّل",original:entry.journalDoc.reverseOf,reversal:entry.id}))];}
  }
+ next.accounts=updateAssetDepreciationStatus(next);
+ const auditEvents=collectAuditEvents(state,next);
+ next.auditLog=[...(state.auditLog||[]),...auditEvents,...explicitAudit];
  const snapshot=JSON.stringify(next);
  localStorage.setItem(key,snapshot);
  companySnapshot=snapshot;
@@ -1247,7 +1258,7 @@ function save(next){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"ملخص ضريبة القيمة المضافة",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"التقارير والإقفال",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشأة والمراجع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"ملخص ضريبة القيمة المضافة",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
@@ -1257,7 +1268,7 @@ sectionIcons.analytics=sectionIcons.ledger;
 sectionIcons.budgets=sectionIcons.reports;
 sectionIcons.inventory=sectionIcons.ledger;
 sectionIcons.trade=sectionIcons.invoice;sectionIcons.vatReport=sectionIcons.reports;
-sectionIcons.commercialReport=sectionIcons.reports;sectionIcons.hrAttendance=sectionIcons.settings;sectionIcons.hrReports=sectionIcons.reports;sectionIcons.localPermissions=sectionIcons.settings;
+sectionIcons.commercialReport=sectionIcons.reports;sectionIcons.hrAttendance=sectionIcons.settings;sectionIcons.hrReports=sectionIcons.reports;sectionIcons.localPermissions=sectionIcons.settings;sectionIcons.depreciation=sectionIcons.ledger;sectionIcons.auditLog=sectionIcons.reports;
 for(const id of ["hrEmployees","hrOrganization","hrSalary","hrAccounting"])sectionIcons[id]=sectionIcons.settings;
 for(const [id,label] of Object.entries(sections)){
  const button=document.createElement("button");
@@ -1267,7 +1278,7 @@ for(const [id,label] of Object.entries(sections)){
  button.setAttribute("aria-current",id==="invoice"?"page":"false");
  button.setAttribute("aria-selected",String(id==="invoice"));
  button.onclick=()=>{
-  if(id==="ledger"&&!localPermission("chartView")||id==="localPermissions"&&!["admin","financeManager"].includes(activeLocalProfile().role)){status("ملف الصلاحيات الحالي لا يسمح بعرض هذه الشاشة.",true);return;}
+  if(id==="ledger"&&!localPermission("chartView")||["localPermissions","auditLog"].includes(id)&&!["admin","financeManager","reviewer"].includes(activeLocalProfile().role)){status("ملف الصلاحيات الحالي لا يسمح بعرض هذه الشاشة.",true);return;}
   if(id==="ledger"&&activeSection!=="ledger")ledgerPreviousSection=activeSection;
   activeSection=id;
   for(const [index,section] of Object.keys(sections).entries()){
@@ -2147,7 +2158,7 @@ $("defaultCashFlow").innerHTML=[...Object.keys(flowNames),"transfer"].map(value=
 $("accountIfrs").innerHTML=options(ifrsCategories);
 const chartForm=$("accountForm"),chartField=name=>chartForm.elements.namedItem(name);
 let editingAccount="";
-const assetFields={assetSerial:"serial",assetPurchaseDate:"purchaseDate",assetStartDate:"startDate",assetCost:"cost",assetSalvage:"salvage",assetLife:"life",assetRate:"rate",assetAccumulated:"accumulated",assetExpense:"expense",assetStatus:"status"};
+const assetFields={assetSerial:"serial",assetPurchaseDate:"purchaseDate",assetStartDate:"startDate",assetCost:"cost",assetSalvage:"salvage",assetLife:"life",assetRate:"rate",assetAccumulated:"accumulated",assetExpense:"expense",assetStatus:"status",assetCenter:"center",assetOpeningDep:"openingDep"};
 function fixedAssetEligible(accounts,parent,code,summary){
  if(summary)return false;
  const root=accounts.some(account=>account.code==="1201")?"1201":"150";
@@ -2178,12 +2189,14 @@ function readFixedAsset(){
  if(asset.purchaseDate&&asset.startDate&&asset.startDate<asset.purchaseDate)throw Error("تاريخ بدء التشغيل يسبق تاريخ الشراء.");
  if(asset.cost!=="")asset.cost=amount(asset.cost);
  if(asset.salvage!=="")asset.salvage=amount(asset.salvage);
+ if(asset.openingDep!=="")asset.openingDep=amount(asset.openingDep);
+ if(asset.openingDep!==""&&(asset.cost===""||asset.openingDep>asset.cost-(asset.salvage||0)))throw Error("مجمع الإهلاك السابق يتجاوز القيمة القابلة للإهلاك.");
  if(asset.salvage!==""&&(asset.cost===""||asset.salvage>asset.cost))throw Error("القيمة التخريدية يجب ألا تتجاوز تكلفة الشراء.");
  if(asset.life&&!Number.isFinite(Number(asset.life))||asset.rate&&!Number.isFinite(Number(asset.rate)))throw Error("راجع العمر الإنتاجي ونسبة الإهلاك.");
  if(asset.life&&Number(asset.life)<=0||asset.rate&&Number(asset.rate)<=0)throw Error("أدخل عمرًا ونسبة موجبين.");
  if(asset.life&&asset.rate&&Math.abs(Number(asset.rate)*Number(asset.life)-100)>0.1)throw Error("راجع توافق العمر الإنتاجي ونسبة الإهلاك.");
  for(const kind of ["accumulated","expense"])if(asset[kind]&&!fixedAssetOptions(state.accounts,kind).some(account=>account.code===asset[kind]))throw Error("اختر حساب إهلاك صالحًا.");
- if(!["active","maintenance","disposed"].includes(asset.status))throw Error("راجع حالة الأصل.");
+ if(!["active","maintenance","disposed","fully_depreciated"].includes(asset.status))throw Error("راجع حالة الأصل.");
  return asset;
 }
 function loadFixedAsset(account){
@@ -2192,7 +2205,7 @@ function loadFixedAsset(account){
  for(const [field,key] of Object.entries(assetFields)){
   const value=asset[key];
   if(value===undefined||value==="")continue;
-  chartField(field).value=["cost","salvage"].includes(key)?centsText(value):String(value);
+  chartField(field).value=["cost","salvage","openingDep"].includes(key)?centsText(value):String(value);
  }
 }
 for(const [field,other] of [["assetLife","assetRate"],["assetRate","assetLife"]]){
@@ -2204,7 +2217,7 @@ for(const [field,other] of [["assetLife","assetRate"],["assetRate","assetLife"]]
 chartField("is_summary").addEventListener("change",syncAssetCard);
 
 function chartHasPosted(data,code){
- return data.entries.some(entry=>entry.lines.some(item=>item.code===code));
+ return data.entries.some(entry=>entry.lines.some(item=>item.code===code)||entry.depreciation?.assets?.some(asset=>asset.code===code));
 }
 function chartStructureLocked(data,code){
  return data.accounts.some(account=>chartDescends(data.accounts,account.code,code)&&chartHasPosted(data,account.code));
@@ -4573,6 +4586,8 @@ function showErpModule(section){
  if(section==="hrAttendance")renderAttendance();
  if(section==="hrReports")renderHrReports();
  if(section==="localPermissions")renderPermissionScreen();
+ if(section==="depreciation")renderDepreciation();
+ if(section==="auditLog")renderAuditLog();
  if(section==="commercialReport")renderCommercialSummary();
  if(section==="invoice"){syncInvoiceModule();renderStock();}
  if(section==="inventory")renderStock();
@@ -4868,9 +4883,9 @@ const financeLabels={
  ]],
  general:["المحاسبة العامة",[
   ["اليومية",[["القيود اليدوية","journal"]]],
-  ["الأستاذ",[["شجرة الحسابات والأستاذ","ledger"]]],
+  ["الأستاذ",[["شجرة الحسابات والأستاذ","ledger"],["تشغيل إهلاك الأصول الثابتة","depreciation"]]],
   ["التقارير",[["ميزان المراجعة والقوائم المالية","reports"],["ملخص ضريبة القيمة المضافة","vatReport"]]],
-  ["الإدارة",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"],["المخزون والأصناف","inventory"],["المنشأة والمراجع","settings"],["إدارة المستخدمين والصلاحيات","localPermissions"]]]
+  ["الإدارة",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"],["المخزون والأصناف","inventory"],["المنشأة والمراجع","settings"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
  ]]
 };
 const hrLabels=[
@@ -4880,7 +4895,7 @@ const hrLabels=[
 ];
 let selectedSidebarRoute=null;
 function openSidebarRoute(section,area,mode){
- if((section==="ledger"||section==="trade"&&mode==="ledger")&&!localPermission("chartView")||section==="localPermissions"&&!["admin","financeManager"].includes(activeLocalProfile().role)){status("ملف الصلاحيات الحالي لا يسمح بعرض هذه الشاشة.",true);return;}
+ if((section==="ledger"||section==="trade"&&mode==="ledger")&&!localPermission("chartView")||["localPermissions","auditLog"].includes(section)&&!["admin","financeManager","reviewer"].includes(activeLocalProfile().role)){status("ملف الصلاحيات الحالي لا يسمح بعرض هذه الشاشة.",true);return;}
  if(activeSection==="journal"&&(section!=="journal"||mode)&&!leaveChanges())return;
  if(area==="sales"||area==="purchases")invoiceModule=area;
  selectedSidebarRoute={section,area,mode};
@@ -4894,7 +4909,7 @@ function sidebarButton(label,section,area,mode){
  const button=document.createElement("button");
  button.type="button";button.textContent=label;
  button.dataset.section=section;button.dataset.area=area;button.dataset.mode=mode||"";
- button.hidden=(section==="ledger"||section==="trade"&&mode==="ledger")&&!localPermission("chartView")||section==="localPermissions"&&!["admin","financeManager"].includes(activeLocalProfile().role);
+ button.hidden=(section==="ledger"||section==="trade"&&mode==="ledger")&&!localPermission("chartView")||["localPermissions","auditLog"].includes(section)&&!["admin","financeManager","reviewer"].includes(activeLocalProfile().role);
  button.onclick=()=>openSidebarRoute(section,area,mode);
  return button;
 }
@@ -4988,10 +5003,206 @@ permissionForm.onsubmit=action(()=>{
  if(!name||!companies.length||!Object.hasOwn(localRoleDefaults,role))throw Error("أكمل المستخدم والدور والشركات.");
  const permissions=Object.fromEntries(Object.keys(permissionLabels).map(key=>[key,permissionForm.elements[key].checked&&(key!=="chartEdit"||role==="financeManager")]));
  const id=permissionForm.elements.profile.value||crypto.randomUUID();
- const profiles=localProfiles().filter(profile=>profile.id!==id);
- localStorage.setItem(localPermissionKey,JSON.stringify([...profiles,{id,name,role,companies,permissions}]));
+ const all=localProfiles(),before=all.find(profile=>profile.id===id),profiles=all.filter(profile=>profile.id!==id);
+ const after={id,name,role,companies,permissions};
+ localStorage.setItem(localPermissionKey,JSON.stringify([...profiles,after]));
+ try{save({...state},[auditEvent(before?"تعديل":"إضافة","إدارة المستخدمين والصلاحيات",name,before,after)]);}catch(error){localStorage.setItem(localPermissionKey,JSON.stringify(all));throw error;}
  permissionForm.elements.profile.value=id;renderPermissionScreen();status("تم حفظ ملف الصلاحيات.");
 });
+function depreciationMonthEnd(month){
+ if(!/^\d{4}-\d{2}$/.test(month)||!dateValid(month+"-01"))throw Error("اختر شهرًا وسنة صالحين.");
+ const [year,number]=month.split("-").map(Number);
+ return new Date(Date.UTC(year,number,0)).toISOString().slice(0,10);
+}
+function effectiveDepreciationEntries(entries){
+ const reversals=new Map(entries.filter(entry=>entry.journalDoc?.reverseOf).map(entry=>[entry.journalDoc.reverseOf,entry]));
+ function isEffective(entry){
+  const reversal=reversals.get(entry.id);
+  return !reversal||!isEffective(reversal);
+ }
+ return entries.filter(entry=>entry.depreciation?.assets?.length&&isEffective(entry));
+}
+function depreciationHistory(data,code,runs=effectiveDepreciationEntries(data.entries)){
+ const records=runs.flatMap(entry=>entry.depreciation.assets.filter(asset=>asset.code===code).map(asset=>({...asset,month:entry.depreciation.month})));
+ const accumulated=records.reduce((sum,record)=>sum+record.amount,0);
+ return {records,accumulated};
+}
+function depreciationPlan(data,month){
+ const date=depreciationMonthEnd(month),runs=effectiveDepreciationEntries(data.entries),rows=[];
+ for(const account of data.accounts){
+  const asset=account.fixed_asset;
+  if(!asset||!accountAvailable(account)||!fixedAssetEligible(data.accounts,account.parent,account.code,false)||asset.status!=="active")continue;
+  const cost=asset.cost,salvage=asset.salvage||0,opening=asset.openingDep||0,rate=Number(asset.rate),life=Number(asset.life);
+  const history=depreciationHistory(data,account.code,runs);
+  const previous=opening+history.accumulated;
+  let amount=0,message="";
+  if(!Number.isSafeInteger(cost)||cost<=0||!Number.isSafeInteger(salvage)||salvage<0||salvage>cost||!dateValid(asset.startDate)||!Number.isFinite(rate)||rate<=0||!Number.isFinite(life)||life<=0||!Number.isSafeInteger(opening)||opening<0||opening>cost-salvage)message="بيانات الأصل غير مكتملة";
+  else if(!fixedAssetOptions(data.accounts,"accumulated").some(item=>item.code===asset.accumulated)||!fixedAssetOptions(data.accounts,"expense").some(item=>item.code===asset.expense))message="راجع ربط حسابات الإهلاك";
+  else if(previous>=cost-salvage)message="مهلك دفتريًا بالكامل";
+  else if(history.records.some(item=>item.month===month))message="سبق ترحيل الإهلاك لهذا الشهر";
+  else{
+   const [startYear,startMonth]=asset.startDate.slice(0,7).split("-").map(Number),[year,number]=month.split("-").map(Number);
+   const elapsed=(year-startYear)*12+number-startMonth,months=Math.ceil(life*12);
+   if(elapsed<0)message="لم يبدأ التشغيل";
+   else if(elapsed>=months)message="انتهى العمر الإنتاجي";
+   else{
+    const remaining=cost-salvage-previous;
+    const installment=Math.round((cost-salvage)*rate/1200);
+    amount=Math.min(remaining,installment);
+    if(elapsed===months-1&&remaining-amount<=Math.ceil(months/2))amount=remaining;
+    message=amount?"جاهز للترحيل":"لا يوجد قسط مستحق";
+   }
+  }
+  rows.push({code:account.code,name:account.name,serial:asset.serial||"",cost,salvage,previous,amount,expense:asset.expense,accumulated:asset.accumulated,center:asset.center||"",message,fully:amount>0&&previous+amount>=cost-salvage});
+ }
+ return {month,date,rows};
+}
+let depreciationPreviewState=null;
+function renderDepreciation(clear=true){
+ if(clear){depreciationPreviewState=null;$("depreciationResults").replaceChildren();$("depreciationStatus").textContent="";$("depreciationPost").disabled=true;}
+}
+function showDepreciationPlan(){
+ const plan=depreciationPlan(state,$("depreciationMonth").value);
+ depreciationPreviewState=plan;
+ const value=number=>Number.isSafeInteger(number)?money(number):"—";
+ $("depreciationResults").innerHTML=table(["رقم الحساب","اسم الأصل","الرقم التسلسلي","تكلفة الشراء","القيمة التخريدية","مجمع الإهلاك السابق","قسط الشهر","مركز التكلفة","الحالة"],plan.rows.map(row=>[row.code,row.name,row.serial||"—",value(row.cost),value(row.salvage),value(row.previous),value(row.amount),row.center||"—",row.message]));
+ const total=plan.rows.reduce((sum,row)=>sum+row.amount,0);
+ $("depreciationStatus").textContent="إجمالي قسط الشهر "+money(total)+" ر.س";
+ $("depreciationPost").disabled=!total||!localPermission("journalPost")||plan.date>todayInRiyadh()||isPeriodLocked(state,plan.date);
+ return plan;
+}
+$("depreciationMonth").value=today.slice(0,7);
+$("depreciationMonth").onchange=()=>renderDepreciation();
+$("depreciationPreview").onclick=action(showDepreciationPlan);
+$("depreciationPost").onclick=action(()=>{
+ requireLocalPermission("journalPost");
+ const plan=depreciationPlan(state,$("depreciationMonth").value);
+ if(!depreciationPreviewState||JSON.stringify(plan)!==JSON.stringify(depreciationPreviewState))throw Error("حدّث معاينة الإهلاك قبل الترحيل.");
+ assertNotFuture(plan.date);
+ if(isPeriodLocked(state,plan.date))throw Error("الفترة مقفلة.");
+ const assets=plan.rows.filter(row=>row.amount>0);
+ if(!assets.length)throw Error("لا توجد أقساط مستحقة للترحيل.");
+ const lines=assets.flatMap(row=>{
+  const details={center:row.center,remarks:row.code+" · "+row.name};
+  return [{...line(row.expense,row.amount),...details},{...line(row.accumulated,-row.amount),...details}];
+ });
+ const entry=validateEntry(state,{kind:"depreciation",date:plan.date,memo:"إهلاك الأصول الثابتة "+plan.month,flow:"",lines,depreciation:{month:plan.month,assets:assets.map(row=>({code:row.code,amount:row.amount}))}});
+ if(!confirm("اعتماد قيد إهلاك شهر "+plan.month+"؟"))return;
+ const posted={...entry,id:nextId(state),posting:{actor:activeLocalProfile().name,at:new Date().toISOString()}};
+ save({...state,entries:[...state.entries,posted]});
+ showDepreciationPlan();status("تم ترحيل قيد الإهلاك "+invoiceJournalNumber(state.entries.at(-1)));
+});
+function updateAssetDepreciationStatus(data){
+ const runs=effectiveDepreciationEntries(data.entries);
+ return data.accounts.map(account=>{
+  const asset=account.fixed_asset;
+  if(!asset||!["active","fully_depreciated"].includes(asset.status)||!Number.isSafeInteger(asset.cost))return account;
+  const {accumulated}=depreciationHistory(data,account.code,runs);
+  if(!(asset.openingDep||accumulated)&&asset.status!=="fully_depreciated"&&asset.cost>(asset.salvage||0))return account;
+  const status=(asset.openingDep||0)+accumulated>=asset.cost-(asset.salvage||0)?"fully_depreciated":"active";
+  return status===asset.status?account:{...account,fixed_asset:{...asset,status}};
+ });
+}
+function auditSnapshot(value){
+ if(value==null)return null;
+ return JSON.parse(JSON.stringify(value,(key,item)=>{
+  if(/^(?:logo|preview|image|pdf|raw|fileData|privateKey|secret|password|token|csid)$/i.test(key))return item?"[محفوظ في السجل الأصلي]":item;
+  if(typeof item==="string"&&item.length>10000)return item.slice(0,10000)+" […]";
+  if(Number.isSafeInteger(item)&&["debit","credit","amount","cost","salvage","openingDep","retention","net","gross","vat"].includes(key))return centsText(item);
+  return item;
+ }));
+}
+function auditEvent(action,screen,number,before,after,metadata={}){
+ const profile=activeLocalProfile(),company=state.company;
+ return {at:new Date().toISOString(),user:profile.id,name:profile.name,ip:null,company:company.name||companyId,companyId,branch:metadata.branch||metadata.branch_id||"",center:metadata.center||"",action,screen,number:String(number??""),before:auditSnapshot(before),after:auditSnapshot(after)};
+}
+function auditComparable(value){
+ if(value===undefined)return "";
+ return JSON.stringify(value,(key,item)=>item&&typeof item==="object"&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item);
+}
+function collectAuditEvents(previous,next){
+ const events=[];
+ const compare=(oldList,newList,id,describe)=>{
+  if(oldList===newList)return;
+  const oldMap=new Map((oldList||[]).map(item=>[id(item),item])),newMap=new Map((newList||[]).map(item=>[id(item),item]));
+  for(const [key,old] of oldMap){
+   const value=newMap.get(key);
+   if(!value||auditComparable(old)!==auditComparable(value))describe(old,value);
+  }
+  for(const [key,value] of newMap)if(!oldMap.has(key))describe(undefined,value);
+ };
+ const actionFor=(old,value)=>!old?"إضافة":!value?"حذف":"تعديل";
+ compare(previous.accounts,next.accounts,item=>item.code,(old,value)=>{
+  const action=old&&value&&old.is_active!==false&&value.is_active===false?"تعطيل":actionFor(old,value);
+  events.push(auditEvent(action,"دليل الحسابات",(value||old).code,old,value,(value||old).fixed_asset||{}));
+ });
+ const postedDrafts=new Set(next.entries.filter(entry=>entry.journalDoc?.id).map(entry=>entry.journalDoc.id));
+ const postedPurchaseVouchers=new Set(next.entries.map(entry=>entry.doc?.bill?.voucher||entry.doc?.voucher).filter(Boolean));
+ compare(previous.journalDrafts,next.journalDrafts,item=>item.id,(old,value)=>{
+  if(old&&!value&&postedDrafts.has(old.id))return;
+  events.push(auditEvent(actionFor(old,value),"قيود اليومية (مسودة)",(value||old).id,old,value));
+ });
+ for(const [key,screen,idKey] of [["purchaseDrafts","المشتريات (مسودة)","voucher"],["scanDrafts","الفواتير (صندوق المراجعة)","id"]]){
+  compare(previous[key],next[key],item=>item[idKey],(old,value)=>{
+   if(key==="purchaseDrafts"&&old&&!value&&postedPurchaseVouchers.has(old.voucher))return;
+   events.push(auditEvent(actionFor(old,value),screen,(value||old)[idKey],old,value,value||old));
+  });
+ }
+ compare(previous.entries,next.entries,item=>item.id,(old,value)=>{
+  const entry=value||old,doc=entry.doc;
+  let action=old?actionFor(old,value):"ترحيل";
+  if(entry.journalDoc?.reverseOf&&!old)action="إلغاء بقيد عكسي";
+  const screen=entry.kind==="depreciation"?"تشغيل إهلاك الأصول الثابتة":entry.kind==="close"?"الإقفال المالي":doc?.type?"الفواتير":entry.kind==="voucher"?"سندات القبض والصرف":"قيود اليومية";
+  const reference=invoiceJournalNumber(entry)+(doc?.number?" / "+doc.number:"");
+  const before=old||previous.journalDrafts?.find(draft=>draft.id===entry.journalDoc?.id)||previous.purchaseDrafts?.find(draft=>draft.voucher&&draft.voucher===(doc?.bill?.voucher||doc?.voucher))||null;
+  const centers=[...new Set((entry.lines||[]).map(line=>line.center).filter(Boolean))];
+  events.push(auditEvent(action,screen,reference,before,value,{...doc,center:doc?.center||centers.join("، ")}));
+ });
+ for(const [key,label] of [["company","بيانات المنشأة"],["journalSettings","إعدادات اليومية"],["analysisRoles","إعدادات التقارير"],["analyticAxes","إعدادات المحاسبة التحليلية"],["costing","إعدادات مراكز التكلفة والتوزيع"],["closed","إقفال السنة"],["closedMonths","إقفال الفترات"]]){
+  if(auditComparable(previous[key])!==auditComparable(next[key]))events.push(auditEvent(key.startsWith("closed")?"إقفال":"تعديل","إعدادات النظام",label,previous[key],next[key]));
+ }
+ if(auditComparable(previous.hr?.mapping)!==auditComparable(next.hr?.mapping))events.push(auditEvent("تعديل","إعدادات الربط المحاسبي للرواتب","HR",previous.hr?.mapping,next.hr?.mapping));
+ return events;
+}
+function auditLocalDate(at){
+ const date=new Date(at);
+ return Number.isFinite(date.getTime())?new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).format(date):"";
+}
+function auditDisplayDate(at){
+ const date=new Date(at);
+ return Number.isFinite(date.getTime())?date.toLocaleString("en-GB",{timeZone:"Asia/Riyadh",hourCycle:"h23"}):String(at||"");
+}
+function visibleAuditEntries(){
+ const user=$("auditUser").value,action=$("auditAction").value,from=$("auditFrom").value,to=$("auditTo").value,number=$("auditNumber").value.trim().toLowerCase();
+ return (state.auditLog||[]).filter(entry=>{
+  const date=auditLocalDate(entry.at),reference=String(entry.number??entry.reversal??entry.original??"");
+  return (!user||(entry.user||entry.name)===user)&&(!action||entry.action===action)&&(!from||date>=from)&&(!to||date<=to)&&(!number||reference.toLowerCase().includes(number));
+ }).slice().reverse();
+}
+const auditHeaders=["التاريخ والوقت (الرياض)","اسم المستخدم","عنوان IP","الشركة","الفرع / مركز التكلفة","نوع العملية","الشاشة","رقم المستند","قبل التعديل","بعد التعديل"];
+function auditDisplayRows(entries){
+ const format=value=>value==null?"—":JSON.stringify(value,null,2);
+ return entries.map(entry=>[auditDisplayDate(entry.at),entry.name||"—",entry.ip||"—",entry.company||state.company.name||"—",entry.branch||entry.center||"—",entry.action,entry.screen||"قيود اليومية",entry.number??entry.reversal??"—",format(entry.before??entry.original),format(entry.after??entry.reversal)]);
+}
+function renderAuditLog(){
+ const entries=state.auditLog||[];
+ const users=new Map(entries.map(entry=>[entry.user||entry.name,entry.name||"—"]));
+ for(const [id,choices] of [["auditUser",[...users]],["auditAction",[...new Set(entries.map(entry=>entry.action))].map(action=>[action,action])]]){
+  const select=$(id),previous=select.value;
+  select.innerHTML=option("","الجميع")+choices.map(([key,label])=>option(key,label)).join("");
+  if(choices.some(([key])=>key===previous))select.value=previous;
+ }
+ const visible=visibleAuditEntries();
+ $("auditResults").innerHTML=table(auditHeaders,auditDisplayRows(visible));$("auditCount").textContent="عدد السجلات "+visible.length;
+}
+for(const id of ["auditUser","auditAction","auditFrom","auditTo","auditNumber"])$(id).addEventListener("input",renderAuditLog);
+$("auditPrint").onclick=()=>window.print();
+$("auditExport").onclick=()=>{
+ const cell=value=>'"'+String(value??"").replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const csv=[auditHeaders,...auditDisplayRows(visibleAuditEntries())].map(row=>row.map(cell).join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+ const download=document.createElement("a");download.href=url;download.download="audit-log.csv";download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 renderLocalProfiles();
 showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
@@ -5006,7 +5217,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
 </script>
 <script>
 (() => {
- const translations = new Map([["بيانات الأصل الثابت","Fixed asset details"],["رقم اللوحة / الرقم التسلسلي","Plate / serial number"],["تاريخ الشراء","Purchase date"],["تاريخ بدء التشغيل","In-service date"],["تكلفة الشراء","Purchase cost"],["القيمة التخريدية","Salvage value"],["العمر الإنتاجي (بالسنوات)","Useful life (years)"],["نسبة الإهلاك السنوي %","Annual depreciation rate %"],["حساب مجمع الإهلاك","Accumulated depreciation account"],["حساب مصروف الإهلاك","Depreciation expense account"],["حالة الأصل","Asset status"],["تحت الصيانة","Under maintenance"],["مستبعد أو مباع","Disposed or sold"],["إدارة المستخدمين والصلاحيات","User and access management"],["ملف الصلاحيات المحلي","Local access profile"],["سجل المراقبة","Audit log"],["المقاولات والإنشاءات","Contracting and construction"],["النشاط الصناعي والمصانع","Manufacturing and industry"],["المطاعم والكافيهات والضيافة","Restaurants, cafes and hospitality"],["الأنشطة الخدمية والاستشارية","Services and consulting"],["النشاط الزراعي والثروة الحيوانية","Agriculture and livestock"],["الاسم الإنجليزي","English name"],["المستوى","Level"],["المعاملة الضريبية","VAT treatment"],["سندات القبض","Receipt vouchers"],["سندات الصرف","Payment vouchers"],["رقم العقد","Contract number"],["بداية العقد","Contract start"],["نهاية العقد","Contract end"],["المحاسبة العامة","General accounting"],["الأستاذ","Ledger"],["اليومية","Daily operations"],["القيود اليدوية","Manual journals"],["كشوف حسابات العملاء","Customer statements"],["كشوف حسابات الموردين","Supplier statements"],["تقارير المبيعات","Sales reports"],["تقارير المشتريات","Purchase reports"],["الحضور والانصراف والإجازات","Attendance and leave"],["التقارير الإدارية","HR reports"],["ملفات الموظفين والعقود","Employees and contracts"],["مسيرات الرواتب والبدلات والخصومات","Payroll, allowances and deductions"],["الأطراف والطلبات","Contacts and orders"],["العملاء وعروض الأسعار","Customers and quotations"],["الموردون وأوامر الشراء","Suppliers and purchase orders"],["عروض الأسعار","Quotations"],["أوامر الشراء","Purchase orders"],["كشف حساب الطرف","Party statement"],["حفظ المسودة","Save draft"],["ملخص ضريبة القيمة المضافة","VAT summary"],["صافي الضريبة","Net VAT"],["المبيعات","Sales"],["المشتريات","Purchases"],["المخزون والأصناف","Inventory and items"],["الصنف","Item"],["المستودع","Warehouse"],["حركات المخزون","Inventory movements"],["بند مخزني مرتبط","Linked inventory item"],["حفظ المستودع","Save warehouse"],["حفظ الصنف","Save item"],["ترحيل الحركة","Post movement"],["تسجيل صرف الرواتب","Record payroll payment"],["كرت الصنف","Item movement card"],["الموازنات التقديرية","Budgets"],["المبلغ المخطط","Budgeted amount"],["المبلغ الفعلي","Actual amount"],["الفرق","Variance"],["حفظ الموازنة","Save budget"],["الشهر","Month"],["ملفات الموظفين","Employees"],["الهيكل التنظيمي","Organization"],["هيكل الرواتب والبدلات","Salary structure"],["الربط المحاسبي للموارد البشرية","HR accounting mapping"],["مصروف الرواتب والأجور","Salaries and wages expense"],["مصروف بدل السكن","Housing allowance expense"],["مصروف بدل النقل","Transport allowance expense"],["مصروف البدلات الأخرى","Other allowances expense"],["مصروف التأمينات الاجتماعية","Employer GOSI expense"],["الرواتب المستحقة","Salaries payable"],["التأمينات الاجتماعية المستحقة","GOSI payable"],["سلف الموظفين","Employee advances"],["مخصص مكافأة نهاية الخدمة","End-of-service provision"],["البنك أو الصندوق","Bank or cash"],["المالية","Finance"],["الموارد البشرية","Human resources"],["الوحدة","Module"],["الرقم الوظيفي","Employee number"],["اسم الموظف","Employee name"],["الهوية / الإقامة","National ID / Iqama"],["الجنسية","Nationality"],["سعودي","Saudi"],["غير سعودي","Non-Saudi"],["تاريخ التعيين","Hire date"],["القسم","Department"],["المسمى الوظيفي","Job title"],["الموظف","Employee"],["حفظ الموظف","Save employee"],["تصدير الموظفين","Export employees"],["النوع","Type"],["قسم","Department"],["مسمى وظيفي","Job title"],["الاسم","Name"],["الراتب الأساسي","Basic salary"],["بدل السكن","Housing allowance"],["بدل النقل","Transport allowance"],["بدلات أخرى","Other allowances"],["خاضع للتأمينات الاجتماعية","Included in GOSI base"],["حفظ هيكل الراتب","Save salary structure"],["استحقاق الرواتب","Payroll accrual"],["ترحيل استحقاق الرواتب","Post payroll accrual"],["إضافة حسابات الرواتب الافتراضية","Add default payroll accounts"],["حفظ الربط","Save mapping"],["تاريخ القيد","Entry date"],["أكمل بيانات الموظف الأساسية.","Complete the employee details."],["تم حفظ الموظف.","Employee saved."],["تم حفظ هيكل الراتب.","Salary structure saved."],["دفتر","Daftar"],["دفتر · نظام محاسبي","Daftar · Accounting"],["دفتر "," الفواتير والمحاسبة|Daftar | Invoicing and Accounting"],["الفواتير والمحاسبة","Invoicing and Accounting"],["اختر الشركة","Choose a company"],["إضافة شركة","Add company"],["سلة المهملات","Trash"],["سلة مهملات الشركات","Company trash"],["سلة المهملات فارغة.","Trash is empty."],["الرجوع إلى قائمة الشركات","Return to companies"],["لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser."],["تُحفظ البيانات على هذا المتصفح","Data is stored in this browser"],["إنشاء وفتح الشركة","Create and open company"],["رمز الترقيم","Numbering code"],["حذف الشركة","Delete company"],["نقل إلى سلة المهملات","Move to trash"],["استعادة","Restore"],["حذف نهائي","Delete permanently"],["الشركات","Companies"],["الفواتير","Invoices"],["اليومية والتسويات","Journal and Adjustments"],["الأستاذ والحسابات","Ledger and Accounts"],["التقارير والإقفال","Reports and Closing"],["التكاليف والربحية","Costs and Profitability"],["المحاسبة التحليلية","Analytic Accounting"],["المنشأة والمراجع","Company and References"],["مستخلصات المبيعات","Sales Progress Invoices"],["مستخلصات المشتريات","Purchase Progress Invoices"],["أقسام التطبيق","Application sections"],["الريال السعودي","Saudi Riyal"],["الريال السعودي (SAR)","Saudi Riyal (SAR)"],["اسم الشركة","Company name"],["نشاط الشركة","Company activity"],["اختر نشاط الشركة","Select company activity"],["تجاري","Commercial"],["مقاولات","Contracting"],["صناعي","Industrial"],["خدمي","Service"],["ضيافة – مطاعم وفنادق","Hospitality – Restaurants and Hotels"],["شامل / مختلط","General / Mixed"],["السجل التجاري","Commercial registration"],["الرقم الضريبي","VAT number"],["العملة","Currency"],["مسح الفاتورة","Scan invoice"],["استيراد فاتورة","Import invoice"],["بحث عن فاتورة","Find invoice"],["طباعة الفاتورة","Print invoice"],["نسخ للتعديل","Copy to edit"],["بحث","Search"],["لم يُعثر على فاتورة بهذا الرقم.","No invoice matches this number."],["اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات","Drop invoice images or PDFs here, or select files"],["فتح الكاميرا","Open camera"],["التقاط صورة","Take photo"],["تبديل الكاميرا","Switch camera"],["تشغيل الفلاش","Turn on flash"],["الصفحة التالية","Next page"],["الصفحة السابقة","Previous page"],["قراءة الرمز","Read code"],["محتوى رمز QR","QR code contents"],["إدخال محتوى رمز QR كنص","Enter QR code contents as text"],["صندوق المراجعة المحلي","Local review inbox"],["النص المستخرج للمراجعة","Extracted text for review"],["بنود مقترحة من OCR","Suggested OCR items"],["فتح المسودة","Open draft"],["استبعاد المسودة","Discard draft"],["فاتورة جديدة","New invoice"],["فاتورة مبيعات","Sales invoice"],["فاتورة مشتريات","Purchase invoice"],["إشعار دائن مبيعات","Sales credit note"],["إشعار دائن مشتريات","Purchase credit note"],["بيانات الفاتورة","Invoice details"],["الفواتير المحفوظة","Saved invoices"],["اعتماد وترحيل","Approve and post"],["معاينة القيد","Preview entry"],["رقم الفاتورة","Invoice number"],["تاريخ الفاتورة","Invoice date"],["نوع المستند","Document type"],["اسم البائع","Seller name"],["اسم المشتري","Buyer name"],["إجمالي الفاتورة","Invoice total"],["النشاط المقترح","Suggested activity"],["مركز التكلفة المقترح","Suggested cost center"],["مبلغ الاستقطاع / الخصم المحتجز","Retention / withheld amount"],["البيان / الوصف","Narration / description"],["قيد يومية","Journal entry"],["قيود اليومية","Journal entries"],["سجل القيود","Journal register"],["رقم القيد","Entry number"],["قيد رقم","Entry number"],["نوع القيد","Entry type"],["نشاط التدفق النقدي","Cash flow activity"],["دون حركة نقدية","No cash movement"],["تحويل بين حسابات النقد","Transfer between cash accounts"],["تسوية جردية","Inventory adjustment"],["تسوية","Adjustment"],["يومية","Journal"],["مستند","Voucher"],["مستند فاتورة","Invoice voucher"],["الترحيل اليدوي","Manual posting"],["مرجع الحركة المخزنية","Inventory movement reference"],["مدين","Debit"],["دائن","Credit"],["الحساب المدين","Debit account"],["الحساب الدائن","Credit account"],["الحساب الأب","Parent account"],["رمز الحساب","Account code"],["اسم الحساب","Account name"],["رمز الضريبة","Tax code"],["المبلغ قبل الضريبة","Net amount"],["ضريبة القيمة المضافة","VAT"],["المبلغ شامل الضريبة","Gross amount"],["دون ضريبة","No tax"],["معفى","Exempt"],["صفري","Zero-rated"],["المبلغ","Amount"],["المرجع","Reference"],["ملاحظات","Notes"],["ملاحظات / البيان","Notes / Description"],["البيان","Description"],["التاريخ","Date"],["الحالة","Status"],["المحاسب","Accountant"],["المدير المالي","Finance manager"],["موافقة من","Approved by"],["مسودة","Draft"],["مرحل","Posted"],["مرحّل","Posted"],["غير مرحّل","Unposted"],["إضافة سطر","Add line"],["حفظ الإدخال","Save entry"],["إظهار الرصيد الافتتاحي","Show opening balance"],["كشف حساب الأستاذ العام","General ledger statement"],["دليل الحسابات وإضافة حساب","Chart of accounts"],["دليل الحسابات","Chart of accounts"],["إضافة حساب","Add account"],["حذف الحساب","Delete account"],["توليد الدليل القياسي للنشاط","Generate standard chart of accounts"],["التصنيف الرئيسي","Main classification"],["الطبيعة","Normal balance"],["فئة قائمة الدخل (IFRS 18)","Income statement category (IFRS 18)"],["حساب رئيسي (تجميعي)","Summary account"],["رقابي","Control account"],["الحساب","Account"],["نشط","Active"],["موقوف","Inactive"],["نقد أو ما يعادله","Cash or cash equivalent"],["حساب تشغيلي افتراضي للفرع","Default operating account"],["دور الحساب في اليومية","Journal account role"],["السماح بعكس طبيعة الرصيد","Allow abnormal balance"],["مركز التكلفة إلزامي","Cost center required"],["نشاط التدفق الافتراضي","Default cash flow activity"],["تشغيلي","Operating"],["استثماري","Investing"],["تمويلي","Financing"],["الأنشطة التشغيلية","Operating activities"],["الأنشطة الاستثمارية","Investing activities"],["الأنشطة التمويلية","Financing activities"],["التقرير","Report"],["ميزان المراجعة","Trial balance"],["قائمة الدخل","Income statement"],["قائمة المركز المالي","Statement of financial position"],["قائمة التدفقات النقدية","Cash flow statement"],["قائمة حقوق الملكية","Statement of changes in equity"],["إقفال","Closing"],["إقفال الفترة","Close period"],["إقفال سنوي آلي","Automatic year-end closing"],["دورية الإقفال","Closing frequency"],["شهري · شهر واحد","Monthly · 1 month"],["ربع سنوي · 3 أشهر","Quarterly · 3 months"],["نصف سنوي · 6 أشهر","Semiannual · 6 months"],["سنوي · 12 شهرًا","Annual · 12 months"],["السنة المالية الميلادية","Gregorian fiscal year"],["شهر ضمن الفترة","Month within the period"],["ملخص الدخل والإقفال","Income summary and closing"],["أساس إعداد التقارير","Basis of reporting"],["من تاريخ","From date"],["إلى تاريخ","To date"],["من مبلغ","From amount"],["إلى مبلغ","To amount"],["الإجمالي","Total"],["الرصيد","Balance"],["بحث في القيد","Search entry"],["بحث برقم القيد","Find by entry number"],["فتح القيد","Open entry"],["لم يُعثر على قيد بهذا الرقم.","No entry matches this number."],["تجميع العرض حسب الشهر","Group by month"],["الأعمدة المعروضة","Visible columns"],["خيارات العرض","Display options"],["رجوع","Back"],["تحديث","Refresh"],["طباعة","Print"],["طباعة التقرير","Print report"],["طباعة أو حفظ PDF","Print or save PDF"],["تصدير","Export"],["رسم بياني","Chart"],["تتبع القيد","Trace entry"],["تخصيص","Customize"],["تصفية","Filter"],["خيارات","Options"],["تحليل","Analysis"],["مرجع تبادلي","Cross-reference"],["خروج","Exit"],["عرض","View"],["اعتماد","Approve"],["حفظ","Save"],["حذف","Delete"],["تعديل","Edit"],["إلغاء","Cancel"],["إغلاق","Close"],["تأكيد","Confirm"],["إلغاء التعديل","Cancel edit"],["حفظ التعديل","Save changes"],["تطبيق","Apply"],["الإجراء","Action"],["الإجراءات","Actions"],["لا توجد حركات لعرضها.","No transactions to display."],["محرك التكاليف والربحية","Cost and profitability engine"],["شجرة مراكز التكلفة","Cost center tree"],["تهيئة المراكز","Set up cost centers"],["القطاع","Sector"],["أساس التوزيع","Allocation driver"],["شهر التقرير","Reporting month"],["اعتماد توزيع الشهر","Approve monthly allocation"],["ربحية المراكز الرئيسية","Primary center profitability"],["المراكز المساعدة","Support centers"],["مركز التكلفة","Cost center"],["رمز المركز","Center code"],["اسم المركز","Center name"],["إضافة مركز","Add center"],["المجموعة","Group"],["رئيسي","Primary"],["مساعد","Support"],["إعداد القوائم والبنود","Manage lists and items"],["إضافة قائمة","Add list"],["تعديل القائمة","Edit list"],["حذف القائمة","Delete list"],["حفظ القائمة","Save list"],["اسم القائمة","List name"],["القائمة","List"],["القائمة التحليلية","Analytic list"],["البند","Item"],["البنود","Items"],["اسم البند","Item name"],["إضافة بند","Add item"],["حفظ البند","Save item"],["تحليل السطر","Analyze line"],["تعديل التحليل","Edit analysis"],["تحليل مبلغ السطر","Analyze line amount"],["اختر بندًا","Select an item"],["إضافة توزيع","Add allocation"],["حذف التوزيع","Remove allocation"],["تطبيق التوزيع","Apply allocation"],["النسبة %","Percentage %"],["الربحية حسب البند ومركز التكلفة","Profitability by item and cost center"],["جميع المراكز","All centers"],["بلا مركز","No center"],["اسم المنشأة","Company name"],["شعار الشركة","Company logo"],["حفظ بيانات المنشأة","Save company details"],["تنزيل نسخة الشركة النشطة","Download active company backup"],["حالة الوصول والربط","Access and integration status"],["دليل العملاء والموردين","Customer and supplier directory"],["حفظ الطرف","Save contact"],["الصفة","Role"],["عميل","Customer"],["مورد","Supplier"],["1. رأس الفاتورة","1. Invoice header"],["1. رأس فاتورة المشتريات","1. Purchase invoice header"],["2. بنود الفاتورة","2. Invoice items"],["2. بنود المشتريات","2. Purchase items"],["3. الإجماليات والضريبة","3. Totals and tax"],["3. الملخص المالي والضريبي","3. Financial and tax summary"],["4. البيانات البنكية والاعتماد","4. Banking details and approval"],["4. المرفقات والاعتمادات","4. Attachments and approvals"],["فاتورة مستخلص مقاولات وقوى عاملة","Contracting and manpower progress invoice"],["فاتورة مشتريات ضريبية","Purchase tax invoice"],["المستخلصات المحفوظة","Saved progress invoices"],["المستندات المرحلة","Posted documents"],["حفظ وترحيل داخلي","Save and post internally"],["اعتماد المطابقة","Approve matching"],["اعتماد مالي وترحيل","Finance approval and posting"],["معاينة الطباعة","Print preview"],["عرض المستخلص","View progress invoice"],["حجز الضمان %","Retention %"],["الكمية","Quantity"],["سعر الوحدة","Unit price"],["الكود","Code"],["الوصف","Description"],["فاتورة المورد الضريبية (PDF)","Supplier tax invoice (PDF)"],["أمر الشراء أو العقد (PDF)","Purchase order or contract (PDF)"],["محضر الاستلام أو كشف الساعات (PDF)","Delivery note or timesheet (PDF)"],["ضريبة مدخلات قابلة للاسترداد","Recoverable input VAT"],["اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.","Read the invoice from an image or enter it manually, then review the journal entry before posting."],["اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.","Select an industry to set up cost centers and allocation rules."],["يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.","Split the line across items. The percentages in each list must total 100%."],["دفتر | الفواتير والمحاسبة","Daftar | Invoicing and Accounting"]]);
+ const translations = new Map([["تشغيل إهلاك الأصول الثابتة","Fixed asset depreciation"],["معاينة الإهلاك","Preview depreciation"],["اعتماد وتوليد قيد الإهلاك","Approve and post depreciation"],["سجل مراقبة العمليات","Audit log"],["مجمع الإهلاك السابق","Prior accumulated depreciation"],["قسط الشهر","Monthly depreciation"],["مهلك دفترياً بالكامل","Fully depreciated"],["مركز التكلفة للأصل","Asset cost center"],["مجمع الإهلاك السابق قبل تشغيل دفتر","Opening accumulated depreciation"],["تصدير إلى Excel (CSV)","Export to Excel (CSV)"],["بيانات الأصل الثابت","Fixed asset details"],["رقم اللوحة / الرقم التسلسلي","Plate / serial number"],["تاريخ الشراء","Purchase date"],["تاريخ بدء التشغيل","In-service date"],["تكلفة الشراء","Purchase cost"],["القيمة التخريدية","Salvage value"],["العمر الإنتاجي (بالسنوات)","Useful life (years)"],["نسبة الإهلاك السنوي %","Annual depreciation rate %"],["حساب مجمع الإهلاك","Accumulated depreciation account"],["حساب مصروف الإهلاك","Depreciation expense account"],["حالة الأصل","Asset status"],["تحت الصيانة","Under maintenance"],["مستبعد أو مباع","Disposed or sold"],["إدارة المستخدمين والصلاحيات","User and access management"],["ملف الصلاحيات المحلي","Local access profile"],["سجل المراقبة","Audit log"],["المقاولات والإنشاءات","Contracting and construction"],["النشاط الصناعي والمصانع","Manufacturing and industry"],["المطاعم والكافيهات والضيافة","Restaurants, cafes and hospitality"],["الأنشطة الخدمية والاستشارية","Services and consulting"],["النشاط الزراعي والثروة الحيوانية","Agriculture and livestock"],["الاسم الإنجليزي","English name"],["المستوى","Level"],["المعاملة الضريبية","VAT treatment"],["سندات القبض","Receipt vouchers"],["سندات الصرف","Payment vouchers"],["رقم العقد","Contract number"],["بداية العقد","Contract start"],["نهاية العقد","Contract end"],["المحاسبة العامة","General accounting"],["الأستاذ","Ledger"],["اليومية","Daily operations"],["القيود اليدوية","Manual journals"],["كشوف حسابات العملاء","Customer statements"],["كشوف حسابات الموردين","Supplier statements"],["تقارير المبيعات","Sales reports"],["تقارير المشتريات","Purchase reports"],["الحضور والانصراف والإجازات","Attendance and leave"],["التقارير الإدارية","HR reports"],["ملفات الموظفين والعقود","Employees and contracts"],["مسيرات الرواتب والبدلات والخصومات","Payroll, allowances and deductions"],["الأطراف والطلبات","Contacts and orders"],["العملاء وعروض الأسعار","Customers and quotations"],["الموردون وأوامر الشراء","Suppliers and purchase orders"],["عروض الأسعار","Quotations"],["أوامر الشراء","Purchase orders"],["كشف حساب الطرف","Party statement"],["حفظ المسودة","Save draft"],["ملخص ضريبة القيمة المضافة","VAT summary"],["صافي الضريبة","Net VAT"],["المبيعات","Sales"],["المشتريات","Purchases"],["المخزون والأصناف","Inventory and items"],["الصنف","Item"],["المستودع","Warehouse"],["حركات المخزون","Inventory movements"],["بند مخزني مرتبط","Linked inventory item"],["حفظ المستودع","Save warehouse"],["حفظ الصنف","Save item"],["ترحيل الحركة","Post movement"],["تسجيل صرف الرواتب","Record payroll payment"],["كرت الصنف","Item movement card"],["الموازنات التقديرية","Budgets"],["المبلغ المخطط","Budgeted amount"],["المبلغ الفعلي","Actual amount"],["الفرق","Variance"],["حفظ الموازنة","Save budget"],["الشهر","Month"],["ملفات الموظفين","Employees"],["الهيكل التنظيمي","Organization"],["هيكل الرواتب والبدلات","Salary structure"],["الربط المحاسبي للموارد البشرية","HR accounting mapping"],["مصروف الرواتب والأجور","Salaries and wages expense"],["مصروف بدل السكن","Housing allowance expense"],["مصروف بدل النقل","Transport allowance expense"],["مصروف البدلات الأخرى","Other allowances expense"],["مصروف التأمينات الاجتماعية","Employer GOSI expense"],["الرواتب المستحقة","Salaries payable"],["التأمينات الاجتماعية المستحقة","GOSI payable"],["سلف الموظفين","Employee advances"],["مخصص مكافأة نهاية الخدمة","End-of-service provision"],["البنك أو الصندوق","Bank or cash"],["المالية","Finance"],["الموارد البشرية","Human resources"],["الوحدة","Module"],["الرقم الوظيفي","Employee number"],["اسم الموظف","Employee name"],["الهوية / الإقامة","National ID / Iqama"],["الجنسية","Nationality"],["سعودي","Saudi"],["غير سعودي","Non-Saudi"],["تاريخ التعيين","Hire date"],["القسم","Department"],["المسمى الوظيفي","Job title"],["الموظف","Employee"],["حفظ الموظف","Save employee"],["تصدير الموظفين","Export employees"],["النوع","Type"],["قسم","Department"],["مسمى وظيفي","Job title"],["الاسم","Name"],["الراتب الأساسي","Basic salary"],["بدل السكن","Housing allowance"],["بدل النقل","Transport allowance"],["بدلات أخرى","Other allowances"],["خاضع للتأمينات الاجتماعية","Included in GOSI base"],["حفظ هيكل الراتب","Save salary structure"],["استحقاق الرواتب","Payroll accrual"],["ترحيل استحقاق الرواتب","Post payroll accrual"],["إضافة حسابات الرواتب الافتراضية","Add default payroll accounts"],["حفظ الربط","Save mapping"],["تاريخ القيد","Entry date"],["أكمل بيانات الموظف الأساسية.","Complete the employee details."],["تم حفظ الموظف.","Employee saved."],["تم حفظ هيكل الراتب.","Salary structure saved."],["دفتر","Daftar"],["دفتر · نظام محاسبي","Daftar · Accounting"],["دفتر "," الفواتير والمحاسبة|Daftar | Invoicing and Accounting"],["الفواتير والمحاسبة","Invoicing and Accounting"],["اختر الشركة","Choose a company"],["إضافة شركة","Add company"],["سلة المهملات","Trash"],["سلة مهملات الشركات","Company trash"],["سلة المهملات فارغة.","Trash is empty."],["الرجوع إلى قائمة الشركات","Return to companies"],["لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser."],["تُحفظ البيانات على هذا المتصفح","Data is stored in this browser"],["إنشاء وفتح الشركة","Create and open company"],["رمز الترقيم","Numbering code"],["حذف الشركة","Delete company"],["نقل إلى سلة المهملات","Move to trash"],["استعادة","Restore"],["حذف نهائي","Delete permanently"],["الشركات","Companies"],["الفواتير","Invoices"],["اليومية والتسويات","Journal and Adjustments"],["الأستاذ والحسابات","Ledger and Accounts"],["التقارير والإقفال","Reports and Closing"],["التكاليف والربحية","Costs and Profitability"],["المحاسبة التحليلية","Analytic Accounting"],["المنشأة والمراجع","Company and References"],["مستخلصات المبيعات","Sales Progress Invoices"],["مستخلصات المشتريات","Purchase Progress Invoices"],["أقسام التطبيق","Application sections"],["الريال السعودي","Saudi Riyal"],["الريال السعودي (SAR)","Saudi Riyal (SAR)"],["اسم الشركة","Company name"],["نشاط الشركة","Company activity"],["اختر نشاط الشركة","Select company activity"],["تجاري","Commercial"],["مقاولات","Contracting"],["صناعي","Industrial"],["خدمي","Service"],["ضيافة – مطاعم وفنادق","Hospitality – Restaurants and Hotels"],["شامل / مختلط","General / Mixed"],["السجل التجاري","Commercial registration"],["الرقم الضريبي","VAT number"],["العملة","Currency"],["مسح الفاتورة","Scan invoice"],["استيراد فاتورة","Import invoice"],["بحث عن فاتورة","Find invoice"],["طباعة الفاتورة","Print invoice"],["نسخ للتعديل","Copy to edit"],["بحث","Search"],["لم يُعثر على فاتورة بهذا الرقم.","No invoice matches this number."],["اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات","Drop invoice images or PDFs here, or select files"],["فتح الكاميرا","Open camera"],["التقاط صورة","Take photo"],["تبديل الكاميرا","Switch camera"],["تشغيل الفلاش","Turn on flash"],["الصفحة التالية","Next page"],["الصفحة السابقة","Previous page"],["قراءة الرمز","Read code"],["محتوى رمز QR","QR code contents"],["إدخال محتوى رمز QR كنص","Enter QR code contents as text"],["صندوق المراجعة المحلي","Local review inbox"],["النص المستخرج للمراجعة","Extracted text for review"],["بنود مقترحة من OCR","Suggested OCR items"],["فتح المسودة","Open draft"],["استبعاد المسودة","Discard draft"],["فاتورة جديدة","New invoice"],["فاتورة مبيعات","Sales invoice"],["فاتورة مشتريات","Purchase invoice"],["إشعار دائن مبيعات","Sales credit note"],["إشعار دائن مشتريات","Purchase credit note"],["بيانات الفاتورة","Invoice details"],["الفواتير المحفوظة","Saved invoices"],["اعتماد وترحيل","Approve and post"],["معاينة القيد","Preview entry"],["رقم الفاتورة","Invoice number"],["تاريخ الفاتورة","Invoice date"],["نوع المستند","Document type"],["اسم البائع","Seller name"],["اسم المشتري","Buyer name"],["إجمالي الفاتورة","Invoice total"],["النشاط المقترح","Suggested activity"],["مركز التكلفة المقترح","Suggested cost center"],["مبلغ الاستقطاع / الخصم المحتجز","Retention / withheld amount"],["البيان / الوصف","Narration / description"],["قيد يومية","Journal entry"],["قيود اليومية","Journal entries"],["سجل القيود","Journal register"],["رقم القيد","Entry number"],["قيد رقم","Entry number"],["نوع القيد","Entry type"],["نشاط التدفق النقدي","Cash flow activity"],["دون حركة نقدية","No cash movement"],["تحويل بين حسابات النقد","Transfer between cash accounts"],["تسوية جردية","Inventory adjustment"],["تسوية","Adjustment"],["يومية","Journal"],["مستند","Voucher"],["مستند فاتورة","Invoice voucher"],["الترحيل اليدوي","Manual posting"],["مرجع الحركة المخزنية","Inventory movement reference"],["مدين","Debit"],["دائن","Credit"],["الحساب المدين","Debit account"],["الحساب الدائن","Credit account"],["الحساب الأب","Parent account"],["رمز الحساب","Account code"],["اسم الحساب","Account name"],["رمز الضريبة","Tax code"],["المبلغ قبل الضريبة","Net amount"],["ضريبة القيمة المضافة","VAT"],["المبلغ شامل الضريبة","Gross amount"],["دون ضريبة","No tax"],["معفى","Exempt"],["صفري","Zero-rated"],["المبلغ","Amount"],["المرجع","Reference"],["ملاحظات","Notes"],["ملاحظات / البيان","Notes / Description"],["البيان","Description"],["التاريخ","Date"],["الحالة","Status"],["المحاسب","Accountant"],["المدير المالي","Finance manager"],["موافقة من","Approved by"],["مسودة","Draft"],["مرحل","Posted"],["مرحّل","Posted"],["غير مرحّل","Unposted"],["إضافة سطر","Add line"],["حفظ الإدخال","Save entry"],["إظهار الرصيد الافتتاحي","Show opening balance"],["كشف حساب الأستاذ العام","General ledger statement"],["دليل الحسابات وإضافة حساب","Chart of accounts"],["دليل الحسابات","Chart of accounts"],["إضافة حساب","Add account"],["حذف الحساب","Delete account"],["توليد الدليل القياسي للنشاط","Generate standard chart of accounts"],["التصنيف الرئيسي","Main classification"],["الطبيعة","Normal balance"],["فئة قائمة الدخل (IFRS 18)","Income statement category (IFRS 18)"],["حساب رئيسي (تجميعي)","Summary account"],["رقابي","Control account"],["الحساب","Account"],["نشط","Active"],["موقوف","Inactive"],["نقد أو ما يعادله","Cash or cash equivalent"],["حساب تشغيلي افتراضي للفرع","Default operating account"],["دور الحساب في اليومية","Journal account role"],["السماح بعكس طبيعة الرصيد","Allow abnormal balance"],["مركز التكلفة إلزامي","Cost center required"],["نشاط التدفق الافتراضي","Default cash flow activity"],["تشغيلي","Operating"],["استثماري","Investing"],["تمويلي","Financing"],["الأنشطة التشغيلية","Operating activities"],["الأنشطة الاستثمارية","Investing activities"],["الأنشطة التمويلية","Financing activities"],["التقرير","Report"],["ميزان المراجعة","Trial balance"],["قائمة الدخل","Income statement"],["قائمة المركز المالي","Statement of financial position"],["قائمة التدفقات النقدية","Cash flow statement"],["قائمة حقوق الملكية","Statement of changes in equity"],["إقفال","Closing"],["إقفال الفترة","Close period"],["إقفال سنوي آلي","Automatic year-end closing"],["دورية الإقفال","Closing frequency"],["شهري · شهر واحد","Monthly · 1 month"],["ربع سنوي · 3 أشهر","Quarterly · 3 months"],["نصف سنوي · 6 أشهر","Semiannual · 6 months"],["سنوي · 12 شهرًا","Annual · 12 months"],["السنة المالية الميلادية","Gregorian fiscal year"],["شهر ضمن الفترة","Month within the period"],["ملخص الدخل والإقفال","Income summary and closing"],["أساس إعداد التقارير","Basis of reporting"],["من تاريخ","From date"],["إلى تاريخ","To date"],["من مبلغ","From amount"],["إلى مبلغ","To amount"],["الإجمالي","Total"],["الرصيد","Balance"],["بحث في القيد","Search entry"],["بحث برقم القيد","Find by entry number"],["فتح القيد","Open entry"],["لم يُعثر على قيد بهذا الرقم.","No entry matches this number."],["تجميع العرض حسب الشهر","Group by month"],["الأعمدة المعروضة","Visible columns"],["خيارات العرض","Display options"],["رجوع","Back"],["تحديث","Refresh"],["طباعة","Print"],["طباعة التقرير","Print report"],["طباعة أو حفظ PDF","Print or save PDF"],["تصدير","Export"],["رسم بياني","Chart"],["تتبع القيد","Trace entry"],["تخصيص","Customize"],["تصفية","Filter"],["خيارات","Options"],["تحليل","Analysis"],["مرجع تبادلي","Cross-reference"],["خروج","Exit"],["عرض","View"],["اعتماد","Approve"],["حفظ","Save"],["حذف","Delete"],["تعديل","Edit"],["إلغاء","Cancel"],["إغلاق","Close"],["تأكيد","Confirm"],["إلغاء التعديل","Cancel edit"],["حفظ التعديل","Save changes"],["تطبيق","Apply"],["الإجراء","Action"],["الإجراءات","Actions"],["لا توجد حركات لعرضها.","No transactions to display."],["محرك التكاليف والربحية","Cost and profitability engine"],["شجرة مراكز التكلفة","Cost center tree"],["تهيئة المراكز","Set up cost centers"],["القطاع","Sector"],["أساس التوزيع","Allocation driver"],["شهر التقرير","Reporting month"],["اعتماد توزيع الشهر","Approve monthly allocation"],["ربحية المراكز الرئيسية","Primary center profitability"],["المراكز المساعدة","Support centers"],["مركز التكلفة","Cost center"],["رمز المركز","Center code"],["اسم المركز","Center name"],["إضافة مركز","Add center"],["المجموعة","Group"],["رئيسي","Primary"],["مساعد","Support"],["إعداد القوائم والبنود","Manage lists and items"],["إضافة قائمة","Add list"],["تعديل القائمة","Edit list"],["حذف القائمة","Delete list"],["حفظ القائمة","Save list"],["اسم القائمة","List name"],["القائمة","List"],["القائمة التحليلية","Analytic list"],["البند","Item"],["البنود","Items"],["اسم البند","Item name"],["إضافة بند","Add item"],["حفظ البند","Save item"],["تحليل السطر","Analyze line"],["تعديل التحليل","Edit analysis"],["تحليل مبلغ السطر","Analyze line amount"],["اختر بندًا","Select an item"],["إضافة توزيع","Add allocation"],["حذف التوزيع","Remove allocation"],["تطبيق التوزيع","Apply allocation"],["النسبة %","Percentage %"],["الربحية حسب البند ومركز التكلفة","Profitability by item and cost center"],["جميع المراكز","All centers"],["بلا مركز","No center"],["اسم المنشأة","Company name"],["شعار الشركة","Company logo"],["حفظ بيانات المنشأة","Save company details"],["تنزيل نسخة الشركة النشطة","Download active company backup"],["حالة الوصول والربط","Access and integration status"],["دليل العملاء والموردين","Customer and supplier directory"],["حفظ الطرف","Save contact"],["الصفة","Role"],["عميل","Customer"],["مورد","Supplier"],["1. رأس الفاتورة","1. Invoice header"],["1. رأس فاتورة المشتريات","1. Purchase invoice header"],["2. بنود الفاتورة","2. Invoice items"],["2. بنود المشتريات","2. Purchase items"],["3. الإجماليات والضريبة","3. Totals and tax"],["3. الملخص المالي والضريبي","3. Financial and tax summary"],["4. البيانات البنكية والاعتماد","4. Banking details and approval"],["4. المرفقات والاعتمادات","4. Attachments and approvals"],["فاتورة مستخلص مقاولات وقوى عاملة","Contracting and manpower progress invoice"],["فاتورة مشتريات ضريبية","Purchase tax invoice"],["المستخلصات المحفوظة","Saved progress invoices"],["المستندات المرحلة","Posted documents"],["حفظ وترحيل داخلي","Save and post internally"],["اعتماد المطابقة","Approve matching"],["اعتماد مالي وترحيل","Finance approval and posting"],["معاينة الطباعة","Print preview"],["عرض المستخلص","View progress invoice"],["حجز الضمان %","Retention %"],["الكمية","Quantity"],["سعر الوحدة","Unit price"],["الكود","Code"],["الوصف","Description"],["فاتورة المورد الضريبية (PDF)","Supplier tax invoice (PDF)"],["أمر الشراء أو العقد (PDF)","Purchase order or contract (PDF)"],["محضر الاستلام أو كشف الساعات (PDF)","Delivery note or timesheet (PDF)"],["ضريبة مدخلات قابلة للاسترداد","Recoverable input VAT"],["اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.","Read the invoice from an image or enter it manually, then review the journal entry before posting."],["اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.","Select an industry to set up cost centers and allocation rules."],["يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.","Split the line across items. The percentages in each list must total 100%."],["دفتر | الفواتير والمحاسبة","Daftar | Invoicing and Accounting"]]);
  const attributes = ["aria-label", "title", "placeholder", "alt"];
  const originals = new WeakMap();
  const localeKey = "daftar.ui.language";

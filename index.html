@@ -66,10 +66,10 @@ section{padding:clamp(16px,2.5vw,32px);border-color:#dce7e1;border-radius:18px;b
 .ledger-tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;padding:7px;background:#eaf3ee;border:1px solid #d6e6dc;border-radius:10px}
 .ledger-tools button{min-height:32px;padding:3px 8px;font-size:.78rem}.ledger-tools button[aria-expanded=true]{background:#c8f2dc}.ledger-tools button:disabled{opacity:.5;cursor:default}
 .ledger-panel{margin:0 0 10px;padding:8px;border:1px solid #d6e6dc;border-radius:8px}.ledger-panel label:has(input[type=checkbox]){display:flex;align-items:center;gap:5px}.ledger-panel input[type=checkbox]{min-height:auto}
-.ledger-grid{min-width:100%;width:max-content;font-size:.8rem;text-align:right}.ledger-grid th{white-space:nowrap}.ledger-grid :is(td,th){padding:5px 8px;vertical-align:middle;border-inline-end:1px solid #e0ebe5}.ledger-grid tr:nth-child(even){background:#f7faf8}
+.ledger-grid{min-width:100%;width:max-content;font-size:.8rem;text-align:start}.ledger-grid th{white-space:nowrap}.ledger-grid :is(td,th){padding:5px 8px;vertical-align:middle;border-inline-end:1px solid #e0ebe5}.ledger-grid tr:nth-child(even){background:#f7faf8}
 .ledger-grid td[dir=ltr]{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}.ledger-grid td[dir=rtl]{max-width:240px;overflow-wrap:anywhere}
 .ledger-grid tr[aria-selected=true]{background:#d0efde}.ledger-grid tbody tr[data-movement]{cursor:pointer}.ledger-grid tr[data-movement]:focus-visible{outline:2px solid #167357;outline-offset:-2px}
-.ledger-grid .ledger-band td{background:#eaf3ee;font-weight:700;text-align:right}.ledger-grid thead th{background:#deeee4}
+.ledger-grid .ledger-band td{background:#eaf3ee;font-weight:700;text-align:start}.ledger-grid thead th{background:#deeee4}
 #ledgerDirectory{margin-top:18px}#ledgerDirectory summary{cursor:pointer;color:#17654c;font-weight:700}#ledgerDialog{max-width:min(95vw,880px);width:max-content;border:1px solid #a8beb5;border-radius:12px}#ledgerDialog::backdrop{background:#103a3180}
 #ledgerDialog canvas{display:block;width:min(72vw,680px);max-width:100%;height:auto}#ledgerDialog form{margin-top:12px}
 @media print{body.print-ledger main>section:not(#ledger),body.print-ledger :is(#ledgerTools,.ledger-panel,#ledgerDirectory,#ledgerDialog){display:none!important}body.print-ledger #ledger{padding:0;border:0}body.print-ledger #ledgerTable .scroll{overflow:visible}body.print-ledger .ledger-grid{width:100%;font-size:8pt}body.print-ledger .ledger-grid :is(th,td){padding:2pt;white-space:normal;overflow-wrap:anywhere}body.print-ledger .ledger-grid thead{display:table-header-group}body.print-ledger .ledger-grid tr{break-inside:avoid}}
@@ -160,7 +160,7 @@ body.company-entry{display:block;background:#eaf2ed}
 </div></div>
 <dialog id="newCompanyDialog" class="company-dialog" aria-labelledby="newCompanyTitle">
 <form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
-<label>اسم الشركة<input name="name" required maxlength="160"></label>
+<label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
 <label>رمز الترقيم<input name="code" required pattern="[A-Za-z0-9]{1,10}" maxlength="10" dir="ltr" placeholder="A01"></label>
 <label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
 <label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"></label>
@@ -343,7 +343,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>التصنيف الرئيسي<select name="group" id="groups"></select></label>
 <label>رمز الحساب<input name="code" required pattern="[0-9]{3,24}" maxlength="24" inputmode="numeric" dir="ltr" aria-describedby="accountCodeFeedback"><small id="accountCodeFeedback" class="account-feedback" aria-live="polite"></small></label>
 <label>المستوى<input name="level" readonly inputmode="numeric"></label>
-<label>اسم الحساب<input name="name" required aria-describedby="accountNameFeedback"><small id="accountNameFeedback" class="account-feedback" aria-live="polite"></small></label>
+<label>اسم الحساب<input name="name" required aria-describedby="accountNameFeedback"><small id="accountNameFeedback" class="account-feedback" aria-live="polite"></small></label><label>اسم الحساب بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
 <label><span>نقد أو ما يعادله</span><input type="checkbox" name="is_cash_equivalent" id="cashEquivalent"></label>
 <label>نشاط التدفق الافتراضي<select name="default_cash_flow" id="defaultCashFlow"></select></label>
 <label>الطبيعة<select id="accountNature" name="nature"><option value="debit">مدين</option><option value="credit">دائن</option><option value="both">دائن / مدين</option></select></label>
@@ -394,7 +394,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>ربحية المراكز الرئيسية</h3><div id="costProfit"></div>
 <h3>المراكز المساعدة</h3><div id="costPools"></div>
 <details><summary>شجرة مراكز التكلفة</summary><div id="costTree"></div>
-<form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button id="saveCostCenter" type="submit">إضافة مركز</button><button id="cancelCostCenterEdit" type="button" hidden>إلغاء التعديل</button></form></details>
+<form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>اسم المركز بالإنجليزية<input name="name_en" maxlength="100" lang="en" dir="ltr"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button id="saveCostCenter" type="submit">إضافة مركز</button><button id="cancelCostCenterEdit" type="button" hidden>إلغاء التعديل</button></form></details>
 </div>
 </section>
 <datalist id="costCenterOptions"></datalist>
@@ -414,12 +414,12 @@ body.company-entry{display:block;background:#eaf2ed}
 </form></dialog>
 <section id="settings" hidden>
 <h2>المنشأة والمراجع</h2>
-<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
 <details><summary>دليل العملاء والموردين</summary><form id="scanPartyForm" class="row">
 <label>الصفة<select name="kind"><option value="purchase">مورد</option><option value="sale">عميل</option></select></label>
-<label>اسم الشركة<input name="name" required maxlength="160"></label>
+<label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
 <label>الرقم الضريبي<input name="vat" required pattern="[0-9]{15}" maxlength="15" inputmode="numeric" dir="ltr"></label>
 <label>النشاط المقترح<input name="activity" maxlength="100"></label>
 <label>مركز التكلفة المقترح<input name="center" list="costCenterOptions" maxlength="80"></label>
@@ -457,7 +457,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>أرصدة الأصناف في المستودعات</h3><div id="stockBalances"></div>
 <h3>كرت الصنف</h3><div class="row"><label>الصنف<select id="stockCardItem"></select></label><button id="stockPrint">طباعة</button></div><div id="stockCard"></div></section>
 <section id="trade" hidden><h2 id="tradeTitle"></h2>
-<form id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
+<form id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
 <h3 id="tradeDraftTitle"></h3><form id="tradeDraft" class="row"><label>المرجع<input name="number" required maxlength="60"></label><label>التاريخ<input name="date" type="date" required></label><label>الطرف<select name="vat" required></select></label><label>البيان<input name="memo" required maxlength="400"></label><label>المبلغ<input name="amount" type="number" required min=".01" step=".01"></label><button class="primary">حفظ المسودة</button></form><div id="tradeDrafts"></div>
 <h3>كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
 <section id="vatReport" hidden><h2>إقرار ضريبة القيمة المضافة</h2>
@@ -1216,6 +1216,8 @@ const money=value=>new Intl.NumberFormat("ar-SA-u-nu-latn",{minimumFractionDigit
 const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
 const options=map=>Object.entries(map).map(([value,label])=>option(value,label)).join("");
+function uiText(value){return window.daftarTranslate?.(String(value??""))??String(value??"");}
+function confirmLocalized(message){return window.confirm(uiText(message));}
 function table(headers,rows){
  if(!rows.length)return '<p class="muted">لا توجد حركات لعرضها.</p>';
  const cells=(values,tag)=>"<tr>"+values.map(value=>"<"+tag+">"+esc(value)+"</"+tag+">").join("")+"</tr>";
@@ -1365,10 +1367,12 @@ field("type").onchange=()=>{
 };
 invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
 function invoiceParties(type,company,partyName,partyVat){
- const own=company.name.trim(),vat=company.vat.trim(),name=partyName.trim(),number=partyVat.trim();
+ const own=company.name.trim(),vat=company.vat.trim(),number=partyVat.trim();
+ const contact=(state.scanParties||[]).find(item=>item.kind===(type.startsWith("sale")?"sale":"purchase")&&item.vat===number);
+ const name=contact?.name_en&&partyName.trim()===contact.name_en?contact.name:partyName.trim();
  return type.startsWith("sale")
-  ?{seller:own,sellerVat:vat,buyer:name,buyerVat:number}
-  :{seller:name,sellerVat:number,buyer:own,buyerVat:vat};
+  ?{seller:own,sellerVat:vat,sellerNameEn:company.name_en||"",buyer:name,buyerVat:number,buyerNameEn:contact?.name_en||""}
+  :{seller:name,sellerVat:number,sellerNameEn:contact?.name_en||"",buyer:own,buyerVat:vat,buyerNameEn:company.name_en||""};
 }
 function postedInvoiceDetails(entry){
  const doc=entry.doc;
@@ -1380,7 +1384,7 @@ function matchingPostedInvoices(entries,query){
  return entries.filter(entry=>String(entry.doc?.number||"").toLowerCase()===number);
 }
 function copyPostedInvoiceToInput(entry){
- if(!confirm("فتح نسخة قابلة للتعديل في شاشة الإدخال؟ تبقى الفاتورة المرحلة والقيد الأصلي محفوظين."))return;
+ if(!confirmLocalized("فتح نسخة قابلة للتعديل في شاشة الإدخال؟ تبقى الفاتورة المرحلة والقيد الأصلي محفوظين."))return;
  const doc=entry.doc,sale=doc.type.startsWith("sale");
  invoiceModule=sale?"sales":"purchases";showErpModule("invoice");
  for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";
@@ -1696,7 +1700,7 @@ function clipboardRows(text,accounts){
   }
   rowValue(row,row.amountBasis);
   for(const name of ["debit","credit"]){
-   const matches=accounts.filter(account=>account.code===row[name]||account.name===row[name]);
+   const matches=accounts.filter(account=>account.code===row[name]||account.name===row[name]||account.name_en&&account.name_en.toLowerCase()===row[name].toLowerCase());
    if(matches.length!==1)throw Error("الحساب في السطر "+(index+1)+" يحتاج رمزًا أو اسمًا مطابقًا وفريدًا.");
    row[name]=matches[0].code;
   }
@@ -1852,7 +1856,7 @@ function refreshJournalTotals(){
   tr.querySelector('[data-field="remarks"]').required=withoutCash&&policy.rare;
   const tax=tr.querySelector('[data-field="tax"]');
   tax.disabled=policy.blockedVat||context.noTax;
-  tax.setCustomValidity(tax.disabled&&row.tax!=="none"?"رمز الضريبة غير مسموح لهذه الحسابات.":"");
+  tax.setCustomValidity(uiText(tax.disabled&&row.tax!=="none"?"رمز الضريبة غير مسموح لهذه الحسابات.":""));
   const issue=journalRowIssue(policy,row,i+1,withoutCash);
   if(issue)issues.push(issue);
   const value=updateJournalRowAmounts(tr,row);
@@ -1904,7 +1908,7 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  refreshJournalToolbar();
 }
 function leaveChanges(){
- return !journalDirty()||confirm("توجد تغييرات غير محفوظة. هل تريد مغادرة القيد الحالي؟");
+ return !journalDirty()||confirmLocalized("توجد تغييرات غير محفوظة. هل تريد مغادرة القيد الحالي؟");
 }
 async function confirmJournalRules(doc){
  validateJournalRows({...doc,anomalyConfirmed:true},state);
@@ -2072,7 +2076,7 @@ function journalXml(){
 const journalCommands={
  new:()=>{if(leaveChanges())loadJournal();},
  save:()=>storeDraft(journalStatus()==="suspended"?"suspended":"draft"),
- delete:()=>{requireLocalPermission("journalCreate");if(confirm("حذف المسودة نهائيًا؟")){save({...state,journalDrafts:drafts().filter(record=>record.id!==journalId)});loadJournal();}},
+ delete:()=>{requireLocalPermission("journalCreate");if(confirmLocalized("حذف المسودة نهائيًا؟")){save({...state,journalDrafts:drafts().filter(record=>record.id!==journalId)});loadJournal();}},
  previous:()=>navigateJournal(-1),next:()=>navigateJournal(1),
  suspend:()=>{if(!journalId||journalDirty())throw Error("احفظ المسودة أولًا أو استخدم «تعليق وحفظ».");return storeDraft("suspended");},
  authorize:postJournal,reject:()=>storeDraft("rejected"),stop:()=>storeDraft("stopped"),resume:()=>storeDraft("draft"),
@@ -2306,9 +2310,9 @@ function refreshChartFeedback(){
  const duplicate=state.accounts.some(account=>account.code===value&&account.code!==editingAccount);
  const parent=chartField("parent"),previous=state.accounts.find(account=>account.code===editingAccount)?.parent||"";
  const blocked=parent.value&&parent.value!==previous&&chartHasPosted(state,parent.value);
- parent.setCustomValidity(blocked?chartParentMovementMessage:"");
+ parent.setCustomValidity(uiText(blocked?chartParentMovementMessage:""));
  const codeMessage=blocked?chartParentMovementMessage:duplicate?"هذا الرمز مستخدم في الشركة.":"";
- code.setCustomValidity(codeMessage);$("accountCodeFeedback").textContent=codeMessage;
+ code.setCustomValidity(uiText(codeMessage));$("accountCodeFeedback").textContent=codeMessage;
  const name=accountNameKey(chartField("name").value.trim());
  const similar=name&&state.accounts.find(account=>account.code!==editingAccount&&similarAccountNames(name,accountNameKey(account.name)));
  $("accountNameFeedback").textContent=similar?"اسم مشابه: "+similar.code+" · "+similar.name:"";
@@ -2446,7 +2450,7 @@ function renderChartAccounts(){
   if(localPermission("chartDelete")){
    const remove=document.createElement("button");remove.type="button";remove.textContent="حذف";remove.className="company-delete";remove.onclick=action(()=>removeChartAccount(account));
    if(!chartHasPosted(state,account.code)&&!state.accounts.some(child=>child.parent===account.code)&&!coreAccountCodes.has(account.code)&&!chartReferenced(state,account.code))actions.push(remove);
-   if(account.is_active){const disable=document.createElement("button");disable.type="button";disable.textContent="تعطيل";disable.onclick=action(()=>{requireLocalPermission("chartDelete");if(confirm("تعطيل الحساب "+account.code+"؟"))save({...state,accounts:state.accounts.map(item=>item.code===account.code?{...item,is_active:false}:item)});});actions.push(disable);}
+   if(account.is_active){const disable=document.createElement("button");disable.type="button";disable.textContent="تعطيل";disable.onclick=action(()=>{requireLocalPermission("chartDelete");if(confirmLocalized("تعطيل الحساب "+account.code+"؟"))save({...state,accounts:state.accounts.map(item=>item.code===account.code?{...item,is_active:false}:item)});});actions.push(disable);}
   }
   row.lastElementChild.replaceChildren(...actions);
  });
@@ -2468,7 +2472,7 @@ function chartUpdate(data,oldCode,fields){
  if(!name)throw Error("أدخل اسم الحساب.");
  if(existing&&(existing.chart_heading||chartStructureLocked(data,oldCode))){
   if(existing.is_active===false&&fields.is_active)throw Error("الحساب الموقوف بعد الترحيل لا يمكن إعادة تنشيطه من دليل الحسابات.");
-  return normalizeChart(data.accounts.map(account=>account.code===oldCode?{...account,name,is_active:fields.is_active,...(fields.fixed_asset?{fixed_asset:fields.fixed_asset}:{})}:account));
+  return normalizeChart(data.accounts.map(account=>account.code===oldCode?{...account,name,name_en:fields.name_en??account.name_en,is_active:fields.is_active,...(fields.fixed_asset?{fixed_asset:fields.fixed_asset}:{})}:account));
  }
  const {code,parent}=fields;
  if(code!==oldCode&&(!/^\d{3,24}$/.test(code)||data.accounts.some(account=>account.code===code)))throw Error("أدخل رمز حساب فريدًا من 3 إلى 24 رقمًا.");
@@ -2496,7 +2500,7 @@ function chartUpdate(data,oldCode,fields){
 chartForm.onsubmit=action(()=>{
  requireLocalPermission(editingAccount?"chartEdit":"chartAdd");
  const existing=state.accounts.find(account=>account.code===editingAccount);
- const fields=Object.fromEntries(["code","name","parent","group","nature","ifrs18_category","default_cash_flow","journal_role"].map(name=>[name,chartField(name).value.trim()]));
+ const fields=Object.fromEntries(["code","name","name_en","parent","group","nature","ifrs18_category","default_cash_flow","journal_role"].map(name=>[name,chartField(name).value.trim()]));
  for(const name of ["allow_manual_entry","is_taxable","is_active"])fields[name]=chartField(name).value==="yes";
  for(const name of ["is_cash_equivalent","allow_negative_balance","require_cost_center","operational_default","is_summary"])fields[name]=chartField(name).checked;
  if(!existing&&!fields.parent&&!["admin","financeManager"].includes(activeLocalProfile().role))throw Error("اختر حسابًا أب لإضافة حساب فرعي.");
@@ -2515,7 +2519,7 @@ chartForm.onsubmit=action(()=>{
 function removeChartAccount(account){
  requireLocalPermission("chartDelete");
  if(!account||chartHasPosted(state,account.code)||state.accounts.some(child=>child.parent===account.code)||coreAccountCodes.has(account.code)||chartReferenced(state,account.code))throw Error("الحساب مرتبط بحركات أو حسابات أخرى.");
- if(!confirm("هل تريد حذف الحساب "+account.code+"؟"))return;
+ if(!confirmLocalized("هل تريد حذف الحساب "+account.code+"؟"))return;
  save({...state,accounts:normalizeChart(state.accounts.filter(item=>item.code!==account.code))});
  openChartAccount();status("تم حذف الحساب.");
 }
@@ -2647,11 +2651,11 @@ function ledgerExport(){
  const keys=ledgerVisible();
  const quote=value=>'"'+String(value).replace(/"/g,'""')+'"';
  const encode=value=>quote(typeof value==="string"&&/^[\s]*[=+\-@\t\r\n]/.test(value)?"'"+value:value);
- const records=[keys.map(key=>encode(ledgerHeaders[key]))];
- if($("ledgerOpening").checked)records.push(keys.map(key=>key==="voucher"?encode("الرصيد الافتتاحي"):key==="balance"?quote(centsText(ledgerView.opening)):quote("")));
+ const records=[keys.map(key=>encode(uiText(ledgerHeaders[key])))];
+ if($("ledgerOpening").checked)records.push(keys.map(key=>key==="voucher"?encode(uiText("الرصيد الافتتاحي")):key==="balance"?quote(centsText(ledgerView.opening)):quote("")));
  for(const [index,row] of ledgerView.rows.entries())records.push(keys.map(key=>{
   const value=ledgerValue(row,key,index,true);
-  return ["balance","credit","debit","retention","vat"].includes(key)?quote(value):encode(value);
+  return ["balance","credit","debit","retention","vat"].includes(key)?quote(value):encode(uiText(value));
  }));
  const url=URL.createObjectURL(new Blob(["\uFEFF"+records.map(row=>row.join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
  const link=document.createElement("a");link.href=url;link.download="ledger-"+$("ledgerAccount").value+".csv";link.click();
@@ -2905,7 +2909,7 @@ $("closeMonth").onclick=action(()=>{
  if(months.length===12){
   const year=months[0].slice(0,4);
   const next=closePeriod(state,year);
-  if(!confirm("إقفال سنة "+year+" يمنع الترحيل فيها وفي الفترات السابقة ويحوّل نتيجتها إلى الأرباح المحتجزة. هل تريد المتابعة؟"))return;
+  if(!confirmLocalized("إقفال سنة "+year+" يمنع الترحيل فيها وفي الفترات السابقة ويحوّل نتيجتها إلى الأرباح المحتجزة. هل تريد المتابعة؟"))return;
   save(next);
   $("year").value=year;renderReport();
   status("أُقفلت السنة وحُوّلت نتيجتها إلى الأرباح المحتجزة.");
@@ -2914,7 +2918,7 @@ $("closeMonth").onclick=action(()=>{
  const open=months.filter(month=>!isPeriodLocked(state,month+"-01"));
  if(!open.length)throw Error("اختر فترة تحتوي على شهر مفتوح.");
  const range=closingRange(months);
- if(!confirm("إقفال الفترة "+range+" لهذه الشركة يمنع ترحيل قيود جديدة في الأشهر المشمولة. هل تريد المتابعة؟"))return;
+ if(!confirmLocalized("إقفال الفترة "+range+" لهذه الشركة يمنع ترحيل قيود جديدة في الأشهر المشمولة. هل تريد المتابعة؟"))return;
  const closedMonths=[...new Set([...(state.closedMonths||[]),...open])].sort();
  save({...state,closedMonths});
  status("أُقفلت الفترة "+range+" لهذه الشركة.");
@@ -2944,21 +2948,21 @@ $("seedCompanyChart").onclick=action(()=>{
  save({...state,company:{...state.company,activity_type:activity},accounts:seedCompanyAccounts(activity,companyId)});
  openChartAccount();status("تم توليد دليل الحسابات لنشاط "+companyActivities[activity]+".");
 });
-for(const name of ["name","vat","registration"])company.elements.namedItem(name).value=state.company[name]||"";
+for(const name of ["name","name_en","vat","registration"])company.elements.namedItem(name).value=state.company[name]||"";
 function companyDirectory(){
  return companyIds().map(id=>{
   const saved=localStorage.getItem(companyKey(id));
   const profile=JSON.parse(saved||"null")?.company;
-  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),code:profile?.code||"",activity:profile?companyActivities[companyActivity(profile)]:"",exists:saved!==null,trashed:companyIsTrashed(id)};
+  return {id,name:profile?.name||(id===defaultCompanyId?"الشركة الأولى":"شركة بلا اسم"),name_en:profile?.name_en||"",code:profile?.code||"",activity:profile?companyActivities[companyActivity(profile)]:"",exists:saved!==null,trashed:companyIsTrashed(id)};
  });
 }
 function renderCompanyNavigation(){
  const directory=companyDirectory().filter(item=>localCompanyAllowed(item.id));
  const manager=activeLocalProfile().role==="admin";
  $("entryAddCompany").hidden=!manager;$("openCompanyTrash").hidden=!manager;
- const companyName=directory.find(item=>item.id===companyId)?.name||"الشركات";
+ const companyRecord=directory.find(item=>item.id===companyId);const companyName=companyRecord?.name||"الشركات";
  const returnButton=$("returnToCompanies");
- returnButton.textContent=companyName;
+ returnButton.textContent=companyName;returnButton.dataset.nameEn=companyRecord?.name_en||"";
  returnButton.setAttribute("aria-label",companyName+"، الرجوع إلى قائمة الشركات");
  const logo=$("workspaceLogo"),image=state.company.logo;
  logo.hidden=!image;
@@ -2969,7 +2973,7 @@ function renderCompanyNavigation(){
  $("companyChoices").replaceChildren(...companies.map(item=>{
   const button=document.createElement("button");
   button.type="button";button.className="company-choice";
-  button.textContent=item.name;button.onclick=()=>openCompany(item.id);
+  button.textContent=item.name;button.dataset.nameEn=item.name_en||"";button.onclick=()=>openCompany(item.id);
   const remove=document.createElement("button");
   remove.type="button";remove.className="company-delete";remove.textContent="حذف";
   remove.setAttribute("aria-label","حذف "+item.name);
@@ -3085,7 +3089,7 @@ function renderCompanyTrash(){
  const list=$("trashedCompanyChoices");
  list.replaceChildren(...companies.map(item=>{
   const name=document.createElement("span");
-  name.className="company-choice";name.textContent=item.name;
+  name.className="company-choice";name.textContent=item.name;name.dataset.nameEn=item.name_en||"";
   const restore=document.createElement("button");
   restore.type="button";restore.textContent="استعادة";
   restore.setAttribute("aria-label","استعادة "+item.name);
@@ -3111,7 +3115,7 @@ function renderCompanyTrash(){
    localStorage.removeItem(companyTrashKey(item.id));
   }),"تعذّرت استعادة الشركة: ");
   purge.onclick=()=>{
-   if(!confirm("حذف شركة «"+item.name+"» وجميع بياناتها من هذا المتصفح نهائيًا؟ يتعذر التراجع عن هذا الإجراء."))return;
+   if(!confirmLocalized("حذف شركة «"+item.name+"» وجميع بياناتها من هذا المتصفح نهائيًا؟ يتعذر التراجع عن هذا الإجراء."))return;
    return change(()=>permanentlyDeleteCompany(item.id),"تعذّر حذف الشركة: ");
   };
   const actions=document.createElement("div");
@@ -3151,8 +3155,8 @@ function readCompanyLogo(file){
  });
 }
 company.onsubmit=action(async()=>{
- const {name,vat,registration,logo,activity_type}=Object.fromEntries(new FormData(company));
- const fields={...state.company,name:name.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR",activity_type};
+ const {name,name_en,vat,registration,logo,activity_type}=Object.fromEntries(new FormData(company));
+ const fields={...state.company,name:name.trim(),name_en:name_en.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR",activity_type};
  if(!fields.name||!Object.hasOwn(companyActivities,activity_type))throw Error("أدخل اسم المنشأة وحدد النشاط.");
  if(logo?.size)fields.logo=await readCompanyLogo(logo);
  const shouldSeed=!state.entries.length&&(!state.accounts.length||companySnapshot===null);
@@ -3585,7 +3589,7 @@ const costDrivers={machine:"ساعات تشغيل الآلات",sales:"صافي 
 function costTemplate(sector){
  const template=costSectors[sector];
  if(!template)throw Error("اختر قطاع نشاط صالحًا.");
- const centers=["main","support"].flatMap(type=>template[type].map(([code,name])=>({code,name,type})));
+ const centers=["main","support"].flatMap(type=>template[type].map(([code,name])=>({code,name,name_en:(window.daftarEnglish?.(name)!==name?window.daftarEnglish?.(name):"")||"",type})));
  return {sector,driver:template.driver,centers,periods:{}};
 }
 function costActivity(data,month){
@@ -3702,7 +3706,7 @@ function editCostCenter(center){
  editingCostCenter=center.code;
  const form=$("costCenterForm"),inUse=costCenterInUse(center.code);
  form.elements.code.value=center.code;
- form.elements.name.value=center.name;
+ form.elements.name.value=center.name;form.elements.name_en.value=center.name_en||(window.daftarEnglish?.(center.name)!==center.name?window.daftarEnglish?.(center.name):"")||"";
  form.elements.type.value=center.type;
  form.elements.code.readOnly=inUse;
  form.elements.type.disabled=inUse;
@@ -3714,7 +3718,7 @@ function deleteCostCenter(code){
  const config=state.costing,center=config.centers.find(item=>item.code===code);
  if(!center)throw Error("مركز التكلفة غير موجود.");
  if(costCenterInUse(code))throw Error("يتعذر حذف مركز مرتبط بحركات أو إعدادات توزيع محفوظة.");
- if(!confirm("هل تريد حذف مركز التكلفة «"+center.name+"»؟"))return;
+ if(!confirmLocalized("هل تريد حذف مركز التكلفة «"+center.name+"»؟"))return;
  save({...state,costing:{...config,centers:config.centers.filter(item=>item.code!==code)}});
  if(editingCostCenter===code)resetCostCenterForm();
  status("تم حذف مركز التكلفة.");
@@ -3760,7 +3764,7 @@ $("costTemplateForm").onsubmit=action(event=>{
 });
 $("cancelCostCenterEdit").onclick=resetCostCenterForm;
 $("costCenterForm").onsubmit=action(event=>{
- const {code,name,type}=event.currentTarget.elements;
+ const {code,name,name_en,type}=event.currentTarget.elements;
  const normalized=code.value.trim().toUpperCase(),label=name.value.trim(),group=type.value;
  const config=state.costing,original=editingCostCenter;
  if(!/^[A-Z0-9-]{1,24}$/.test(normalized)||!label||!["main","support"].includes(group)||
@@ -3772,7 +3776,7 @@ $("costCenterForm").onsubmit=action(event=>{
  if(previous&&(previous.code!==normalized||previous.type!==group)&&costCenterInUse(original)){
   throw Error("يمكن تعديل اسم المركز المرتبط فقط.");
  }
- const updated={...previous,code:normalized,name:label,type:group};
+ const updated={...previous,code:normalized,name:label,name_en:name_en.value.trim(),type:group};
  const centers=previous?config.centers.map(center=>center.code===original?updated:center):[...config.centers,updated];
  save({...state,costing:{...config,centers}});
  resetCostCenterForm();
@@ -3933,14 +3937,14 @@ function analyticAssignmentInUse(axisId,itemId){
 }
 function deleteAnalyticItem(axis,item){
  if(analyticAssignmentInUse(axis.id,item.id))throw Error("يتعذر حذف بند مرتبط بحركة أو مسودة.");
- if(!confirm("هل تريد حذف البند «"+item.name+"»؟"))return;
+ if(!confirmLocalized("هل تريد حذف البند «"+item.name+"»؟"))return;
  const axes=analyticAxes().map(current=>current.id===axis.id?{...current,items:current.items.filter(entry=>entry.id!==item.id)}:current);
  save({...state,analyticAxes:axes});
  if(analyticItemEdit?.itemId===item.id)setAnalyticItemEdit(axis);
  status("تم حذف البند.");
 }
 function deleteAnalyticList(axis){
- if(!confirm("حذف القائمة «"+axis.name+"» من خيارات الإدخال وإزالة تصنيفاتها من المسودات؟ تبقى تصنيفات القيود المرحّلة في التقارير."))return;
+ if(!confirmLocalized("حذف القائمة «"+axis.name+"» من خيارات الإدخال وإزالة تصنيفاتها من المسودات؟ تبقى تصنيفات القيود المرحّلة في التقارير."))return;
  const removeAssignment=record=>{
   if(!Object.hasOwn(record.analytics||{},axis.id))return record;
   const analytics={...record.analytics};
@@ -4049,10 +4053,17 @@ function scanDirectoryParty(vat,sale){
  if(record)return record;
  const vatKey=sale?"buyerVat":"sellerVat";
  const doc=state.entries.slice().reverse().find(entry=>entry.doc?.type?.startsWith(type)&&entry.doc[vatKey]===vat)?.doc;
- if(doc)return {name:doc[sale?"buyer":"seller"],activity:doc.activity,center:doc.center||doc.bill?.center||doc.progress?.center};
+ if(doc)return {name:doc[sale?"buyer":"seller"],name_en:doc[sale?"buyerNameEn":"sellerNameEn"]||"",activity:doc.activity,center:doc.center||doc.bill?.center||doc.progress?.center};
 }
 function refreshScanParties(){
- $("scanPartyList").innerHTML=table(["الصفة","الشركة","الرقم الضريبي","النشاط","مركز التكلفة"],(state.scanParties||[]).map(item=>[item.kind==="sale"?"عميل":"مورد",item.name,item.vat,item.activity,item.center]));
+ $("scanPartyList").innerHTML=table(["الصفة","الشركة","الاسم بالإنجليزية","الرقم الضريبي","النشاط","مركز التكلفة","الإجراءات"],(state.scanParties||[]).map(item=>[item.kind==="sale"?"عميل":"مورد",item.name,item.name_en||"—",item.vat,item.activity,item.center,""]));
+ const form=$("scanPartyForm");
+ $("scanPartyList").querySelectorAll("tbody tr").forEach((row,index)=>{
+  const item=state.scanParties[index],button=document.createElement("button");
+  button.type="button";button.textContent="تعديل";
+  button.onclick=()=>{for(const key of ["kind","name","name_en","vat","activity","center"])form.elements[key].value=item[key]||"";form.elements.name.focus();};
+  row.lastElementChild.append(button);
+ });
 }
 $("scanPartyForm").onsubmit=action(event=>{
  const form=event.currentTarget;
@@ -4072,7 +4083,7 @@ function checkScan(){
  const party=vat&&scanDirectoryParty(vat,sale);
  if(vat&&!/^\d{15}$/.test(vat))notes.push("الرقم الضريبي غير مكتمل.");
  else if(vat&&scanSelected&&!party)notes.push("الرقم الضريبي غير موجود في دليل الأطراف أو الفواتير المرحلة.");
- else if(party&&field("partyName").value.trim()!==party.name)notes.push("الاسم المسجّل لهذا الرقم: "+party.name+".");
+ else if(party&&![party.name,party.name_en].includes(field("partyName").value.trim()))notes.push("الاسم المسجّل لهذا الرقم: "+party.name+".");
  $("scanChecks").textContent=notes.join(" ");$("scanChecks").hidden=!notes.length;
  return party;
 }
@@ -4108,7 +4119,7 @@ function openScanDraft(draft){
  if(!qr.taxable&&(field("partyVat").value||Number(field("vat").value)>0))scanFill("taxable",true,draft.textSource||"ocr");
  const party=checkScan();
  if(party){
-  const values={partyName:party.name,activity:party.activity,center:party.center};
+  const values={partyName:document.documentElement.lang==="en"&&party.name_en?party.name_en:party.name,activity:party.activity,center:party.center};
   for(const [name,value] of Object.entries(values))if(value&&!field(name).value)field(name).value=value;
  }
  $("ocrText").value=draft.text;
@@ -4142,7 +4153,7 @@ $("scanOpen").onclick=action(()=>{
 });
 $("scanDiscard").onclick=action(()=>{
  const id=$("scanInbox").value;
- if(!id||!confirm("هل تريد استبعاد المسودة المحددة من صندوق المراجعة؟"))return;
+ if(!id||!confirmLocalized("هل تريد استبعاد المسودة المحددة من صندوق المراجعة؟"))return;
  save({...state,scanDrafts:(state.scanDrafts||[]).filter(item=>item.id!==id)});
  if(scanSelected===id){
   scanSelected=null;$("scanImage").hidden=true;$("scanItems").hidden=true;$("ocrBox").hidden=true;
@@ -4430,7 +4441,7 @@ for(const input of document.querySelectorAll('#invoice input[type="date"][name="
  const checkDate=()=>{
   input.max=todayInRiyadh();
   const future=input.value>input.max;
-  input.setCustomValidity(future?futureDateMessage:"");
+  input.setCustomValidity(uiText(future?futureDateMessage:""));
   if(future)status(futureDateMessage,true);
   else if($("status").textContent===futureDateMessage)status("");
  };
@@ -4584,12 +4595,12 @@ function payrollAccrual(data,date){
 $("hrPayrollForm").elements.date.value=today;
 $("hrPayrollForm").onsubmit=action(event=>{
  const entry=payrollAccrual(hrData(),event.currentTarget.elements.date.value);
- if(!confirm("ترحيل استحقاق الرواتب إلى المالية؟"))return;
+ if(!confirmLocalized("ترحيل استحقاق الرواتب إلى المالية؟"))return;
  addEntry(entry);renderHr();status("تم ترحيل استحقاق الرواتب · "+invoiceJournalNumber(state.entries.at(-1)));
 });
 $("hrPrint").onclick=()=>window.print();
 $("hrExport").onclick=()=>{
- const cell=value=>'"'+String(value??"").replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const cell=value=>'"'+uiText(value).replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
  const rows=[["Employee No.","Name","Nationality","Hire date","Cost center"],...hrData().employees.map(item=>[item.code,item.name,item.nationality==="sa"?"Saudi":"Non-Saudi",item.hired,item.center])];
  const url=URL.createObjectURL(new Blob(["\ufeff",rows.map(row=>row.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
  const download=document.createElement("a");download.href=url;download.download="employees.csv";download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -4786,7 +4797,7 @@ $("hrPay").onclick=action(()=>{
   return [{...line(item.code,item.credit),...details},{...line(cash,-item.credit),...details}];
  });
  const entry=validateEntry(state,{kind:"payrollPayment",date,memo:"صرف الرواتب · "+invoiceJournalNumber(accrued),flow:"operating",lines,payrollPaidFrom:accrued.id});
- if(confirm("تسجيل قيد صرف الرواتب؟")){addEntry(entry);renderHr();status("تم تسجيل قيد صرف الرواتب.");}
+ if(confirmLocalized("تسجيل قيد صرف الرواتب؟")){addEntry(entry);renderHr();status("تم تسجيل قيد صرف الرواتب.");}
 });
 function tradeSide(){return invoiceModule==="sales"?"sale":"purchase";}
 function tradeContacts(){return (state.scanParties||[]).filter(item=>item.kind===tradeSide());}
@@ -4797,7 +4808,11 @@ function renderTrade(){
  const options=contacts.map(item=>({id:item.vat,name:item.name}));
  hrSetOptions($("tradeDraft").elements.vat,options);
  hrSetOptions($("tradeReportParty"),options);
- $("tradeContacts").innerHTML=table(["اسم الشركة","الرقم الضريبي"],contacts.map(item=>[item.name,item.vat]));
+ $("tradeContacts").innerHTML=table(["اسم الشركة","الرقم الضريبي","الاسم بالإنجليزية","الإجراءات"],contacts.map(item=>[item.name,item.vat,item.name_en||"—",""]));
+ $("tradeContacts").querySelectorAll("tbody tr").forEach((row,index)=>{
+  const item=contacts[index],form=$("tradeContact"),button=document.createElement("button");button.type="button";button.textContent="تعديل";
+  button.onclick=()=>{for(const key of ["name","name_en","vat"])form.elements[key].value=item[key]||"";form.elements.name.focus();};row.lastElementChild.append(button);
+ });
  $("tradeDrafts").innerHTML=table(["المرجع","التاريخ","الطرف","البيان","المبلغ"],(state.tradeDrafts||[]).filter(item=>item.kind===tradeSide()).map(item=>[item.number,item.date,contacts.find(p=>p.vat===item.vat)?.name||item.vat,item.memo,money(item.amount)]));
  renderTradeReport();
 }
@@ -4818,11 +4833,11 @@ function renderTradeReport(){
 }
 $("tradeReportParty").onchange=renderTradeReport;
 $("tradeContact").onsubmit=action(event=>{
- const form=event.currentTarget,{name,vat}=hrFormValues(form),kind=tradeSide();
+ const form=event.currentTarget,{name,name_en,vat}=hrFormValues(form),kind=tradeSide();
  if(!name||!/^\d{15}$/.test(vat))throw Error("أدخل اسم الشركة ورقمًا ضريبيًا صحيحًا.");
  const old=(state.scanParties||[]).find(item=>item.kind===kind&&item.vat===vat);
  const parties=(state.scanParties||[]).filter(item=>item!==old);
- save({...state,scanParties:[...parties,{...old,kind,name,vat}]});form.reset();refreshScanParties();renderTrade();
+ save({...state,scanParties:[...parties,{...old,kind,name,name_en,vat}]});form.reset();refreshScanParties();renderTrade();
 });
 $("tradeDraft").elements.date.value=today;
 $("tradeDraft").onsubmit=action(event=>{
@@ -4938,7 +4953,7 @@ function reportCenterOptions(id){
  hrSetOptions(select,centers,previous);select.options[0].textContent="جميع المراكز";
 }
 function reportExport(filename,headers,rows){
- const cell=value=>'"'+String(value??"").replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const cell=value=>'"'+uiText(value).replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
  const csv=[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
  const link=document.createElement("a");link.href=url;link.download=filename+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -4996,7 +5011,7 @@ $("vatApprove").onclick=action(()=>{
  if(difference){const target=vatSettlementAccount(accounts,difference<0);accounts=target.accounts;lines.push(line(target.code,-difference));}
  const id=lines.length?nextId(state):null;
  const entry=lines.length?{...validateEntry({...state,accounts},{kind:"vatSettlement",date:period.to,memo:"تسوية ضريبة القيمة المضافة "+period.from+" — "+period.to,flow:"",lines}),id,posting:{actor:activeLocalProfile().name,at:new Date().toISOString()}}:null;
- if(!confirm("اعتماد الفترة الضريبية من "+period.from+" إلى "+period.to+" وإقفال مستنداتها الضريبية؟"))return;
+ if(!confirmLocalized("اعتماد الفترة الضريبية من "+period.from+" إلى "+period.to+" وإقفال مستنداتها الضريبية؟"))return;
  const record={...period,output:plan.ledgerOutput,input:plan.ledgerInput,net:difference,entryId:id,rows:plan.rows,approvedAt:new Date().toISOString()};
  save({...state,accounts,entries:entry?[...state.entries,entry]:state.entries,vatReturns:[...(state.vatReturns||[]),record]});
  renderVatSummary();status("تم اعتماد الفترة الضريبية.");
@@ -5380,7 +5395,7 @@ $("depreciationPost").onclick=action(()=>{
   return [{...line(row.expense,row.amount),...details},{...line(row.accumulated,-row.amount),...details}];
  });
  const entry=validateEntry(state,{kind:"depreciation",date:plan.date,memo:"إهلاك الأصول الثابتة "+plan.month,flow:"",lines,depreciation:{month:plan.month,assets:assets.map(row=>({code:row.code,amount:row.amount}))}});
- if(!confirm("اعتماد قيد إهلاك شهر "+plan.month+"؟"))return;
+ if(!confirmLocalized("اعتماد قيد إهلاك شهر "+plan.month+"؟"))return;
  const posted={...entry,id:nextId(state),posting:{actor:activeLocalProfile().name,at:new Date().toISOString()}};
  save({...state,entries:[...state.entries,posted]});
  showDepreciationPlan();status("تم ترحيل قيد الإهلاك "+invoiceJournalNumber(state.entries.at(-1)));
@@ -5491,7 +5506,7 @@ function renderAuditLog(){
 for(const id of ["auditUser","auditAction","auditFrom","auditTo","auditNumber"])$(id).addEventListener("input",renderAuditLog);
 $("auditPrint").onclick=()=>window.print();
 $("auditExport").onclick=()=>{
- const cell=value=>'"'+String(value??"").replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+ const cell=value=>'"'+uiText(value).replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
  const csv=[auditHeaders,...auditDisplayRows(visibleAuditEntries())].map(row=>row.map(cell).join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
  const download=document.createElement("a");download.href=url;download.download="audit-log.csv";download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -5511,6 +5526,1073 @@ document.body.classList.toggle("company-entry",!companyEntered);
 <script>
 (() => {
  const translations = new Map([["تشغيل إهلاك الأصول الثابتة","Fixed asset depreciation"],["معاينة الإهلاك","Preview depreciation"],["اعتماد وتوليد قيد الإهلاك","Approve and post depreciation"],["سجل مراقبة العمليات","Audit log"],["مجمع الإهلاك السابق","Prior accumulated depreciation"],["قسط الشهر","Monthly depreciation"],["مهلك دفترياً بالكامل","Fully depreciated"],["مركز التكلفة للأصل","Asset cost center"],["مجمع الإهلاك السابق قبل تشغيل دفتر","Opening accumulated depreciation"],["تصدير إلى Excel (CSV)","Export to Excel (CSV)"],["بيانات الأصل الثابت","Fixed asset details"],["رقم اللوحة / الرقم التسلسلي","Plate / serial number"],["تاريخ الشراء","Purchase date"],["تاريخ بدء التشغيل","In-service date"],["تكلفة الشراء","Purchase cost"],["القيمة التخريدية","Salvage value"],["العمر الإنتاجي (بالسنوات)","Useful life (years)"],["نسبة الإهلاك السنوي %","Annual depreciation rate %"],["حساب مجمع الإهلاك","Accumulated depreciation account"],["حساب مصروف الإهلاك","Depreciation expense account"],["حالة الأصل","Asset status"],["تحت الصيانة","Under maintenance"],["مستبعد أو مباع","Disposed or sold"],["إدارة المستخدمين والصلاحيات","User and access management"],["ملف الصلاحيات المحلي","Local access profile"],["سجل المراقبة","Audit log"],["المقاولات والإنشاءات","Contracting and construction"],["النشاط الصناعي والمصانع","Manufacturing and industry"],["المطاعم والكافيهات والضيافة","Restaurants, cafes and hospitality"],["الأنشطة الخدمية والاستشارية","Services and consulting"],["النشاط الزراعي والثروة الحيوانية","Agriculture and livestock"],["الاسم الإنجليزي","English name"],["المستوى","Level"],["المعاملة الضريبية","VAT treatment"],["سندات القبض","Receipt vouchers"],["سندات الصرف","Payment vouchers"],["رقم العقد","Contract number"],["بداية العقد","Contract start"],["نهاية العقد","Contract end"],["المحاسبة العامة","General accounting"],["الأستاذ","Ledger"],["اليومية","Daily operations"],["القيود اليدوية","Manual journals"],["كشوف حسابات العملاء","Customer statements"],["كشوف حسابات الموردين","Supplier statements"],["تقارير المبيعات","Sales reports"],["تقارير المشتريات","Purchase reports"],["الحضور والانصراف والإجازات","Attendance and leave"],["التقارير الإدارية","HR reports"],["ملفات الموظفين والعقود","Employees and contracts"],["مسيرات الرواتب والبدلات والخصومات","Payroll, allowances and deductions"],["الأطراف والطلبات","Contacts and orders"],["العملاء وعروض الأسعار","Customers and quotations"],["الموردون وأوامر الشراء","Suppliers and purchase orders"],["عروض الأسعار","Quotations"],["أوامر الشراء","Purchase orders"],["كشف حساب الطرف","Party statement"],["حفظ المسودة","Save draft"],["ملخص ضريبة القيمة المضافة","VAT summary"],["صافي الضريبة","Net VAT"],["المبيعات","Sales"],["المشتريات","Purchases"],["المخزون والأصناف","Inventory and items"],["الصنف","Item"],["المستودع","Warehouse"],["حركات المخزون","Inventory movements"],["بند مخزني مرتبط","Linked inventory item"],["حفظ المستودع","Save warehouse"],["حفظ الصنف","Save item"],["ترحيل الحركة","Post movement"],["تسجيل صرف الرواتب","Record payroll payment"],["كرت الصنف","Item movement card"],["الموازنات التقديرية","Budgets"],["المبلغ المخطط","Budgeted amount"],["المبلغ الفعلي","Actual amount"],["الفرق","Variance"],["حفظ الموازنة","Save budget"],["الشهر","Month"],["ملفات الموظفين","Employees"],["الهيكل التنظيمي","Organization"],["هيكل الرواتب والبدلات","Salary structure"],["الربط المحاسبي للموارد البشرية","HR accounting mapping"],["مصروف الرواتب والأجور","Salaries and wages expense"],["مصروف بدل السكن","Housing allowance expense"],["مصروف بدل النقل","Transport allowance expense"],["مصروف البدلات الأخرى","Other allowances expense"],["مصروف التأمينات الاجتماعية","Employer GOSI expense"],["الرواتب المستحقة","Salaries payable"],["التأمينات الاجتماعية المستحقة","GOSI payable"],["سلف الموظفين","Employee advances"],["مخصص مكافأة نهاية الخدمة","End-of-service provision"],["البنك أو الصندوق","Bank or cash"],["المالية","Finance"],["الموارد البشرية","Human resources"],["الوحدة","Module"],["الرقم الوظيفي","Employee number"],["اسم الموظف","Employee name"],["الهوية / الإقامة","National ID / Iqama"],["الجنسية","Nationality"],["سعودي","Saudi"],["غير سعودي","Non-Saudi"],["تاريخ التعيين","Hire date"],["القسم","Department"],["المسمى الوظيفي","Job title"],["الموظف","Employee"],["حفظ الموظف","Save employee"],["تصدير الموظفين","Export employees"],["النوع","Type"],["قسم","Department"],["مسمى وظيفي","Job title"],["الاسم","Name"],["الراتب الأساسي","Basic salary"],["بدل السكن","Housing allowance"],["بدل النقل","Transport allowance"],["بدلات أخرى","Other allowances"],["خاضع للتأمينات الاجتماعية","Included in GOSI base"],["حفظ هيكل الراتب","Save salary structure"],["استحقاق الرواتب","Payroll accrual"],["ترحيل استحقاق الرواتب","Post payroll accrual"],["إضافة حسابات الرواتب الافتراضية","Add default payroll accounts"],["حفظ الربط","Save mapping"],["تاريخ القيد","Entry date"],["أكمل بيانات الموظف الأساسية.","Complete the employee details."],["تم حفظ الموظف.","Employee saved."],["تم حفظ هيكل الراتب.","Salary structure saved."],["دفتر","Daftar"],["دفتر · نظام محاسبي","Daftar · Accounting"],["دفتر "," الفواتير والمحاسبة|Daftar | Invoicing and Accounting"],["الفواتير والمحاسبة","Invoicing and Accounting"],["اختر الشركة","Choose a company"],["إضافة شركة","Add company"],["سلة المهملات","Trash"],["سلة مهملات الشركات","Company trash"],["سلة المهملات فارغة.","Trash is empty."],["الرجوع إلى قائمة الشركات","Return to companies"],["لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser."],["تُحفظ البيانات على هذا المتصفح","Data is stored in this browser"],["إنشاء وفتح الشركة","Create and open company"],["رمز الترقيم","Numbering code"],["حذف الشركة","Delete company"],["نقل إلى سلة المهملات","Move to trash"],["استعادة","Restore"],["حذف نهائي","Delete permanently"],["الشركات","Companies"],["الفواتير","Invoices"],["اليومية والتسويات","Journal and Adjustments"],["الأستاذ والحسابات","Ledger and Accounts"],["التقارير والإقفال","Reports and Closing"],["التكاليف والربحية","Costs and Profitability"],["المحاسبة التحليلية","Analytic Accounting"],["المنشأة والمراجع","Company and References"],["مستخلصات المبيعات","Sales Progress Invoices"],["مستخلصات المشتريات","Purchase Progress Invoices"],["أقسام التطبيق","Application sections"],["الريال السعودي","Saudi Riyal"],["الريال السعودي (SAR)","Saudi Riyal (SAR)"],["اسم الشركة","Company name"],["نشاط الشركة","Company activity"],["اختر نشاط الشركة","Select company activity"],["تجاري","Commercial"],["مقاولات","Contracting"],["صناعي","Industrial"],["خدمي","Service"],["ضيافة – مطاعم وفنادق","Hospitality – Restaurants and Hotels"],["شامل / مختلط","General / Mixed"],["السجل التجاري","Commercial registration"],["الرقم الضريبي","VAT number"],["العملة","Currency"],["مسح الفاتورة","Scan invoice"],["استيراد فاتورة","Import invoice"],["بحث عن فاتورة","Find invoice"],["طباعة الفاتورة","Print invoice"],["نسخ للتعديل","Copy to edit"],["بحث","Search"],["لم يُعثر على فاتورة بهذا الرقم.","No invoice matches this number."],["اسحب صور الفواتير أو ملفات PDF هنا، أو اختر الملفات","Drop invoice images or PDFs here, or select files"],["فتح الكاميرا","Open camera"],["التقاط صورة","Take photo"],["تبديل الكاميرا","Switch camera"],["تشغيل الفلاش","Turn on flash"],["الصفحة التالية","Next page"],["الصفحة السابقة","Previous page"],["قراءة الرمز","Read code"],["محتوى رمز QR","QR code contents"],["إدخال محتوى رمز QR كنص","Enter QR code contents as text"],["صندوق المراجعة المحلي","Local review inbox"],["النص المستخرج للمراجعة","Extracted text for review"],["بنود مقترحة من OCR","Suggested OCR items"],["فتح المسودة","Open draft"],["استبعاد المسودة","Discard draft"],["فاتورة جديدة","New invoice"],["فاتورة مبيعات","Sales invoice"],["فاتورة مشتريات","Purchase invoice"],["إشعار دائن مبيعات","Sales credit note"],["إشعار دائن مشتريات","Purchase credit note"],["بيانات الفاتورة","Invoice details"],["الفواتير المحفوظة","Saved invoices"],["اعتماد وترحيل","Approve and post"],["معاينة القيد","Preview entry"],["رقم الفاتورة","Invoice number"],["تاريخ الفاتورة","Invoice date"],["نوع المستند","Document type"],["اسم البائع","Seller name"],["اسم المشتري","Buyer name"],["إجمالي الفاتورة","Invoice total"],["النشاط المقترح","Suggested activity"],["مركز التكلفة المقترح","Suggested cost center"],["مبلغ الاستقطاع / الخصم المحتجز","Retention / withheld amount"],["البيان / الوصف","Narration / description"],["قيد يومية","Journal entry"],["قيود اليومية","Journal entries"],["سجل القيود","Journal register"],["رقم القيد","Entry number"],["قيد رقم","Entry number"],["نوع القيد","Entry type"],["نشاط التدفق النقدي","Cash flow activity"],["دون حركة نقدية","No cash movement"],["تحويل بين حسابات النقد","Transfer between cash accounts"],["تسوية جردية","Inventory adjustment"],["تسوية","Adjustment"],["يومية","Journal"],["مستند","Voucher"],["مستند فاتورة","Invoice voucher"],["الترحيل اليدوي","Manual posting"],["مرجع الحركة المخزنية","Inventory movement reference"],["مدين","Debit"],["دائن","Credit"],["الحساب المدين","Debit account"],["الحساب الدائن","Credit account"],["الحساب الأب","Parent account"],["رمز الحساب","Account code"],["اسم الحساب","Account name"],["رمز الضريبة","Tax code"],["المبلغ قبل الضريبة","Net amount"],["ضريبة القيمة المضافة","VAT"],["المبلغ شامل الضريبة","Gross amount"],["دون ضريبة","No tax"],["معفى","Exempt"],["صفري","Zero-rated"],["المبلغ","Amount"],["المرجع","Reference"],["ملاحظات","Notes"],["ملاحظات / البيان","Notes / Description"],["البيان","Description"],["التاريخ","Date"],["الحالة","Status"],["المحاسب","Accountant"],["المدير المالي","Finance manager"],["موافقة من","Approved by"],["مسودة","Draft"],["مرحل","Posted"],["مرحّل","Posted"],["غير مرحّل","Unposted"],["إضافة سطر","Add line"],["حفظ الإدخال","Save entry"],["إظهار الرصيد الافتتاحي","Show opening balance"],["كشف حساب الأستاذ العام","General ledger statement"],["دليل الحسابات وإضافة حساب","Chart of accounts"],["دليل الحسابات","Chart of accounts"],["إضافة حساب","Add account"],["حذف الحساب","Delete account"],["توليد الدليل القياسي للنشاط","Generate standard chart of accounts"],["التصنيف الرئيسي","Main classification"],["الطبيعة","Normal balance"],["فئة قائمة الدخل (IFRS 18)","Income statement category (IFRS 18)"],["حساب رئيسي (تجميعي)","Summary account"],["رقابي","Control account"],["الحساب","Account"],["نشط","Active"],["موقوف","Inactive"],["نقد أو ما يعادله","Cash or cash equivalent"],["حساب تشغيلي افتراضي للفرع","Default operating account"],["دور الحساب في اليومية","Journal account role"],["السماح بعكس طبيعة الرصيد","Allow abnormal balance"],["مركز التكلفة إلزامي","Cost center required"],["نشاط التدفق الافتراضي","Default cash flow activity"],["تشغيلي","Operating"],["استثماري","Investing"],["تمويلي","Financing"],["الأنشطة التشغيلية","Operating activities"],["الأنشطة الاستثمارية","Investing activities"],["الأنشطة التمويلية","Financing activities"],["التقرير","Report"],["ميزان المراجعة","Trial balance"],["قائمة الدخل","Income statement"],["قائمة المركز المالي","Statement of financial position"],["قائمة التدفقات النقدية","Cash flow statement"],["قائمة حقوق الملكية","Statement of changes in equity"],["إقفال","Closing"],["إقفال الفترة","Close period"],["إقفال سنوي آلي","Automatic year-end closing"],["دورية الإقفال","Closing frequency"],["شهري · شهر واحد","Monthly · 1 month"],["ربع سنوي · 3 أشهر","Quarterly · 3 months"],["نصف سنوي · 6 أشهر","Semiannual · 6 months"],["سنوي · 12 شهرًا","Annual · 12 months"],["السنة المالية الميلادية","Gregorian fiscal year"],["شهر ضمن الفترة","Month within the period"],["ملخص الدخل والإقفال","Income summary and closing"],["أساس إعداد التقارير","Basis of reporting"],["من تاريخ","From date"],["إلى تاريخ","To date"],["من مبلغ","From amount"],["إلى مبلغ","To amount"],["الإجمالي","Total"],["الرصيد","Balance"],["بحث في القيد","Search entry"],["بحث برقم القيد","Find by entry number"],["فتح القيد","Open entry"],["لم يُعثر على قيد بهذا الرقم.","No entry matches this number."],["تجميع العرض حسب الشهر","Group by month"],["الأعمدة المعروضة","Visible columns"],["خيارات العرض","Display options"],["رجوع","Back"],["تحديث","Refresh"],["طباعة","Print"],["طباعة التقرير","Print report"],["طباعة أو حفظ PDF","Print or save PDF"],["تصدير","Export"],["رسم بياني","Chart"],["تتبع القيد","Trace entry"],["تخصيص","Customize"],["تصفية","Filter"],["خيارات","Options"],["تحليل","Analysis"],["مرجع تبادلي","Cross-reference"],["خروج","Exit"],["عرض","View"],["اعتماد","Approve"],["حفظ","Save"],["حذف","Delete"],["تعديل","Edit"],["إلغاء","Cancel"],["إغلاق","Close"],["تأكيد","Confirm"],["إلغاء التعديل","Cancel edit"],["حفظ التعديل","Save changes"],["تطبيق","Apply"],["الإجراء","Action"],["الإجراءات","Actions"],["لا توجد حركات لعرضها.","No transactions to display."],["محرك التكاليف والربحية","Cost and profitability engine"],["شجرة مراكز التكلفة","Cost center tree"],["تهيئة المراكز","Set up cost centers"],["القطاع","Sector"],["أساس التوزيع","Allocation driver"],["شهر التقرير","Reporting month"],["اعتماد توزيع الشهر","Approve monthly allocation"],["ربحية المراكز الرئيسية","Primary center profitability"],["المراكز المساعدة","Support centers"],["مركز التكلفة","Cost center"],["رمز المركز","Center code"],["اسم المركز","Center name"],["إضافة مركز","Add center"],["المجموعة","Group"],["رئيسي","Primary"],["مساعد","Support"],["إعداد القوائم والبنود","Manage lists and items"],["إضافة قائمة","Add list"],["تعديل القائمة","Edit list"],["حذف القائمة","Delete list"],["حفظ القائمة","Save list"],["اسم القائمة","List name"],["القائمة","List"],["القائمة التحليلية","Analytic list"],["البند","Item"],["البنود","Items"],["اسم البند","Item name"],["إضافة بند","Add item"],["حفظ البند","Save item"],["تحليل السطر","Analyze line"],["تعديل التحليل","Edit analysis"],["تحليل مبلغ السطر","Analyze line amount"],["اختر بندًا","Select an item"],["إضافة توزيع","Add allocation"],["حذف التوزيع","Remove allocation"],["تطبيق التوزيع","Apply allocation"],["النسبة %","Percentage %"],["الربحية حسب البند ومركز التكلفة","Profitability by item and cost center"],["جميع المراكز","All centers"],["بلا مركز","No center"],["اسم المنشأة","Company name"],["شعار الشركة","Company logo"],["حفظ بيانات المنشأة","Save company details"],["تنزيل نسخة الشركة النشطة","Download active company backup"],["حالة الوصول والربط","Access and integration status"],["دليل العملاء والموردين","Customer and supplier directory"],["حفظ الطرف","Save contact"],["الصفة","Role"],["عميل","Customer"],["مورد","Supplier"],["1. رأس الفاتورة","1. Invoice header"],["1. رأس فاتورة المشتريات","1. Purchase invoice header"],["2. بنود الفاتورة","2. Invoice items"],["2. بنود المشتريات","2. Purchase items"],["3. الإجماليات والضريبة","3. Totals and tax"],["3. الملخص المالي والضريبي","3. Financial and tax summary"],["4. البيانات البنكية والاعتماد","4. Banking details and approval"],["4. المرفقات والاعتمادات","4. Attachments and approvals"],["فاتورة مستخلص مقاولات وقوى عاملة","Contracting and manpower progress invoice"],["فاتورة مشتريات ضريبية","Purchase tax invoice"],["المستخلصات المحفوظة","Saved progress invoices"],["المستندات المرحلة","Posted documents"],["حفظ وترحيل داخلي","Save and post internally"],["اعتماد المطابقة","Approve matching"],["اعتماد مالي وترحيل","Finance approval and posting"],["معاينة الطباعة","Print preview"],["عرض المستخلص","View progress invoice"],["حجز الضمان %","Retention %"],["الكمية","Quantity"],["سعر الوحدة","Unit price"],["الكود","Code"],["الوصف","Description"],["فاتورة المورد الضريبية (PDF)","Supplier tax invoice (PDF)"],["أمر الشراء أو العقد (PDF)","Purchase order or contract (PDF)"],["محضر الاستلام أو كشف الساعات (PDF)","Delivery note or timesheet (PDF)"],["ضريبة مدخلات قابلة للاسترداد","Recoverable input VAT"],["اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.","Read the invoice from an image or enter it manually, then review the journal entry before posting."],["اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.","Select an industry to set up cost centers and allocation rules."],["يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.","Split the line across items. The percentages in each list must total 100%."],["دفتر | الفواتير والمحاسبة","Daftar | Invoicing and Accounting"]]);
+ translations.set("بث الكاميرا المباشر","Live camera feed");
+ translations.set("معاينة المستند الممسوح","Scanned document preview");
+ translations.set("بنود فاتورة المشتريات","Purchase invoice items");
+ translations.set("أدوات قيود اليومية","Journal entry tools");
+ translations.set("أدوات كشف الحساب","Statement tools");
+ translations.set("مراحل المشروع","Project phases");
+ translations.set("النقد وما في حكمه","Cash and cash equivalents");
+ translations.set("الذمم المدينة","Receivables");
+ translations.set("المخزون","Inventory");
+ translations.set("أصول متداولة أخرى","Other current assets");
+ translations.set("أصول غير متداولة","Non-current assets");
+ translations.set("التزامات متداولة","Current liabilities");
+ translations.set("التزامات غير متداولة","Non-current liabilities");
+ translations.set("حقوق الملكية","Equity");
+ translations.set("الإيرادات","Revenue");
+ translations.set("تكلفة المبيعات","Cost of sales");
+ translations.set("المصروفات","Expenses");
+ translations.set("الصندوق والبنك","Cash and bank");
+ translations.set("العملاء","Customers");
+ translations.set("الأصول الثابتة","Fixed assets");
+ translations.set("مجمع الإهلاك","Accumulated depreciation");
+ translations.set("الموردون","Suppliers");
+ translations.set("ضريبة مخرجات","Output VAT");
+ translations.set("المصروفات المستحقة","Accrued expenses");
+ translations.set("القروض طويلة الأجل","Long-term loans");
+ translations.set("رأس المال","Capital");
+ translations.set("الأرباح المحتجزة","Retained earnings");
+ translations.set("توزيعات الأرباح","Dividends");
+ translations.set("مصروفات تشغيلية","Operating expenses");
+ translations.set("مصروف الإهلاك","Depreciation expense");
+ translations.set("رئيسي تجميعي","Summary account");
+ translations.set("المركز المالي","Financial position");
+ translations.set("غير خاضع","Out of scope");
+ translations.set("خاضع 15%","Standard-rated 15%");
+ translations.set("صفرية 0%","Zero-rated 0%");
+ translations.set("احتساب عكسي","Reverse charge");
+ translations.set("آجل","Credit");
+ translations.set("نقدي","Cash");
+ translations.set("نقد","Cash");
+ translations.set("اختر مسودة","Select a draft");
+ translations.set("الإجمالي شامل الضريبة","Total including VAT");
+ translations.set("مبلغ الضريبة","VAT amount");
+ translations.set("نوع النشاط","Business activity");
+ translations.set("رقم المستند","Document number");
+ translations.set("مرجع الفاتورة الأصلية للإشعار","Original invoice reference for credit note");
+ translations.set("المبلغ قبل الضريبة للمطابقة","Net amount for reconciliation");
+ translations.set("فاتورة ضريبية","Tax invoice");
+ translations.set("ضريبة شراء قابلة للاسترداد","Recoverable purchase VAT");
+ translations.set("التسوية","Settlement");
+ translations.set("تحويل بنكي","Bank transfer");
+ translations.set("نقاط البيع / مدى","POS / Mada");
+ translations.set("حساب الإيراد / المشتريات","Revenue / purchase account");
+ translations.set("تلقائي","Automatic");
+ translations.set("النسبة الأساسية 15%","Standard rate 15%");
+ translations.set("صفرية محلية 0%","Domestic zero-rated 0%");
+ translations.set("صادرات صفرية","Zero-rated exports");
+ translations.set("استيراد — ضريبة جمركية","Import — VAT paid at customs");
+ translations.set("استيراد ضريبة مدفوعة للجمارك","Import VAT paid at customs");
+ translations.set("حسب بيانات الفاتورة","Based on invoice data");
+ translations.set("خاضع للنسبة الأساسية","Standard-rated");
+ translations.set("صفرية محلية","Domestic zero-rated");
+ translations.set("مبيعات الرعاية الصحية أو التعليم المؤهلة","Eligible healthcare and education sales");
+ translations.set("فواتير المبيعات","Sales invoices");
+ translations.set("فواتير المشتريات","Purchase invoices");
+ translations.set("مرتجعات المبيعات","Sales returns");
+ translations.set("مرتجعات المشتريات","Purchase returns");
+ translations.set("التقارير","Reports");
+ translations.set("الإدارة","Administration");
+ translations.set("شجرة الحسابات والأستاذ","Chart of accounts and general ledger");
+ translations.set("ميزان المراجعة والقوائم المالية","Trial balance and financial statements");
+ translations.set("إقرار ضريبة القيمة المضافة","VAT return");
+ translations.set("التقارير المالية الختامية","Financial statements");
+ translations.set("نوع الفترة","Period type");
+ translations.set("شهرية","Monthly");
+ translations.set("ربع سنوية","Quarterly");
+ translations.set("مركز التكلفة / الفرع","Cost center / branch");
+ translations.set("الفرع / مركز التكلفة","Branch / cost center");
+ translations.set("اعتماد الإقرار وتوليد قيد التسوية","Approve return and post settlement");
+ translations.set("رقم البند","Box number");
+ translations.set("المبلغ الأساسي","Taxable base");
+ translations.set("التعديلات / المرتجعات","Adjustments / returns");
+ translations.set("المبيعات الخاضعة للنسبة الأساسية","Standard-rated sales");
+ translations.set("الرعاية الصحية والتعليم الأهلي المؤهل","Eligible private healthcare and education");
+ translations.set("المبيعات المحلية الصفرية","Domestic zero-rated sales");
+ translations.set("الصادرات","Exports");
+ translations.set("المبيعات المعفاة","Exempt sales");
+ translations.set("إجمالي المبيعات","Total sales");
+ translations.set("المشتريات المحلية الخاضعة للنسبة الأساسية","Standard-rated domestic purchases");
+ translations.set("الاستيرادات — الضريبة المدفوعة للجمارك","Imports — VAT paid at customs");
+ translations.set("الاستيرادات — الاحتساب العكسي","Imports — reverse charge");
+ translations.set("المشتريات الصفرية","Zero-rated purchases");
+ translations.set("المشتريات المعفاة","Exempt purchases");
+ translations.set("إجمالي المشتريات","Total purchases");
+ translations.set("صافي الضريبة عن الفترة","Net VAT for the period");
+ translations.set("تصحيحات الفترات السابقة","Prior-period corrections");
+ translations.set("رصيد مرحل من فترات سابقة","Credit carried forward from prior periods");
+ translations.set("صافي الضريبة للفترة الحالية","Net VAT for current period");
+ translations.set("المطابقة","Reconciliation");
+ translations.set("الإقرار","Return");
+ translations.set("دفتر الأستاذ","General ledger");
+ translations.set("ضريبة المخرجات","Output VAT");
+ translations.set("ضريبة المدخلات","Input VAT");
+ translations.set("مستوى العرض","Display level");
+ translations.set("إخفاء الحسابات الصفرية","Hide zero-balance accounts");
+ translations.set("المقارنة","Comparison");
+ translations.set("بدون مقارنة","No comparison");
+ translations.set("الشهر السابق","Previous month");
+ translations.set("السنة السابقة","Previous year");
+ translations.set("مركز تكلفة آخر","Other cost center");
+ translations.set("المركز المقارن","Comparison center");
+ translations.set("رقم الحساب","Account number");
+ translations.set("افتتاحي مدين","Opening debit");
+ translations.set("افتتاحي دائن","Opening credit");
+ translations.set("حركة مدين","Period debit");
+ translations.set("حركة دائن","Period credit");
+ translations.set("ختامي مدين","Closing debit");
+ translations.set("ختامي دائن","Closing credit");
+ translations.set("متوازن — المدين يساوي الدائن","Balanced — debits equal credits");
+ translations.set("متوازن — الأصول تساوي الالتزامات وحقوق الملكية","Balanced — assets equal liabilities and equity");
+ translations.set("فروق المدين والدائن (افتتاحي / حركة / ختامي):","Debit and credit variances (opening / movement / closing):");
+ translations.set("إجمالي الإيرادات","Total revenue");
+ translations.set("المردودات والخصومات والحركات المدينة للإيرادات","Returns, discounts and revenue debit movements");
+ translations.set("صافي الإيرادات","Net revenue");
+ translations.set("تكلفة المبيعات والتكاليف المباشرة","Cost of sales and direct costs");
+ translations.set("مجمل الربح","Gross profit");
+ translations.set("نسبة هامش مجمل الربح","Gross profit margin");
+ translations.set("المصروفات العمومية والإدارية والتسويقية","General, administrative and marketing expenses");
+ translations.set("الربح التشغيلي","Operating profit");
+ translations.set("مصروف الزكاة والضرائب","Zakat and tax expense");
+ translations.set("صافي الربح أو الخسارة","Net profit or loss");
+ translations.set("الفترة المختارة","Selected period");
+ translations.set("الأصول المتداولة","Current assets");
+ translations.set("الأصول غير المتداولة قبل مجمع الإهلاك","Non-current assets before accumulated depreciation");
+ translations.set("صافي الأصول غير المتداولة بعد مجمع الإهلاك","Net non-current assets after depreciation");
+ translations.set("إجمالي الأصول","Total assets");
+ translations.set("الالتزامات المتداولة","Current liabilities");
+ translations.set("الالتزامات غير المتداولة","Non-current liabilities");
+ translations.set("إجمالي الالتزامات","Total liabilities");
+ translations.set("نتيجة الفترات غير المقفلة","Profit or loss for open periods");
+ translations.set("إجمالي حقوق الملكية","Total equity");
+ translations.set("إجمالي الالتزامات وحقوق الملكية","Total liabilities and equity");
+ translations.set("فرق التوازن","Balance difference");
+ translations.set("ضريبة القيمة المضافة المستحقة للهيئة","VAT payable to ZATCA");
+ translations.set("ضريبة القيمة المضافة المستردة لدى الهيئة","VAT receivable from ZATCA");
+ translations.set("نوع الحركة","Transaction type");
+ translations.set("الحركة","Movement");
+ translations.set("التصنيف","Classification");
+ translations.set("التدفق الافتراضي","Default cash flow");
+ translations.set("حسب التصنيف","By classification");
+ translations.set("حساب مستقل","Standalone account");
+ translations.set("حركي","Posting");
+ translations.set("مسموح","Allowed");
+ translations.set("محظور","Blocked");
+ translations.set("مسموح عند انطباقه","Allowed when applicable");
+ translations.set("دائن / مدين","Credit / debit");
+ translations.set("دائن/مدين","Credit / debit");
+ translations.set("قائمة دخل","Income statement");
+ translations.set("مركز مالي","Financial position");
+ translations.set("نعم","Yes");
+ translations.set("لا","No");
+ translations.set("زكاة وضرائب","Zakat and tax");
+ translations.set("عمليات متوقفة","Discontinued operations");
+ translations.set("فروقات الجرد","Inventory variances");
+ translations.set("اسم الحساب بالإنجليزية","Account name (English)");
+ translations.set("اسم الشركة بالإنجليزية","Company name (English)");
+ translations.set("اسم المنشأة بالإنجليزية","Company name (English)");
+ translations.set("اسم المركز بالإنجليزية","Center name (English)");
+ translations.set("الاسم بالإنجليزية","English name");
+ translations.set("اسم الأصل","Asset name");
+ translations.set("اسم المستودع","Warehouse name");
+ translations.set("اسم الصنف","Item name");
+ translations.set("أرصدة الأصناف في المستودعات","Inventory balances by warehouse");
+ translations.set("حركة مخزون","Inventory movement");
+ translations.set("حساب المخزون","Inventory account");
+ translations.set("رمز المستودع","Warehouse code");
+ translations.set("رمز الصنف","Item code");
+ translations.set("نوع الصنف","Item type");
+ translations.set("وحدة القياس","Unit of measure");
+ translations.set("مخزني","Stock item");
+ translations.set("الباركود","Barcode");
+ translations.set("سعر الشراء","Purchase price");
+ translations.set("سعر البيع","Selling price");
+ translations.set("رصيد أول المدة","Opening balance");
+ translations.set("زيادة جردية","Inventory increase");
+ translations.set("عجز جردي","Inventory shortage");
+ translations.set("صرف للمشروع","Issue to project");
+ translations.set("المستودع المستلم","Receiving warehouse");
+ translations.set("متوسط التكلفة","Average cost");
+ translations.set("كمية البند","Item quantity");
+ translations.set("سعر البند","Item price");
+ translations.set("وصف البند","Item description");
+ translations.set("كود البند","Item code");
+ translations.set("المراجع","References");
+ translations.set("الطرف","Counterparty");
+ translations.set("المستند","Document");
+ translations.set("المستندات المرتبطة","Related documents");
+ translations.set("رقم السند","Voucher number");
+ translations.set("الحساب المقابل","Counter account");
+ translations.set("رقم فاتورة المورد","Supplier invoice number");
+ translations.set("الاستقطاع","Retention");
+ translations.set("الضريبة","Tax");
+ translations.set("الرصيد الافتتاحي","Opening balance");
+ translations.set("الرصيد التراكمي للحركات المعروضة","Running balance of displayed transactions");
+ translations.set("إجمالي الدائن المعروض","Total displayed credits");
+ translations.set("إجمالي المدين المعروض","Total displayed debits");
+ translations.set("صافي الحركات المعروضة","Net displayed movements");
+ translations.set("متوسط قيمة الحركة","Average transaction value");
+ translations.set("عدد الحركات","Transaction count");
+ translations.set("حركات كشف الحساب","Account statement transactions");
+ translations.set("أصل السند","Original voucher");
+ translations.set("فرق","Difference");
+ translations.set("فرق المطابقة","Reconciliation difference");
+ translations.set("الحساب في السطر","Account in row");
+ translations.set("السطر","Row");
+ translations.set("السطور","Rows");
+ translations.set("سطور اليومية","Journal lines");
+ translations.set("الحقل","Field");
+ translations.set("القيمة","Value");
+ translations.set("المبلغ (ر.س)","Amount (SAR)");
+ translations.set("الرقم التسلسلي","Serial number");
+ translations.set("الرصيد مدين","Debit balance");
+ translations.set("رصيد مدين","Debit balance");
+ translations.set("رصيد دائن","Credit balance");
+ translations.set("رصيد نهاية الفترة","Closing balance");
+ translations.set("فتح نسخة قابلة للتعديل في شاشة الإدخال؟ تبقى الفاتورة المرحلة والقيد الأصلي محفوظين.","Open an editable copy in the entry screen? The posted invoice and original journal remain saved.");
+ translations.set("إلغاء بقيد عكسي","Reverse with journal entry");
+ translations.set("قيد العكس","Reversal entry");
+ translations.set("عكس القيد","Reverse entry");
+ translations.set("القيد الأصلي","Original entry");
+ translations.set("قيد عادي","Regular journal entry");
+ translations.set("القيد المرحّل من الفاتورة","Journal entry posted from invoice");
+ translations.set("معتمد ومرحّل","Approved and posted");
+ translations.set("غير محفوظ","Unsaved");
+ translations.set("معلّق","Suspended");
+ translations.set("مرفوض","Rejected");
+ translations.set("مسودة محفوظة","Saved draft");
+ translations.set("مدخلات 15٪","Input VAT 15%");
+ translations.set("مخرجات 15٪","Output VAT 15%");
+ translations.set("عكس مدخلات 15٪","Reverse input VAT 15%");
+ translations.set("عكس مخرجات 15٪","Reverse output VAT 15%");
+ translations.set("قبل الضريبة","Before VAT");
+ translations.set("شامل الضريبة","VAT inclusive");
+ translations.set("أساس المبلغ للقيود الجديدة","Amount basis for new entries");
+ translations.set("اسم المُرحّل المحلي","Local posting user");
+ translations.set("اعتماد وترحيل القيود","Approve and post entries");
+ translations.set("إنشاء مسودات القيود","Create journal drafts");
+ translations.set("إضافة حسابات فرعية","Add subaccounts");
+ translations.set("حذف أو تعطيل الحسابات","Delete or deactivate accounts");
+ translations.set("عرض دليل الحسابات وكشوف الحسابات","View chart of accounts and statements");
+ translations.set("نسخ سطور اليومية","Copy journal lines");
+ translations.set("لصق سطور اليومية","Paste journal lines");
+ translations.set("لصق من الحافظة","Paste from clipboard");
+ translations.set("نسخ إلى الحافظة","Copy to clipboard");
+ translations.set("حذف السطر","Delete row");
+ translations.set("التنقل والحالة","Navigation and status");
+ translations.set("التصدير والإعدادات","Export and settings");
+ translations.set("الحافظة والترحيل","Clipboard and posting");
+ translations.set("النسخ والطباعة","Copy and print");
+ translations.set("استئناف","Resume");
+ translations.set("رفض","Reject");
+ translations.set("إيقاف","Disable");
+ translations.set("جديد","New");
+ translations.set("جاهز للترحيل","Ready to post");
+ translations.set("إدخال فاتورة جديدة","New invoice");
+ translations.set("اختر فاتورة محفوظة","Select a saved invoice");
+ translations.set("اختر مستخلصًا محفوظًا","Select a saved progress invoice");
+ translations.set("مرجع المخزون","Inventory reference");
+ translations.set("مرجع حركة المخزون","Inventory movement reference");
+ translations.set("ربط بالمخزون","Link to inventory");
+ translations.set("ربط حركة مخزنية","Link inventory movement");
+ translations.set("البيانات","Data");
+ translations.set("البائع","Seller");
+ translations.set("المشتري","Buyer");
+ translations.set("الرقم الضريبي للبائع","Seller VAT number");
+ translations.set("الرقم الضريبي للمشتري","Buyer VAT number");
+ translations.set("المبلغ الأخير المقروء","Last scanned amount");
+ translations.set("نص PDF","PDF text");
+ translations.set("OCR غير متاح","OCR unavailable");
+ translations.set("صورة الكاميرا","Camera image");
+ translations.set("إيقاف الفلاش","Turn off torch");
+ translations.set("إيقاف الكاميرا","Stop camera");
+ translations.set("إلغاء فتح الكاميرا","Cancel opening camera");
+ translations.set("جارٍ فتح الكاميرا…","Opening camera…");
+ translations.set("جارٍ استخراج النص…","Extracting text…");
+ translations.set("قُرئ رمز QR. جارٍ استكمال الحقول من النص…","QR code read. Completing fields from text…");
+ translations.set("انتظر حتى تظهر معاينة الكاميرا.","Wait for the camera preview.");
+ translations.set("وسّط الفاتورة داخل الإطار. يمكنك التقاط صورة يدويًا.","Center the invoice in the frame. You can take a photo manually.");
+ translations.set("الفحص الحي غير متاح. يمكنك التقاط صورة يدويًا.","Live scanning unavailable. You can take a photo manually.");
+ translations.set("التنقل بين الصفحات متاح خلال فتح الشاشة.","Navigate pages while the screen is open.");
+ translations.set("الحد الأقصى للملف 25 ميغابايت.","Maximum file size is 25 MB.");
+ translations.set("الفلاش غير متاح لهذه الكاميرا.","Torch is unavailable on this camera.");
+ translations.set("انقطع بث الكاميرا.","Camera stream interrupted.");
+ translations.set("مسودة · بانتظار المطابقة الفنية","Draft · awaiting technical verification");
+ translations.set("معتمدة ماليًا ومرحّلة","Financially approved and posted");
+ translations.set("الإدخال ← المطابقة الفنية ← الاعتماد المالي والترحيل.","Entry → technical verification → financial approval and posting.");
+ translations.set("أمر الشراء أو العقد","Purchase order or contract");
+ translations.set("محضر الاستلام أو كشف الساعات","Delivery note or timesheet");
+ translations.set("حجز الضمان","Retention");
+ translations.set("محتجزات ضمان لدى الغير","Retention receivable");
+ translations.set("محتجزات ضمان للموردين","Retention payable");
+ translations.set("المرجع الداخلي","Internal reference");
+ translations.set("مسؤول المطابقة الفنية أو المشتريات","Technical verification or procurement officer");
+ translations.set("الاعتماد","Approval");
+ translations.set("مطابقة","Verification");
+ translations.set("صافي المستحق","Net payable");
+ translations.set("صافي المستحق كتابةً","Net payable in words");
+ translations.set("صافي المبلغ","Net amount");
+ translations.set("العميل أو المورد","Customer or supplier");
+ translations.set("التجميع حسب","Group by");
+ translations.set("العميل / Customer","Customer");
+ translations.set("المستفيد / Beneficiary","Beneficiary");
+ translations.set("الحساب / Account","Account");
+ translations.set("البيان / Narration","Narration");
+ translations.set("البيانات / Details","Details");
+ translations.set("الإجمالي / Total","Total");
+ translations.set("الإجمالي الشامل / Gross","Gross total");
+ translations.set("الإجمالي قبل الضريبة / Total","Total before VAT");
+ translations.set("صافي المبيعات المسجّلة","Recorded net sales");
+ translations.set("التكلفة المباشرة","Direct cost");
+ translations.set("الإيراد المسجّل","Recorded revenue");
+ translations.set("الإيراد","Revenue");
+ translations.set("المصروفات المحمّلة","Allocated expenses");
+ translations.set("الربح قبل التوزيع","Profit before allocation");
+ translations.set("الربح بعد التوزيع","Profit after allocation");
+ translations.set("المركز","Center");
+ translations.set("المركز المساعد","Support center");
+ translations.set("مرجع المركز","Center reference");
+ translations.set("بلا مركز تكلفة","No cost center");
+ translations.set("غير موزّع","Unallocated");
+ translations.set("غير مصنّف","Unclassified");
+ translations.set("غير محدد","Unspecified");
+ translations.set("غير مسجل","Unrecorded");
+ translations.set("غير متاحة","Unavailable");
+ translations.set("(غير متاح)","(Unavailable)");
+ translations.set("(مؤرشفة)","(Archived)");
+ translations.set("حركات خارج توزيع المراكز","Transactions outside cost center allocation");
+ translations.set("معاينة التوزيع قبل الاعتماد.","Preview allocation before approval.");
+ translations.set("ساعات العمل","Labor hours");
+ translations.set("ساعات تشغيل الآلات","Machine operating hours");
+ translations.set("عدد الوجبات","Number of meals");
+ translations.set("مطاعم","Restaurants");
+ translations.set("الفرع 1","Branch 1");
+ translations.set("الفرع 2","Branch 2");
+ translations.set("الفرع أو الوجبة 1","Branch or meal 1");
+ translations.set("الفرع أو الوجبة 2","Branch or meal 2");
+ translations.set("المشروع 1","Project 1");
+ translations.set("المشروع 2","Project 2");
+ translations.set("خط الإنتاج 1","Production line 1");
+ translations.set("خط الإنتاج 2","Production line 2");
+ translations.set("العقد أو الخدمة 1","Contract or service 1");
+ translations.set("العقد أو الخدمة 2","Contract or service 2");
+ translations.set("الإدارة الهندسية","Engineering administration");
+ translations.set("المعدات المشتركة","Shared equipment");
+ translations.set("الجودة والإدارة","Quality and administration");
+ translations.set("الصيانة","Maintenance");
+ translations.set("المطبخ المركزي","Central kitchen");
+ translations.set("الدعم التشغيلي","Operational support");
+ translations.set("إعدادات مراكز التكلفة والتوزيع","Cost center and allocation settings");
+ translations.set("إعدادات المحاسبة التحليلية","Analytic accounting settings");
+ translations.set("إعدادات التقارير","Report settings");
+ translations.set("إعدادات اليومية","Journal settings");
+ translations.set("إعدادات النظام","System settings");
+ translations.set("الإعدادات","Settings");
+ translations.set("إعدادات الربط المحاسبي للرواتب","Payroll accounting mapping settings");
+ translations.set("الإقفال المالي","Financial closing");
+ translations.set("إقفال السنة","Year-end closing");
+ translations.set("إقفال الفترات","Period closing");
+ translations.set("إقفال الفترة الضريبية","Tax period closing");
+ translations.set("إقفال سنة","Close year");
+ translations.set("إقفال نتيجة السنة","Close annual result");
+ translations.set("سنة مفتوحة","Open year");
+ translations.set("سنة مقفلة","Closed year");
+ translations.set("السنة مقفلة","Year closed");
+ translations.set("السنة لم تُقفل بعد.","The year has not been closed.");
+ translations.set("الفترة مقفلة بالكامل","Period fully closed");
+ translations.set("الفترة مقفلة.","Period closed.");
+ translations.set("ميزان المراجعة بعد الإقفال","Post-closing trial balance");
+ translations.set("ميزان المراجعة بعد التسويات","Adjusted trial balance");
+ translations.set("ميزان المراجعة قبل التسويات","Unadjusted trial balance");
+ translations.set("قائمة التغيرات في حقوق الملكية","Statement of changes in equity");
+ translations.set("النتائج قبل تحويلها للأرباح المحتجزة","Results before transfer to retained earnings");
+ translations.set("نتيجة السنة","Annual result");
+ translations.set("حقوق الملكية أول السنة","Opening equity");
+ translations.set("حقوق الملكية آخر السنة","Closing equity");
+ translations.set("النقد أول السنة","Opening cash");
+ translations.set("النقد آخر السنة","Closing cash");
+ translations.set("التحليل المالي","Financial analysis");
+ translations.set("المؤشر","Indicator");
+ translations.set("المعادلة والتفسير","Formula and interpretation");
+ translations.set("السيولة","Liquidity");
+ translations.set("السيولة العامة","Current ratio");
+ translations.set("السيولة السريعة","Quick ratio");
+ translations.set("السيولة الفورية","Cash ratio");
+ translations.set("التوازن المالي","Financial equilibrium");
+ translations.set("رأس المال العامل","Working capital");
+ translations.set("الاحتياج في رأس المال العامل","Working capital requirement");
+ translations.set("الخزينة الصافية","Net treasury");
+ translations.set("خزينة الأصول","Cash assets");
+ translations.set("مطابقة الخزينة الصافية","Net treasury reconciliation");
+ translations.set("الربحية ورقم الأعمال والتمويل الذاتي","Profitability, turnover and self-financing");
+ translations.set("الربحية الاقتصادية","Economic profitability");
+ translations.set("الربحية المالية","Financial profitability");
+ translations.set("القدرة على التمويل الذاتي","Self-financing capacity");
+ translations.set("رقم الأعمال","Turnover");
+ translations.set("المديونية (الرافعة المالية)","Leverage");
+ translations.set("الالتزامات إلى الأصول","Liabilities to assets");
+ translations.set("الملاءة والاستقلالية المالية","Solvency and financial independence");
+ translations.set("الاستقلالية المالية","Financial independence");
+ translations.set("العائد على الأصول","Return on assets");
+ translations.set("هامش الربح الصافي","Net profit margin");
+ translations.set("هامش مجمل الربح","Gross profit margin");
+ translations.set("دوران المخزون","Inventory turnover");
+ translations.set("إيراد آخر خارج المبيعات","Other non-sales revenue");
+ translations.set("إيراد غير تشغيلي","Non-operating revenue");
+ translations.set("إيرادات غير نقدية أو رد مخصصات","Non-cash income or provision reversals");
+ translations.set("إهلاك أو مخصصات غير نقدية","Depreciation or non-cash provisions");
+ translations.set("مصروفات تمويل أو ضرائب","Financing or tax expenses");
+ translations.set("مصروفات مدفوعة مقدمًا","Prepaid expenses");
+ translations.set("حصيلة بيع أصل","Proceeds from asset sale");
+ translations.set("القيمة الدفترية للأصل المباع","Book value of asset sold");
+ translations.set("المخزون والعكس","Inventory and reversals");
+ translations.set("ربط الحسابات بمؤشرات التحليل","Map accounts to analytical indicators");
+ translations.set("إهلاك الأصول الثابتة","Fixed asset depreciation");
+ translations.set("إجمالي قسط الشهر","Total monthly depreciation");
+ translations.set("انتهى العمر الإنتاجي","Useful life expired");
+ translations.set("لم يبدأ التشغيل","Not yet in service");
+ translations.set("لا يوجد قسط مستحق","No depreciation due");
+ translations.set("بيانات الأصل غير مكتملة","Asset details incomplete");
+ translations.set("مهلك دفتريًا بالكامل","Fully depreciated");
+ translations.set("حضور","Present");
+ translations.set("غياب","Absent");
+ translations.set("إجازة","Leave");
+ translations.set("وقت الحضور","Clock-in time");
+ translations.set("وقت الانصراف","Clock-out time");
+ translations.set("حفظ السجل","Save record");
+ translations.set("نسبة التأمينات على الشركة %","Employer insurance rate %");
+ translations.set("نسبة التأمينات على الموظف %","Employee insurance rate %");
+ translations.set("الموظفون السعوديون","Saudi employees");
+ translations.set("الموظفون المسجلون","Registered employees");
+ translations.set("نسبة السعوديين من المسجلين","Saudi employment rate");
+ translations.set("رصيد التأمينات الاجتماعية المستحقة","Social insurance payable balance");
+ translations.set("رصيد مخصص نهاية الخدمة","End-of-service provision balance");
+ translations.set("مسير الرواتب المستحق","Accrued payroll");
+ translations.set("صرف الرواتب","Pay salaries");
+ translations.set("حفظ ملف الصلاحيات","Save access profile");
+ translations.set("ملف المستخدم","User profile");
+ translations.set("الشركات المصرح بها","Authorized companies");
+ translations.set("الدور","Role");
+ translations.set("الجميع","All");
+ translations.set("مدير النظام","System administrator");
+ translations.set("محاسب","Accountant");
+ translations.set("مدخل بيانات","Data entry clerk");
+ translations.set("مستخدم جديد","New user");
+ translations.set("اسم المستخدم","Username");
+ translations.set("المستخدم","User");
+ translations.set("عنوان IP","IP address");
+ translations.set("الشاشة","Screen");
+ translations.set("التاريخ والوقت (الرياض)","Date and time (Riyadh)");
+ translations.set("نوع العملية","Transaction type");
+ translations.set("قبل التعديل","Before change");
+ translations.set("بعد التعديل","After change");
+ translations.set("عدد السجلات","Record count");
+ translations.set("وقت الترحيل","Posting time");
+ translations.set("يُمنح عند الاعتماد","Assigned upon approval");
+ translations.set("إضافة","Add");
+ translations.set("تعديل","Edit");
+ translations.set("إلغاء","Cancel");
+ translations.set("الفواتير (صندوق المراجعة)","Invoices (review inbox)");
+ translations.set("المشتريات (مسودة)","Purchases (draft)");
+ translations.set("قيود اليومية (مسودة)","Journal entries (draft)");
+ translations.set("الشركة","Company");
+ translations.set("الشركة الأولى","First company");
+ translations.set("شركة بلا اسم","Unnamed company");
+ translations.set("الشركات","Companies");
+ translations.set("سلة المهملات","Trash");
+ translations.set("مساحات محلية · صلاحيات المستخدمين وربط زاتكا غير مفعّلين على هذا الإصدار.","Local workspaces · server-side user permissions and ZATCA integration are unavailable in this version.");
+ translations.set("سجل محلي للعمليات المحفوظة في هذا المتصفح. عنوان IP غير متاح في السجل المحلي.","Local log of operations saved in this browser. IP addresses are unavailable in the local log.");
+ translations.set("ملفات صلاحيات محلية لهذا المتصفح. يمكن تبديل الملف من شاشة الشركات.","Local access profiles for this browser. Profiles can be switched on the company screen.");
+ translations.set("يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.","This version uses local company workspaces in the browser. Backups contain only the active company's data.");
+ translations.set("يعرض التقرير صافي الإيرادات والمصروفات المرحلة قبل التوزيعات الإدارية، وكل قائمة تحلل المبلغ نفسه بصورة مستقلة.","This report displays posted net revenue and expenses before management allocations. Each analytic dimension analyzes the same amount independently.");
+ translations.set("يعتمد التقرير على القيود المرحلة.","The report uses posted entries.");
+ translations.set("CSV لبرنامج Excel","CSV for Excel");
+ translations.set("طباعة / PDF","Print / PDF");
+ translations.set("حفظ PDF من نافذة الطباعة","Save as PDF from the print dialog");
+ translations.set("ر.س","SAR");
+ translations.set("ريال سعودي","Saudi riyal");
+ translations.set("التالي","Next");
+ translations.set("السابق","Previous");
+ translations.set("الحساب الأب","Parent account");
+ translations.set("الاسم المسجّل لهذا الرقم:","Registered name for this number:");
+ translations.set("المنشأة النشطة:","Active company:");
+ translations.set("أدخل بيانات العميل.","Enter customer details.");
+ translations.set("أدخل بيانات المورد.","Enter supplier details.");
+ translations.set("إلى","to");
+ translations.set("من","from");
+ translations.set("· معتمد","· Approved");
+ translations.set("· الصفحة","· Page");
+ translations.set("· الإجمالي","· Total");
+ translations.set("· الضريبة","· VAT");
+ translations.set("· أدنى رصيد","· Minimum balance");
+ translations.set("· أعلى رصيد","· Maximum balance");
+ translations.set("— الصافي","— Net");
+ translations.set("— المدفوعات","— Payments");
+ translations.set("— المقبوضات","— Receipts");
+ translations.set("− خزينة الخصوم","− Cash liabilities");
+ translations.set("فاتورة","Invoice");
+ translations.set("فاتورة المورد","Supplier invoice");
+ translations.set("الفاتورة الأصلية","Original invoice");
+ translations.set("مستندات مرتبطة","Related documents");
+ translations.set("حركة · رصيد نهاية الفترة","Movement · closing balance");
+ translations.set("الرمز","Code");
+ translations.set("النشاط","Activity");
+ translations.set("المُرحّل","Posted by");
+ translations.set("التاريخ / Date","Date");
+ translations.set("رأس المال (ر.س)","Capital (SAR)");
+ translations.set("قيمة العقد (ر.س) / Project value","Contract value (SAR)");
+ translations.set("سند قبض","Receipt voucher");
+ translations.set("سند صرف","Payment voucher");
+ translations.set("سندات القبض والصرف","Receipt and payment vouchers");
+ translations.set("الأصول","Assets");
+ translations.set("الالتزامات","Liabilities");
+ translations.set("الأصول غير المتداولة","Non-current assets");
+ translations.set("فرعي (ترحيل)","Posting account");
+ translations.set("الكمية / Qty","Quantity");
+ translations.set("الكود / Code","Code");
+ translations.set("السعر / Rate","Rate");
+ translations.set("الرقم / Inv. No.","Invoice number");
+ translations.set("المشروع","Project");
+ translations.set("البيان العام / Narration","General narration");
+ translations.set("الاستقطاع للعرض في الكشف","Retention shown on statement");
+ translations.set("اسم مشابه:","Similar name:");
+ translations.set("الاسم مستخدم.","Name already in use.");
+ translations.set("عدد أعمدة السطر","Row column count");
+ translations.set("مساويًا لـ 100٪.","equal to 100%.");
+ translations.set("الفترة:","Period:");
+ translations.set("الشهر والسنة","Month and year");
+ translations.set("المبلغ قبل الضريبة + الضريبة لا يساوي الإجمالي.","Net amount plus VAT does not equal total.");
+ translations.set("الفترة الضريبية معتمدة ومقفلة.","The tax period is approved and locked.");
+ translations.set("توجد فترة ضريبية معتمدة تتداخل مع هذه الفترة.","An approved tax period overlaps this period.");
+ translations.set("توجد فروقات بين المعاملات المصنفة وحسابات الضريبة.","There are discrepancies between classified transactions and VAT accounts.");
+ translations.set("اعتماد الإقرار متاح على مستوى المنشأة بالكامل.","Return approval is available for the whole company.");
+ translations.set("تم اعتماد الفترة الضريبية.","Tax period approved.");
+ translations.set("تسوية ضريبة القيمة المضافة","VAT settlement");
+ translations.set("ضريبة في معاملة غير خاضعة:","VAT on an out-of-scope transaction:");
+ translations.set("تصنيف ضريبي غير محدد:","Unspecified VAT classification:");
+ translations.set("راجع اتجاه المعاملة الضريبية:","Review transaction VAT direction:");
+ translations.set("راجع مبلغ الضريبة للمعاملة:","Review transaction VAT amount:");
+ translations.set("تعتمد النتائج على القيود المرحلة. تُراجع تصحيحات وأرصدة الفترات السابقة (14 و15) في البوابة قبل تقديم الإقرار. اعتماد الفترة إجراء داخلي.","Results are based on posted entries. Review prior-period corrections and credits (boxes 14 and 15) in the portal before submission. Approval is internal.");
+ translations.set("QR للمعاينة الداخلية","QR for internal preview");
+ translations.set("(الأصول المتداولة − المخزون − المصروفات المقدمة المصنفة) ÷ الالتزامات المتداولة.","(Current assets − inventory − classified prepaid expenses) ÷ current liabilities.");
+ translations.set("(الأصول المتداولة − خزينة الأصول) − (الالتزامات المتداولة − خزينة الخصوم).","(Current assets − cash assets) − (current liabilities − cash liabilities).");
+ translations.set("CR / السجل التجاري:","CR:");
+ translations.set("IAS 7 — التدفقات النقدية","IAS 7 — Cash flows");
+ translations.set("IFRS 18 — العرض والإفصاح","IFRS 18 — Presentation and disclosure");
+ translations.set("Language / اللغة","Language");
+ translations.set("VAT No. / الرقم الضريبي:","VAT No.:");
+ translations.set("[محفوظ في السجل الأصلي]","[Saved in original record]");
+ translations.set("· ص","· p.");
+ translations.set("· هذا حساب رقابي يتحرك تلقائياً من خلال الفواتير والسندات فقط.","· This control account is posted automatically through invoices and vouchers only.");
+ translations.set("» إلى سلة المهملات. يمكنك استعادتها لاحقًا مع بياناتها المحاسبية.","» to the trash. You can restore it later with its accounting data.");
+ translations.set("» من خيارات الإدخال وإزالة تصنيفاتها من المسودات؟ تبقى تصنيفات القيود المرحّلة في التقارير.","» from entry options and remove its classifications from drafts? Posted journal classifications will remain in reports.");
+ translations.set("» وجميع بياناتها من هذا المتصفح نهائيًا؟ يتعذر التراجع عن هذا الإجراء.","» and all its data permanently from this browser? This action cannot be undone.");
+ translations.set("»؟","»?");
+ translations.set("، الرجوع إلى قائمة الشركات",", return to company list");
+ translations.set("أبعاد صفحة PDF كبيرة جدًا للمسح في المتصفح.","The PDF page dimensions are too large for browser scanning.");
+ translations.set("أدخل آيبانًا سعوديًا صحيحًا.","Enter a valid Saudi IBAN.");
+ translations.set("أدخل أوزانًا موجبة أو صفرًا بحد أقصى ثلاث منازل عشرية.","Enter non-negative weights with up to three decimal places.");
+ translations.set("أدخل اسم الحساب.","Enter the account name.");
+ translations.set("أدخل اسم الشركة ورقمًا ضريبيًا صحيحًا.","Enter a company name and valid VAT number.");
+ translations.set("أدخل اسم الشركة ورقمًا ضريبيًا من 15 رقمًا.","Enter a company name and a 15-digit VAT number.");
+ translations.set("أدخل اسم الشركة ورمز الترقيم وحدد النشاط.","Enter the company name and numbering code, and select the activity.");
+ translations.set("أدخل اسم المدير المالي.","Enter the finance manager's name.");
+ translations.set("أدخل اسم المنشأة وحدد النشاط.","Enter the company name and select the activity.");
+ translations.set("أدخل اسم المُرحّل من إعدادات اليومية قبل الاعتماد.","Enter the posting user in journal settings before approval.");
+ translations.set("أدخل اسم مسؤول المطابقة الفنية.","Enter the technical verifier's name.");
+ translations.set("أدخل اسمًا صالحًا.","Enter a valid name.");
+ translations.set("أدخل اسمًا مختلفًا. الحد الأقصى ثلاث قوائم.","Enter a different name. Maximum three dimensions.");
+ translations.set("أدخل اسمًا ورمز مركز فريدًا.","Enter a unique cost center name and code.");
+ translations.set("أدخل الرمز والاسم.","Enter the code and name.");
+ translations.set("أدخل المبلغ قبل الضريبة أو شاملها. يعتمد الحساب على آخر حقل عدّلته في السطر. الحالة:","Enter either the net or gross amount. Calculation uses the last amount field edited in the row. Status:");
+ translations.set("أدخل تاريخًا صالحًا.","Enter a valid date.");
+ translations.set("أدخل تاريخًا صحيحًا وبيانًا للقيد.","Enter a valid date and journal narration.");
+ translations.set("أدخل تاريخًا صحيحًا.","Enter a valid date.");
+ translations.set("أدخل رقم الفاتورة الأصلية للإشعار الدائن.","Enter the original invoice number for the credit note.");
+ translations.set("أدخل رمز حساب فريدًا من 3 إلى 24 رقمًا.","Enter a unique account code of 3 to 24 digits.");
+ translations.set("أدخل سنة مالية صحيحة.","Enter a valid financial year.");
+ translations.set("أدخل عمرًا ونسبة موجبين.","Enter a positive useful life and rate.");
+ translations.set("أدخل كمية صحيحة حتى ثلاث منازل عشرية.","Enter a valid quantity with up to three decimal places.");
+ translations.set("أدخل كمية موجبة.","Enter a positive quantity.");
+ translations.set("أدخل كمية وسعرًا أكبر من صفر.","Enter a quantity and price greater than zero.");
+ translations.set("أدخل مبلغًا موجبًا بدقتين عشريتين كحد أقصى.","Enter a positive amount with up to two decimal places.");
+ translations.set("أدخل نسب التأمينات المعتمدة لكل موظف حسب نظام اشتراكه. تستخدم النسب على البنود المحددة كخاضعة للتأمينات.","Enter the approved insurance rates for each employee according to their scheme. Rates apply to items marked as insurable.");
+ translations.set("أدخل نسب التأمينات المعتمدة للموظف والشركة.","Enter the approved employee and employer insurance rates.");
+ translations.set("أرفق","Attach");
+ translations.set("أرفق ملف PDF صالحًا في خانة","Attach a valid PDF in field");
+ translations.set("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل اعتماد الفاتورة.","Add your company's name in Company and References before approving the invoice.");
+ translations.set("أضف اسم منشأتك من قسم «المنشأة والمراجع» قبل الترحيل.","Add your company's name in Company and References before posting.");
+ translations.set("أضف سطرًا واحدًا على الأقل.","Add at least one row.");
+ translations.set("أضف قائمة تحليلية لعرض التقرير.","Add an analytic dimension to view the report.");
+ translations.set("أعد رفع ملف PDF لقراءة هذه الصفحة.","Upload the PDF again to read this page.");
+ translations.set("أقفل السنوات السابقة التي تتضمن قيودًا أولًا.","Close previous years containing entries first.");
+ translations.set("أكمل الأوزان وتحقق من وجود مصروفات مساعدة.","Complete weights and verify that support expenses exist.");
+ translations.set("أكمل المستخدم والدور والشركات.","Complete the user, role and companies.");
+ translations.set("أكمل بيانات الفاتورة والبنود المطلوبة.","Complete invoice details and required items.");
+ translations.set("أكمل جميع الحقول المطلوبة وأوصاف البنود.","Complete all required fields and item descriptions.");
+ translations.set("أكمل ربط حسابات الرواتب المستخدمة.","Complete mappings for the payroll accounts used.");
+ translations.set("أكمل رقم البائع الضريبي ونوع النشاط.","Complete seller VAT number and business activity.");
+ translations.set("ألصق جدولًا مفصولًا بعلامات Tab حسب ترتيب أعمدة اليومية. استخدم رمز الحساب أو اسمه المطابق.","Paste a tab-separated table in journal column order. Use the account code or exact account name.");
+ translations.set("أُعدّ القيد العكسي. اعتمده بعد مراجعة التاريخ والمبالغ.","Reversal prepared. Approve it after checking the date and amounts.");
+ translations.set("أُقفلت السنة وحُوّلت نتيجتها إلى الأرباح المحتجزة.","The year was closed and its result transferred to retained earnings.");
+ translations.set("أُقفلت الفترة","Period closed");
+ translations.set("إجمالي الالتزامات ÷ إجمالي الأصول.","Total liabilities ÷ total assets.");
+ translations.set("إجمالي الالتزامات ÷ حقوق الملكية.","Total liabilities ÷ equity.");
+ translations.set("إجمالي البند خارج النطاق المدعوم.","Item total is outside the supported range.");
+ translations.set("إجمالي الفاتورة خارج النطاق المدعوم.","Invoice total is outside the supported range.");
+ translations.set("إجمالي المدين يجب أن يساوي إجمالي الدائن.","Total debits must equal total credits.");
+ translations.set("إجمالي المرفقات يتجاوز 2 ميغابايت.","Total attachments exceed 2 MB.");
+ translations.set("إدارة الشركات متاحة لمدير النظام.","Company management is available to the system administrator.");
+ translations.set("إدارة ملفات الصلاحيات متاحة لمدير النظام.","Access profile management is available to the system administrator.");
+ translations.set("احتفظ بنوع السجل عند التعديل.","Keep the record type when editing.");
+ translations.set("احفظ المسودة أولًا أو استخدم «تعليق وحفظ».","Save the draft first or use Suspend and Save.");
+ translations.set("اختر أحد قوالب النشاط الخمسة.","Select one of the five activity templates.");
+ translations.set("اختر الطرفين الأساسيين. يضيف النظام حساب الضريبة من رمز الضريبة.","Select the two principal accounts. The tax code adds the VAT account.");
+ translations.set("اختر المستودع والصنف.","Select the warehouse and item.");
+ translations.set("اختر النشاط","Select activity");
+ translations.set("اختر بنودًا مختلفة وأدخل نسبة صحيحة لكل بند.","Select distinct items and enter a valid percentage for each.");
+ translations.set("اختر تصنيف أصول متداولة للحساب النقدي.","Select a current asset classification for the cash account.");
+ translations.set("اختر حساب إهلاك صالحًا.","Select a valid depreciation account.");
+ translations.set("اختر حسابًا","Select an account");
+ translations.set("اختر حسابًا أب صالحًا.","Select a valid parent account.");
+ translations.set("اختر حسابًا أب لإضافة حساب فرعي.","Select a parent account to add a subaccount.");
+ translations.set("اختر حسابًا مناسبًا للمستند.","Select an appropriate account for the document.");
+ translations.set("اختر حسابًا نشطًا وصالحًا للحركة.","Select an active posting account.");
+ translations.set("اختر شعار PNG أو JPEG أو WebP بحجم لا يتجاوز 256 كيلوبايت.","Select a PNG, JPEG or WebP logo up to 256 KB.");
+ translations.set("اختر شهرًا صالحًا.","Select a valid month.");
+ translations.set("اختر شهرًا وحساب إيراد أو تكلفة أو مصروف صالحًا.","Select a valid month and revenue, cost or expense account.");
+ translations.set("اختر شهرًا وسنة صالحين.","Select a valid month and year.");
+ translations.set("اختر صنفًا مخزنيًا ومستودعًا.","Select a stock item and warehouse.");
+ translations.set("اختر فاتورة محفوظة.","Select a saved invoice.");
+ translations.set("اختر فترة تحتوي على شهر مفتوح.","Select a period containing an open month.");
+ translations.set("اختر فترة ضريبية صحيحة.","Select a valid tax period.");
+ translations.set("اختر فترة يكون تاريخ بدايتها قبل تاريخ نهايتها.","Select a period with a start date before its end date.");
+ translations.set("اختر قائمة وأدخل اسم بند مختلفًا.","Select a dimension and enter a different item name.");
+ translations.set("اختر قطاع النشاط","Select business sector");
+ translations.set("اختر قطاع نشاط صالحًا.","Select a valid business sector.");
+ translations.set("اختر مستخلصًا محفوظًا.","Select a saved progress invoice.");
+ translations.set("اختر مستودع الفاتورة.","Select the invoice warehouse.");
+ translations.set("اختر مستودعًا مستلمًا مختلفًا.","Select a different receiving warehouse.");
+ translations.set("اختر مسير رواتب صالحًا للصرف.","Select a valid payroll run for payment.");
+ translations.set("اختر موظفًا.","Select an employee.");
+ translations.set("اختر نطاقًا زمنيًا صالحًا.","Select a valid date range.");
+ translations.set("اختر نوع قيد يدويًا صالحًا.","Select a valid manual journal type.");
+ translations.set("استخدم هذا الربط لفاتورة تتعلق بصنف مخزني واحد.","Use this link for an invoice containing one stock item.");
+ translations.set("اسم المُصدر طويل جدًا لترميز QR.","The issuer name is too long for QR encoding.");
+ translations.set("اعتماد الفترة الضريبية من","Approve the tax period from");
+ translations.set("اعتماد قيد إهلاك شهر","Approve depreciation journal for");
+ translations.set("اعتمد القيد رقم","Approve journal number");
+ translations.set("اعتُمد توزيع مصروفات","Expense allocation approved for");
+ translations.set("افصل التحويل بين حسابات النقد عن القيد المختلط.","Separate cash transfers from the mixed journal entry.");
+ translations.set("اكتب بيانًا يوضح سبب الربط غير المعتاد في السطر","Enter narration explaining the unusual account pairing in row");
+ translations.set("الأشهر المفتوحة في الفترة:","Open months in period:");
+ translations.set("الأصول المتداولة ÷ الالتزامات المتداولة.","Current assets ÷ current liabilities.");
+ translations.set("البند غير موجود.","Item not found.");
+ translations.set("التصنيف المحاسبي الأساسي","Primary accounting classification");
+ translations.set("الحافظة خالية من السطور.","Clipboard contains no rows.");
+ translations.set("الحساب التشغيلي الافتراضي يجب أن يكون حسابًا فرعيًا.","The default operating account must be a posting subaccount.");
+ translations.set("الحساب الموقوف بعد الترحيل لا يمكن إعادة تنشيطه من دليل الحسابات.","An account deactivated after posting cannot be reactivated through the chart of accounts.");
+ translations.set("الحساب مرتبط بحركات أو حسابات أخرى.","The account is linked to transactions or other accounts.");
+ translations.set("الرقم الضريبي السعودي يتكون من 15 رقمًا.","A Saudi VAT number contains 15 digits.");
+ translations.set("الرقم الضريبي غير مكتمل.","VAT number is incomplete.");
+ translations.set("الرقم الضريبي غير موجود في دليل الأطراف أو الفواتير المرحلة.","VAT number was not found in the contacts directory or posted invoices.");
+ translations.set("الرقم الضريبي في الرمز يخص مُصدرًا آخر. راجع نوع المستند والمنشأة النشطة.","The QR VAT number belongs to another issuer. Check the document type and active company.");
+ translations.set("الرقم الوظيفي مستخدم.","Employee number is already used.");
+ translations.set("السنة غير صالحة للإقفال.","The year is invalid for closing.");
+ translations.set("الشركة غير موجودة.","Company not found.");
+ translations.set("الشركة لم تعد في سلة المهملات.","The company is no longer in the trash.");
+ translations.set("الصق من سطر واحد إلى ألف سطر.","Paste between one and one thousand rows.");
+ translations.set("الفاتورة غير متاحة للاعتماد أو سبق ترحيلها.","The invoice is unavailable for approval or has already been posted.");
+ translations.set("الفترة مقفلة أو معتمدة سابقًا.","The period is locked or already approved.");
+ translations.set("القائمة غير موجودة.","Dimension not found.");
+ translations.set("القيد الأصلي غير متاح أو سبق عكسه.","The original journal is unavailable or has already been reversed.");
+ translations.set("القيمة التخريدية يجب ألا تتجاوز تكلفة الشراء.","Salvage value must not exceed purchase cost.");
+ translations.set("الكاميرا مشغولة أو غير متاحة. أغلق التطبيقات التي تستخدمها.","Camera is busy or unavailable. Close other applications using it.");
+ translations.set("المبلغ خارج النطاق المدعوم.","Amount is outside the supported range.");
+ translations.set("المحاسب ____________________","Accountant ____________________");
+ translations.set("المرجع مستخدم.","Reference already in use.");
+ translations.set("المعاملة الضريبية لا تناسب نوع الفاتورة.","The tax treatment does not match the invoice type.");
+ translations.set("المعاملة المعفاة أو الصفرية أو غير الخاضعة لا تقبل مبلغ ضريبة.","Exempt, zero-rated or out-of-scope transactions cannot have a VAT amount.");
+ translations.set("النسبة يجب أن تكون من 0 إلى 100.","The percentage must be between 0 and 100.");
+ translations.set("الوصف المقترح","Suggested description");
+ translations.set("بيانات QR غير صالحة.","Invalid QR data.");
+ translations.set("بيانات الشركة غير متاحة.","Company data unavailable.");
+ translations.set("بيانات المنشأة","Company information");
+ translations.set("تأكيد الربط غير المعتاد","Confirm unusual account pairing");
+ translations.set("تأكيد قيد غير معتاد","Confirm unusual journal");
+ translations.set("تاريخ الحركة أقدم من آخر حركة لهذا الصنف في المستودع.","Transaction date precedes the latest movement for this item in the warehouse.");
+ translations.set("تاريخ الحركة يقع ضمن فترة مقفلة.","Transaction date falls in a closed period.");
+ translations.set("تاريخ الصرف يجب أن يلي تاريخ الاستحقاق أو يساويه.","Payment date must be on or after the accrual date.");
+ translations.set("تاريخ العكس يجب أن يكون في تاريخ القيد الأصلي أو بعده.","Reversal date must be on or after the original journal date.");
+ translations.set("تاريخ القيد يقع ضمن فترة مقفلة.","Journal date falls in a closed period.");
+ translations.set("تاريخ بدء التشغيل يسبق تاريخ الشراء.","In-service date precedes the purchase date.");
+ translations.set("تاريخ نهاية العقد يسبق بدايته.","Contract end date precedes its start date.");
+ translations.set("تجميعي","Summary");
+ translations.set("تجميعي أو موقوف ولا يقبل الترحيل.","is a summary or inactive account and cannot be posted to.");
+ translations.set("تجميعي أو موقوف.","is a summary or inactive account.");
+ translations.set("تحليل حركة الحساب","Account movement analysis");
+ translations.set("تحويل مستودعي","Warehouse transfer");
+ translations.set("تحويل نتيجة السنة إلى الأرباح المحتجزة","Transfer annual result to retained earnings");
+ translations.set("تراجع عن التغييرات","Discard changes");
+ translations.set("ترحيل","Post");
+ translations.set("ترحيل استحقاق الرواتب إلى المالية؟","Post payroll accrual to Finance?");
+ translations.set("تسجيل قيد صرف الرواتب؟","Record payroll payment journal?");
+ translations.set("تسويات المخزون وقيود الإقفال تُسجل دون ضريبة.","Inventory adjustments and closing entries are recorded without VAT.");
+ translations.set("تصدير XML","Export XML");
+ translations.set("تصدير كشف الحساب","Export account statement");
+ translations.set("تظهر النسبة غير متاحة عند عدم وجود مقام موجب. تُعرض النسب المئوية مباشرة، ونسب السيولة ودوران المخزون بعدد المرات.","Ratios are unavailable without a positive denominator. Percentages are shown directly, while liquidity ratios and inventory turnover are shown as multiples.");
+ translations.set("تعديل البند","Edit item");
+ translations.set("تعديل الحساب","Edit account");
+ translations.set("تعديل الحسابات والترحيل اليدوي","Edit accounts and manual posting");
+ translations.set("تعذر التحكم في فلاش الكاميرا.","Could not control camera torch.");
+ translations.set("تعذر الوصول إلى الكاميرا. اسمح للموقع باستخدامها من إعدادات المتصفح.","Could not access the camera. Allow camera access for this site in browser settings.");
+ translations.set("تعذر تحميل قارئ الصورة. تحقق من الاتصال أو أدخل البيانات يدويًا.","Could not load the image reader. Check connection or enter data manually.");
+ translations.set("تعذر تخصيص حساب للتسوية الضريبية.","Could not allocate a VAT settlement account.");
+ translations.set("تعذر تشغيل الكاميرا. تحقق من اتصالها وصلاحياتها.","Could not start the camera. Check its connection and permissions.");
+ translations.set("تعذرت قراءة الشعار.","Could not read the logo.");
+ translations.set("تعذرت قراءة المرفق","Could not read attachment");
+ translations.set("تعذرت قراءة بعض النصوص آليًا. أكمل الحقول يدويًا.","Some text could not be read automatically. Complete fields manually.");
+ translations.set("تعذرت قراءة حقول الفاتورة السعودية من الرمز.","Could not read the Saudi invoice fields from the QR code.");
+ translations.set("تعذرت قراءة رمز QR سعودي صالح.","Could not read a valid Saudi QR code.");
+ translations.set("تعذّر حذف الشركة:","Could not delete the company:");
+ translations.set("تعذّر رسم QR. أعد فتح المعاينة عند توفر الاتصال.","Could not render QR. Reopen preview when connected.");
+ translations.set("تعذّر نقل الشركة إلى سلة المهملات:","Could not move the company to trash:");
+ translations.set("تعذّرت استعادة الشركة:","Could not restore the company:");
+ translations.set("تعطيل","Deactivate");
+ translations.set("تعطيل الحساب","Deactivate account");
+ translations.set("تعليق","Suspend");
+ translations.set("تعليق وحفظ","Suspend and save");
+ translations.set("تعمل الكاميرا عبر HTTPS أو localhost. يمكنك رفع صورة محفوظة.","Camera requires HTTPS or localhost. You can upload a saved image.");
+ translations.set("تغيرت مبالغ العكس. أنشئ قيدًا عكسيًا جديدًا أو انسخه إلى قيد مستقل.","Reversal amounts have changed. Create a new reversal or copy it to an independent entry.");
+ translations.set("تغيّر رصيد الحساب","Change in account balance");
+ translations.set("تغيّر سجل الشركة. أعد فتح الشركة.","Company record changed. Reopen the company.");
+ translations.set("تغيّرت البيانات أو الأوزان منذ آخر اعتماد. تظهر معاينة التوزيع الجديد.","Data or weights changed since approval. The new allocation preview is shown.");
+ translations.set("تغيّرت حالة الفاتورة. أعد فتحها من القائمة.","Invoice status changed. Reopen it from the list.");
+ translations.set("تفاصيل الترحيل","Posting details");
+ translations.set("تكلفة البضاعة المباعة","Cost of goods sold");
+ translations.set("تكلفة الفاتورة","Invoice cost");
+ translations.set("تكلفة المبيعات ÷ متوسط المخزون.","Cost of sales ÷ average inventory.");
+ translations.set("تكلفة الوحدة للوارد","Inbound unit cost");
+ translations.set("تم إنشاء شجرة مراكز التكلفة وقاعدة التوزيع.","Cost center tree and allocation rule created.");
+ translations.set("تم استبعاد المسودة.","Draft discarded.");
+ translations.set("تم اعتماد المستند وترحيل القيد.","Document approved and journal posted.");
+ translations.set("تم الاعتماد المالي وترحيل","Financial approval and posting completed for");
+ translations.set("تم الحفظ.","Saved.");
+ translations.set("تم تجهيز حسابات الرواتب.","Payroll accounts prepared.");
+ translations.set("تم تحديث بيانات هذه الشركة في تبويب آخر. حدّث الصفحة قبل إعادة الحفظ.","This company's data was updated in another tab. Refresh before saving again.");
+ translations.set("تم تحديث كشف الحساب.","Account statement refreshed.");
+ translations.set("تم ترحيل استحقاق الرواتب ·","Payroll accrual posted ·");
+ translations.set("تم ترحيل حركة المخزون.","Inventory movement posted.");
+ translations.set("تم ترحيل قيد الإهلاك","Depreciation journal posted");
+ translations.set("تم تسجيل قيد صرف الرواتب.","Payroll payment journal recorded.");
+ translations.set("تم تعديل البند.","Item updated.");
+ translations.set("تم تعديل القائمة.","Dimension updated.");
+ translations.set("تم تعديل مركز التكلفة.","Cost center updated.");
+ translations.set("تم توليد دليل الحسابات لنشاط","Chart of accounts generated for activity");
+ translations.set("تم حذف البند.","Item deleted.");
+ translations.set("تم حذف الحساب.","Account deleted.");
+ translations.set("تم حذف القائمة.","Dimension deleted.");
+ translations.set("تم حذف مركز التكلفة.","Cost center deleted.");
+ translations.set("تم حفظ إدخال الفاتورة.","Invoice entry saved.");
+ translations.set("تم حفظ الحساب.","Account saved.");
+ translations.set("تم حفظ الربط المحاسبي.","Accounting mapping saved.");
+ translations.set("تم حفظ السجل.","Record saved.");
+ translations.set("تم حفظ الطرف في الدليل.","Contact saved in directory.");
+ translations.set("تم حفظ المسودة.","Draft saved.");
+ translations.set("تم حفظ الموازنة.","Budget saved.");
+ translations.set("تم حفظ الهيكل التنظيمي.","Organization structure saved.");
+ translations.set("تم حفظ بيانات المنشأة.","Company information saved.");
+ translations.set("تم حفظ ربط الحسابات لهذه الشركة.","Account mappings saved for this company.");
+ translations.set("تم حفظ ملف الصلاحيات.","Access profile saved.");
+ translations.set("تمت إضافة البند.","Item added.");
+ translations.set("تمت إضافة القائمة.","Dimension added.");
+ translations.set("تمت إضافة مركز التكلفة.","Cost center added.");
+ translations.set("تمت المطابقة · بانتظار الاعتماد المالي","Verified · awaiting financial approval");
+ translations.set("تمت المطابقة الفنية. الفاتورة بانتظار الاعتماد المالي.","Technical verification complete. Invoice awaits financial approval.");
+ translations.set("تمت قراءة الرمز. أكمل بيانات العميل.","QR code read. Complete customer details.");
+ translations.set("تمت قراءة الرمز. راجع بيانات المورد وأكمل بقية الحقول.","QR code read. Review supplier details and complete remaining fields.");
+ translations.set("تمويل بنكي قصير الأجل","Short-term bank financing");
+ translations.set("تنبيه محاسبي: هذا القيد يربط بين حسابين غير مترابطين عادةً بدون حركة نقدية. يرجى تأكيد صحة العملية.","Accounting warning: this entry pairs accounts that are not usually linked without cash movement. Confirm that the transaction is correct.");
+ translations.set("توجد تغييرات غير محفوظة. هل تريد مغادرة القيد الحالي؟","There are unsaved changes. Leave the current journal?");
+ translations.set("توجد حركات مرحلة على الحساب أو فروعه. يمكنك تعديل الاسم أو إيقاف الحساب.","Posted transactions exist on the account or its subaccounts. You can edit its name or deactivate it.");
+ translations.set("توجد حركات مسجلة لهذا الرمز.","Transactions exist for this code.");
+ translations.set("توجد حلقة غير صالحة في شجرة الحسابات.","Invalid circular reference in the chart of accounts.");
+ translations.set("توجد مصروفات غير موزعة. أدخل أوزان المراكز أو اختر أساس توزيع آخر.","Unallocated expenses exist. Enter cost center weights or select another allocation basis.");
+ translations.set("توزيع متساوٍ","Equal allocation");
+ translations.set("توزيع معتمد لهذا الشهر.","Allocation approved for this month.");
+ translations.set("تُحفظ ملفات PDF على هذا المتصفح. الحد الإجمالي للمرفقات 2 ميغابايت لكل فاتورة.","PDF files are stored in this browser. Total attachments are limited to 2 MB per invoice.");
+ translations.set("جهّزت نسخة للإدخال. أدخل رقمًا جديدًا قبل الترحيل.","Editable copy prepared. Enter a new number before posting.");
+ translations.set("حدد حساب البنك أو الصندوق أولًا.","Select the bank or cash account first.");
+ translations.set("حدد حسابين نقديين مختلفين للتحويل.","Select two different cash accounts for the transfer.");
+ translations.set("حدد حسابًا فرعيًا تشغيليًا واحدًا للحساب","Select one operational subaccount for account");
+ translations.set("حدد مبلغ الضريبة للمعاملة الخاضعة.","Enter the VAT amount for the taxable transaction.");
+ translations.set("حدد مركز التكلفة في السطر","Select the cost center in row");
+ translations.set("حدد نسب التأمينات المعتمدة للموظف","Enter approved insurance rates for employee");
+ translations.set("حدّث معاينة الإهلاك قبل الترحيل.","Refresh depreciation preview before posting.");
+ translations.set("حذف البند","Delete item");
+ translations.set("حذف القائمة «","Delete dimension «");
+ translations.set("حذف المسودة نهائيًا؟","Permanently delete the draft?");
+ translations.set("حذف بند المشتريات","Delete purchase item");
+ translations.set("حذف شركة «","Delete company «");
+ translations.set("حركة مخزون ·","Inventory movement ·");
+ translations.set("حساب البند","Item account");
+ translations.set("حساب التسوية الضريبية غير متاح للترحيل.","VAT settlement account is unavailable for posting.");
+ translations.set("حقوق الملكية + الالتزامات غير المتداولة − الأصول غير المتداولة.","Equity + non-current liabilities − non-current assets.");
+ translations.set("حقوق الملكية ÷ إجمالي الالتزامات وحقوق الملكية.","Equity ÷ total liabilities and equity.");
+ translations.set("حُفظ القيد بحالة","Journal saved with status");
+ translations.set("حُفظ ورُحّل المستخلص داخليًا برقم","Progress invoice saved and posted internally with number");
+ translations.set("حُفظت إعدادات اليومية.","Journal settings saved.");
+ translations.set("خزينة الأصول ÷ الالتزامات المتداولة.","Cash assets ÷ current liabilities.");
+ translations.set("خصم التأمينات يتجاوز الراتب.","Insurance deduction exceeds salary.");
+ translations.set("رأس المال العامل − الاحتياج في رأس المال العامل.","Working capital − working capital requirement.");
+ translations.set("راجع أرقام الآيبان.","Check IBAN numbers.");
+ translations.set("راجع التصنيف والمطابقة للفترة على مستوى المنشأة.","Review company-wide tax classification and reconciliation for the period.");
+ translations.set("راجع الحقول قبل الاعتماد والترحيل.","Review fields before approval and posting.");
+ translations.set("راجع الرقم الضريبي للمُصدر والعميل.","Check issuer and customer VAT numbers.");
+ translations.set("راجع الشهر وأساس التوزيع.","Check month and allocation basis.");
+ translations.set("راجع العمر الإنتاجي ونسبة الإهلاك.","Check useful life and depreciation rate.");
+ translations.set("راجع الكميات والأسعار ونسبة حجز الضمان.","Check quantities, prices and retention rate.");
+ translations.set("راجع الكمية والسعر ونسبة الحجز.","Check quantity, price and retention rate.");
+ translations.set("راجع الموظف والتاريخ والحالة.","Check employee, date and status.");
+ translations.set("راجع بيانات المستند.","Check document details.");
+ translations.set("راجع ترتيب حدود التصفية.","Check filter bounds.");
+ translations.set("راجع تصنيف الحساب وطبيعته.","Check account classification and normal balance.");
+ translations.set("راجع تواريخ الأصل الثابت.","Check fixed asset dates.");
+ translations.set("راجع تواريخ المستخلص.","Check progress invoice dates.");
+ translations.set("راجع توافق العمر الإنتاجي ونسبة الإهلاك.","Check consistency of useful life and depreciation rate.");
+ translations.set("راجع حالة الأصل.","Check asset status.");
+ translations.set("راجع حساب مخزون المستودع.","Check warehouse inventory account.");
+ translations.set("راجع حسابات الربط.","Check account mappings.");
+ translations.set("راجع حسابات بنود المشتريات.","Check purchase item accounts.");
+ translations.set("راجع ربط حسابات الإهلاك","Check depreciation account mappings");
+ translations.set("راجع صيغة المبالغ.","Check amount format.");
+ translations.set("راجع ضريبة الاحتساب العكسي بنسبة 15% من الأساس.","Check reverse-charge VAT at 15% of the base amount.");
+ translations.set("راجع طرف المنشأة في الفاتورة وبيانات المنشأة المحفوظة.","Check the company party on the invoice and saved company data.");
+ translations.set("راجع طرفي القيد والمبلغ في السطر","Check journal accounts and amount in row");
+ translations.set("راجع نوع الصنف ووحدة القياس.","Check item type and unit of measure.");
+ translations.set("راجع نوع المستند والرقم والأطراف والإجمالي والضريبة.","Check document type, number, parties, total and VAT.");
+ translations.set("رصيد الصنف في المستودع غير كافٍ.","Insufficient item balance in warehouse.");
+ translations.set("رقم مُصدر QR يختلف عن المنشأة النشطة. راجع نوع الفاتورة.","QR issuer VAT number differs from the active company. Check the invoice type.");
+ translations.set("رمز الترقيم مستخدم. اختر رمزًا آخر.","Numbering code already used. Choose another.");
+ translations.set("رمز الحساب مرتبط بالتشغيل أو بمسودة أو بحسابات فرعية.","Account code is linked to operations, a draft or subaccounts.");
+ translations.set("رمز الضريبة غير مسموح لهذه الحسابات.","Tax code is not allowed for these accounts.");
+ translations.set("رمز ضريبة القيمة المضافة غير مسموح للحسابات المختارة في السطر","VAT code is not allowed for selected accounts in row");
+ translations.set("رمز ضريبة غير معروف.","Unknown tax code.");
+ translations.set("رمز غير مكتمل.","Incomplete code.");
+ translations.set("سبب الربط غير المعتاد","Reason for unusual account pairing");
+ translations.set("سبق إعداد قالب لهذه الشركة.","A template has already been configured for this company.");
+ translations.set("سبق ترحيل استحقاق الرواتب لهذا الشهر.","Payroll accrual already posted for this month.");
+ translations.set("سبق ترحيل الإهلاك لهذا الشهر","Depreciation already posted for this month");
+ translations.set("سبق ترحيل مستند مطابق.","An identical document has already been posted.");
+ translations.set("سبق تسجيل رقم الفاتورة نفسه لهذا المورد.","This invoice number is already registered for the supplier.");
+ translations.set("سبق تسجيل صرف هذا المسير.","Payment has already been recorded for this payroll run.");
+ translations.set("ستُنقل شركة «","Move company «");
+ translations.set("سيصبح سالباً بالنسبة لطبيعته المحاسبية.","will become negative relative to its normal balance.");
+ translations.set("صافي الإيرادات المصنفة كمبيعات خلال السنة.","Net revenue classified as sales during the year.");
+ translations.set("صافي الحركة","Net movement");
+ translations.set("صافي الربح","Net profit");
+ translations.set("صافي نتيجة السنة + المصروفات غير النقدية − الإيرادات غير النقدية + القيمة الدفترية للأصول المباعة − حصيلة بيعها. تعتمد الدقة على ربط الحسابات، وتفيد في تقييم إمكانية تمويل الاستثمار والنمو وسداد الديون.","Net annual result + non-cash expenses − non-cash income + book value of assets sold − proceeds. Accuracy depends on account mapping and helps assess capacity to fund investment, growth and debt repayment.");
+ translations.set("صافي نتيجة السنة ÷ صافي المبيعات.","Net annual result ÷ net sales.");
+ translations.set("صافي نتيجة السنة ÷ متوسط إجمالي الأصول.","Net annual result ÷ average total assets.");
+ translations.set("صافي نتيجة السنة ÷ متوسط حقوق الملكية أول وآخر السنة.","Net annual result ÷ average opening and closing equity.");
+ translations.set("صرف الرواتب ·","Payroll payment ·");
+ translations.set("غير صالح. استخدم ترتيب جدول اليومية أو التنسيق السابق.","is invalid. Use the journal table order or the previous format.");
+ translations.set("فاتورة ضريبية B2B للمراجعة الداخلية. يلزم اعتماد منصة فاتورة قبل مشاركتها عند انطباق مرحلة الربط.","B2B tax invoice for internal review. Fatoora clearance is required before sharing when the integration phase applies.");
+ translations.set("فحص QR ·","QR scan ·");
+ translations.set("في السطر","in row");
+ translations.set("في تقرير الربحية.","in the profitability report.");
+ translations.set("في دليل الحسابات.","in the chart of accounts.");
+ translations.set("قبل اعتماد المطابقة.","before approving verification.");
+ translations.set("قيد الإقفال اليدوي يتطلب أطرافًا غير نقدية ودون حركة نقدية.","Manual closing entries require non-cash accounts and no cash movement.");
+ translations.set("قيمة حركة المخزون غير صالحة.","Invalid inventory movement value.");
+ translations.set("كل طرف يحتاج حسابًا ومبلغًا مدينًا أو دائنًا.","Each side requires an account and a debit or credit amount.");
+ translations.set("لا توجد أقساط مستحقة للترحيل.","No depreciation charges due for posting.");
+ translations.set("لا توجد حركات مطابقة.","No matching transactions.");
+ translations.set("لا توجد رواتب مؤهلة للترحيل.","No eligible payroll for posting.");
+ translations.set("لا توجد مستندات مرتبطة بمرجع مسجّل.","No documents linked to a registered reference.");
+ translations.set("لا توجد مصروفات مساعدة للتوزيع في هذا الشهر.","No support expenses to allocate this month.");
+ translations.set("لا يمكن إتمام العملية؛ رصيد حساب","Cannot complete transaction; the balance of account");
+ translations.set("لا يمكن إدخال فاتورة أو قيد بتاريخ مستقبلي","An invoice or journal entry cannot have a future date.");
+ translations.set("لا يمكن تحديد نشاط تدفق نقدي لقيد لا يحتوي على حسابات نقدية أو بنكية.","A cash flow activity cannot be selected for an entry without cash or bank accounts.");
+ translations.set("لا يمكن تفريع حسابات جديدة أسفل هذا الحساب لوجود حركات مالية مسجلة عليه","Cannot create subaccounts under this account because financial transactions have already been recorded.");
+ translations.set("لا يمكن ربط إيرادات المبيعات برأس المال في السطر","Sales revenue cannot be paired with capital in row");
+ translations.set("لم يتم العثور على الكاميرا المطلوبة.","The requested camera was not found.");
+ translations.set("لهذه الشركة يمنع ترحيل قيود جديدة في الأشهر المشمولة. هل تريد المتابعة؟","for this company prevents new postings in the covered months. Continue?");
+ translations.set("لهذه الشركة.","for this company.");
+ translations.set("مجمع الإهلاك السابق يتجاوز القيمة القابلة للإهلاك.","Prior accumulated depreciation exceeds the depreciable amount.");
+ translations.set("مجمل الربح ÷ إجمالي الإيرادات.","Gross profit ÷ total revenue.");
+ translations.set("مرة","times");
+ translations.set("مرتجع الصنف المخزني يحتاج إلى مسار عكسي للمخزون.","Stock item returns require a reverse inventory movement.");
+ translations.set("مرجع الحركة متاح لتسوية مرتبطة بالمخزون أو فروقات الجرد.","Movement reference is available only for inventory or inventory variance adjustments.");
+ translations.set("مركز التكلفة غير موجود.","Cost center not found.");
+ translations.set("مساحة المتصفح غير كافية لإنشاء شركة.","Insufficient browser storage to create a company.");
+ translations.set("مستخلصات مقاولي الباطن وفواتير الموردين · Purchase Tax Invoice","Subcontractor progress claims and supplier invoices · Purchase Tax Invoice");
+ translations.set("مسح","Scan");
+ translations.set("مسودة ·","Draft ·");
+ translations.set("ملف الصلاحيات الحالي لا يسمح بالدخول لهذه الشركة.","The current access profile does not allow access to this company.");
+ translations.set("ملف الصلاحيات الحالي لا يسمح بعرض هذه الشاشة.","The current access profile does not allow access to this screen.");
+ translations.set("ملف الصلاحيات الحالي لا يسمح بهذا الإجراء.","The current access profile does not allow this action.");
+ translations.set("موافقة مدير الحسابات ____________________","Accounts manager approval ____________________");
+ translations.set("موافقة من ____________________","Approved by ____________________");
+ translations.set("نتيجة التشغيل قبل التمويل والضرائب وبنود الاستبعاد المصنفة ÷ متوسط رأس المال المستثمر. رأس المال المستثمر هو الأصول غير المتداولة مضافًا إليها الاحتياج في رأس المال العامل.","Operating result before financing, taxes and classified exclusions ÷ average invested capital. Invested capital is non-current assets plus working capital requirement.");
+ translations.set("نسبة حجز الضمان يجب أن تكون بين 0 و100.","Retention rate must be between 0 and 100.");
+ translations.set("نسخ المستند","Copy document");
+ translations.set("نسخة داخلية · Internal copy · غير معتمدة من منصة فاتورة","Internal copy · Not cleared by Fatoora");
+ translations.set("نُسخت السطور إلى الحافظة.","Rows copied to clipboard.");
+ translations.set("هذا الرمز مستخدم في الشركة.","This code is already used in the company.");
+ translations.set("هذه الشركة في سلة المهملات. استعدها قبل تعديل بياناتها.","This company is in the trash. Restore it before editing its data.");
+ translations.set("هل تريد استبعاد المسودة المحددة من صندوق المراجعة؟","Discard the selected draft from the review inbox?");
+ translations.set("هل تريد حذف البند «","Delete item «");
+ translations.set("هل تريد حذف الحساب","Delete account");
+ translations.set("هل تريد حذف مركز التكلفة «","Delete cost center «");
+ translations.set("هيئة الزكاة والضريبة والجمارك — دليل الفوترة الإلكتروني","ZATCA — E-invoicing guide");
+ translations.set("وإقفال مستنداتها الضريبية؟","and lock its tax documents?");
+ translations.set("ورُحّل إلى دفتر الأستاذ.","and posted to the general ledger.");
+ translations.set("وصف بند المشتريات","Purchase item description");
+ translations.set("وقت الانصراف يسبق وقت الحضور.","Clock-out time precedes clock-in time.");
+ translations.set("يتعذر حذف بند مرتبط بحركة أو مسودة.","Cannot delete an item linked to a transaction or draft.");
+ translations.set("يتعذر حذف مركز مرتبط بحركات أو إعدادات توزيع محفوظة.","Cannot delete a cost center linked to transactions or saved allocation settings.");
+ translations.set("يجب أن يكون مجموع نسب","Total percentages for");
+ translations.set("يجب اختيار تحويل بين حسابات النقد عندما تكون جميع أطراف القيد نقدية.","Select internal cash transfer when all accounts in the entry are cash accounts.");
+ translations.set("يجب تحديد نوع نشاط التدفق النقدي (تشغيلي، استثماري، أو تمويلي) لوجود حركة على حساب نقدي.","A cash flow activity (operating, investing or financing) is required because the entry includes a cash account.");
+ translations.set("يحتاج رمزًا أو اسمًا مطابقًا وفريدًا.","requires a unique matching code or name.");
+ translations.set("يرث الحساب الفرعي تصنيف الأب وطبيعته وفئة قائمة الدخل ونشاط التدفق تلقائيًا.","The subaccount inherits its parent's classification, normal balance, income category and cash flow activity automatically.");
+ translations.set("يعرض النظام تقارير داخلية على أساس الاستحقاق وبالريال السعودي، مع استخدام الطريقة المباشرة لتصنيف حركات النقد. اختر حساب المشتريات بحسب طبيعة العملية وقابلية استرداد الضريبة. سجل تكلفة المبيعات والإهلاك والاستحقاقات يدويًا وفق سياسة المنشأة. القوائم المعروضة تحتاج إلى مراجعة محاسبية وإفصاحات قبل اعتمادها.","The system provides internal accrual-based reports in Saudi riyals using the direct method for cash flow movements. Select purchase accounts according to transaction nature and VAT recoverability. Record cost of sales, depreciation and accruals according to company policy. Statements require accounting review and disclosures before approval.");
+ translations.set("يعكس القيد","Reverses journal");
+ translations.set("يقرأ رمز QR بيانات المُصدر والتاريخ والإجمالي والضريبة. في المبيعات، أكمل بيانات العميل يدويًا أو استخرجها من نص الفاتورة.","The QR code reads issuer details, date, total and VAT. For sales, enter customer details manually or extract them from the invoice text.");
+ translations.set("يمكن تعديل اسم المركز المرتبط فقط.","Only the name of the linked cost center can be edited.");
+ translations.set("يمكن توليد الدليل للشركة التي لم تُنشئ حسابات أو قيودًا بعد.","Generate the chart for a company that has not yet created accounts or entries.");
+ translations.set("يمنع الترحيل فيها وفي الفترات السابقة ويحوّل نتيجتها إلى الأرباح المحتجزة. هل تريد المتابعة؟","prevents posting in that year and earlier periods and transfers its result to retained earnings. Continue?");
+ translations.set("يُحتسب الحجز من المبلغ قبل الضريبة ويُرحّل إلى حساب محتجزات الضمان.","Retention is calculated on the amount before VAT and posted to the retention account.");
+ translations.set("يُحتسب القسط الشهري من شهر بدء التشغيل، ويُرحّل في آخر يوم من الشهر.","Monthly depreciation starts in the in-service month and posts on the last day of the month.");
+ translations.set("آلاف","thousand");
+ translations.set("ألف","thousand");
+ translations.set("ألفان","two thousand");
+ translations.set("ملايين","million");
+ translations.set("مليون","million");
+ translations.set("مليونان","two million");
+ translations.set("مليارات","billion");
+ translations.set("مليار","billion");
+ translations.set("ملياران","two billion");
+ translations.set("مائة","one hundred");
+ translations.set("مائتان","two hundred");
+ translations.set("ثلاثمائة","three hundred");
+ translations.set("أربعمائة","four hundred");
+ translations.set("خمسمائة","five hundred");
+ translations.set("ستمائة","six hundred");
+ translations.set("سبعمائة","seven hundred");
+ translations.set("ثمانمائة","eight hundred");
+ translations.set("تسعمائة","nine hundred");
+ translations.set("صفر","zero");
+ translations.set("واحد","one");
+ translations.set("اثنان","two");
+ translations.set("ثلاث","three");
+ translations.set("ثلاثة","three");
+ translations.set("أربع","four");
+ translations.set("أربعة","four");
+ translations.set("خمس","five");
+ translations.set("خمسة","five");
+ translations.set("ست","six");
+ translations.set("ستة","six");
+ translations.set("سبع","seven");
+ translations.set("سبعة","seven");
+ translations.set("ثمان","eight");
+ translations.set("ثمانية","eight");
+ translations.set("تسع","nine");
+ translations.set("تسعة","nine");
+ translations.set("عشر","ten");
+ translations.set("عشرة","ten");
+ translations.set("أحد عشر","eleven");
+ translations.set("إحدى عشرة","eleven");
+ translations.set("اثنا عشر","twelve");
+ translations.set("اثنتا عشرة","twelve");
+ translations.set("ثلاثة عشر","thirteen");
+ translations.set("أربعة عشر","fourteen");
+ translations.set("خمسة عشر","fifteen");
+ translations.set("ستة عشر","sixteen");
+ translations.set("سبعة عشر","seventeen");
+ translations.set("ثمانية عشر","eighteen");
+ translations.set("تسعة عشر","nineteen");
+ translations.set("عشرون","twenty");
+ translations.set("ثلاثون","thirty");
+ translations.set("أربعون","forty");
+ translations.set("خمسون","fifty");
+ translations.set("ستون","sixty");
+ translations.set("سبعون","seventy");
+ translations.set("ثمانون","eighty");
+ translations.set("تسعون","ninety");
+ translations.set("ريال سعودي واحد","one Saudi riyal");
+ translations.set("ريالات سعودية","Saudi riyals");
+ translations.set("ريالان سعوديان","two Saudi riyals");
+ translations.set("هللات","halalas");
+ translations.set("هللة","halala");
+ translations.set("هللة واحدة","one halala");
+ translations.set("هللتان","two halalas");
+ translations.set("معفى/تصرفات عقارية","Exempt / real estate transactions");
+ translations.set("خاضع 15% / معفى","Standard-rated 15% / exempt");
+ translations.set("خاضع 15% للتأمين الطبي","Standard-rated 15% for medical insurance");
+ translations.set("خاضع 15% / صفرية","Standard-rated 15% / zero-rated");
+ translations.set("سجل مراقبة العمليات (Audit Log)","Audit log");
+ translations.set("لا توجد شركات محفوظة على هذا المتصفح.","No companies are saved in this browser.");
+ translations.set("رقم القيد:","Journal number:");
+ translations.set("تاريخ القيد:","Journal date:");
+ translations.set("حذف نهائي","Delete permanently");
+ translations.set("استعادة","Restore");
+ translations.set("إقفال الفترة","Close period");
+ translations.set("سلة المهملات (","Trash (");
+ translations.set("الفرع","Branch");
+ translations.set("البيان العام","Narration");
+ translations.set("مبلغ الاستقطاع / الخصم المحتجز","Retention / withheld amount");
+ translations.set("حساب الإيراد","Revenue account");
+ translations.set("أدخل اسم الشركة بالإنجليزية","Enter company name in English");
+ translations.set("لا يمكن تنفيذ العملية.","Unable to complete the operation.");
+ translations.set("اسم الحساب / Account name","Account name");
+ translations.set("خطأ","Error");
+ translations.set("الفترة الضريبية","Tax period");
+ translations.set("رقم الفاتورة","Invoice number");
+ translations.set("المبيعات","Sales");
+ translations.set("المشتريات","Purchases");
+ translations.set("محاسبة عامة","General accounting");
+ translations.set("اسم المورد","Supplier name");
+ translations.set("اسم العميل","Customer name");
+ translations.set("شجرة مراكز التكلفة","Cost center tree");
+ translations.set("محاسبة تحليلية","Analytic accounting");
+ translations.set("المستخلص","Progress invoice");
+ translations.set("المالية","Finance");
+ translations.set("الموارد البشرية","Human resources");
+ translations.set("الحساب","Account");
+ translations.set("مدين","Debit");
+ translations.set("دائن","Credit");
+ translations.set("نقد وما في حكمه","Cash and equivalents");
+ translations.set("سند","Voucher");
+ translations.set("نشط","Active");
+ translations.set("موقوف","Inactive");
+ translations.set("رقابي","Control account");
+ translations.set("فرعي ترحيل","Posting account");
+ translations.set("الأستاذ","Ledger");
+ translations.set("اليومية","Daily operations");
+ translations.set("الريال السعودي (SAR)","Saudi Riyal (SAR)");
+ translations.set("المعاملة الضريبية","VAT treatment");
+ translations.set("الإجمالي","Total");
+ translations.set("الموافقة","Approval");
+ translations.set("الفترة","Period");
+ translations.set("جدول","Table");
+ translations.set("الرصيد","Balance");
+ translations.set("تاريخ","Date");
+ translations.set("المبلغ","Amount");
+ translations.set("ملاحظات","Remarks");
+ translations.set("الوصف","Description");
+ translations.set("إدارة","Administration");
+ translations.set("الاسم","Name");
+ translations.set("العملة","Currency");
+ translations.set("الكود","Code");
+ translations.set("الرقم الضريبي","VAT number");
+ translations.set("مركز التكلفة","Cost center");
+ translations.set("الحقول","Fields");
+ translations.set("المستوى","Level");
+ translations.set("الطرف المقابل","Counterparty");
+ translations.set("مؤشر","Indicator");
  const attributes = ["aria-label", "title", "placeholder", "alt"];
  const originals = new WeakMap();
  const localeKey = "daftar.ui.language";
@@ -5518,35 +6600,80 @@ document.body.classList.toggle("company-entry",!companyEntered);
  const switches = document.querySelectorAll("[data-language-choice]");
  let language = "ar";
  try { if (localStorage.getItem(localeKey) === "en") language = "en"; } catch {}
- function translate(text) {
-  const match = text.match(/^(\s*)(.*?)(\s*)$/s);
-  const [, start, phrase, end] = match;
-  let english = translations.get(phrase);
-  if (!english) {
-   const trash = phrase.match(/^سلة المهملات (\(\d+\))$/);
-   if (trash) english = "Trash " + trash[1];
-   const bilingual = phrase.match(/^[\u0600-\u06ff].+?\s*\/\s*([A-Za-z][^\u0600-\u06ff]*)$/);
-   if (bilingual) english = bilingual[1];
+ let nameState=null,knownNames=new Map(),namePattern=null;
+ const escapePattern=value=>value.replace(/[.*+?^$${}()|[\]\\]/g,"\\$&");
+ const phrasePattern=keys=>keys.length?new RegExp("(?<![\\p{L}\\p{N}])(?:"+keys.sort((a,b)=>b.length-a.length).map(escapePattern).join("|")+")(?![\\p{L}\\p{N}])","gu"):null;
+ const interfacePattern=phrasePattern([...translations.keys()].filter(key=>/[\u0600-\u06ff]/.test(key)&&key.length>=6&&(/\s|[:؟.]$/.test(key))));
+ function refreshNames(force=false){
+  if(!force&&nameState===state)return;
+  nameState=state;
+  const rows=[...state.accounts,...(state.costing?.centers||[]),...(state.scanParties||[]),...companyDirectory(),state.company];
+  for(const entry of state.entries){const doc=entry.doc;if(!doc)continue;for(const side of ["seller","buyer"])if(doc[side+"NameEn"])rows.push({name:doc[side],name_en:doc[side+"NameEn"]});}
+  const names=new Map(),conflicts=new Set();
+  for(const record of rows){
+   if(!record?.name)continue;
+   const english=record.name_en?.trim();
+   if(!english||english===record.name)continue;
+   if(names.has(record.name)&&names.get(record.name)!==english)conflicts.add(record.name);
+   else names.set(record.name,english);
+   if(record.code)names.set(record.code+" · "+record.name,record.code+" · "+english);
   }
-  return english ? start + english + end : text;
+  for(const name of conflicts)names.delete(name);
+  knownNames=names;namePattern=phrasePattern([...names.keys()].filter(key=>key.length>1));
  }
+ function englishText(text,parent=null,fragments=true){
+  const [,start,phrase,end]=String(text).match(/^(\s*)(.*?)(\s*)$/s);
+  if(!/[\u0600-\u06ff]/.test(phrase))return text;
+  refreshNames();
+  const explicit=parent?.dataset?.nameEn;
+  if(explicit)return start+explicit+end;
+  const code=parent?.closest("option")?.value||parent?.closest("tr")?.cells?.[0]?.textContent;
+  const account=state.accounts.find(item=>item.code===code);
+  if(account?.name_en){
+   if(phrase===account.name)return start+account.name_en+end;
+   if(phrase.startsWith(account.code+" · "+account.name))return start+phrase.replace(account.name,account.name_en)+end;
+  }
+  let english=knownNames.get(phrase)||translations.get(phrase);
+  if(!english){
+   const trash=phrase.match(/^سلة المهملات (\(\d+\))$/);
+   if(trash)english="Trash "+trash[1];
+   const bilingual=phrase.match(/^[\u0600-\u06ff].+?\s*\/\s*([A-Za-z][^\u0600-\u06ff]*)$/);
+   if(bilingual)english=bilingual[1];
+  }
+  if(!english&&fragments){
+   english=phrase;
+   if(namePattern)english=english.replace(namePattern,name=>knownNames.get(name));
+   if(interfacePattern)english=english.replace(interfacePattern,key=>translations.get(key));
+   english=english.replace(/،/g,",").replace(/؟/g,"?");
+  }
+  return english&&english!==phrase?start+english+end:text;
+ }
+ function translate(text,parent=null){
+  return englishText(text,parent,true);
+ }
+ window.daftarEnglish=value=>englishText(String(value??""));
+ window.daftarTranslate=value=>language==="en"?translate(String(value??"")):String(value??"");
  function renderValue(node,key,value,write) {
   let values = originals.get(node);
   if (!values) { values = new Map(); originals.set(node,values); }
   const previous = values.get(key);
   const source = previous?.shown === value ? previous.source : value;
-  const shown = language === "en" ? translate(source) : source;
+  const shown = language === "en" ? translate(source,node.nodeType===Node.TEXT_NODE?node.parentElement:null) : source;
   values.set(key,{source,shown});
   if (shown !== value) write(shown);
  }
- const ignored = "script,style,textarea,pre,code,td,[contenteditable],.company-choice,#returnToCompanies";
+ const ignored = "script,style,textarea,pre,code,[contenteditable]";
  function renderText(node) {
   const parent = node.parentElement;
   if (!parent || parent.closest(ignored)) return;
-  if (parent.matches("option:not([value])")) return;
+  if (parent.matches("option:not([value])")) parent.value=parent.textContent;
   renderValue(node,"text",node.data,value => { node.data = value; });
  }
+ const rtlElements=new WeakSet();
  function renderAttributes(element) {
+  if(element!==document.documentElement&&element.getAttribute("dir")==="rtl")rtlElements.add(element);
+  if(rtlElements.has(element))element.dir=language==="en"?"ltr":"rtl";
+  if(element.matches("input[readonly][value=\"الريال السعودي (SAR)\"]"))element.value=language==="en"?"Saudi Riyal (SAR)":"الريال السعودي (SAR)";
   for (const key of attributes) {
    const value = element.getAttribute(key);
    if (value !== null) renderValue(element,key,value,shown => element.setAttribute(key,shown));
@@ -5556,17 +6683,21 @@ document.body.classList.toggle("company-entry",!companyEntered);
   if (root.nodeType === Node.TEXT_NODE) { renderText(root); return; }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   renderAttributes(root);
-  for (const element of root.querySelectorAll("[aria-label],[title],[placeholder],[alt]")) renderAttributes(element);
+  for (const element of root.querySelectorAll("[aria-label],[title],[placeholder],[alt],[dir],input[readonly]")) renderAttributes(element);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) renderText(node);
  }
  function applyLanguage(value) {
   language = value === "en" ? "en" : "ar";
+  refreshNames(true);
   document.documentElement.lang = language === "en" ? "en" : arabicLang;
   document.documentElement.dir = language === "en" ? "ltr" : "rtl";
   document.title = language === "en" ? "Daftar | Invoicing and Accounting" : "دفتر | الفواتير والمحاسبة";
   for (const select of switches) select.value = language;
   render(document.body);
+  const party=scanDirectoryParty(field("partyVat").value.trim(),field("type").value.startsWith("sale"));
+  if(party&&[party.name,party.name_en].includes(field("partyName").value)&&field("partyName").value)field("partyName").value=language==="en"&&party.name_en?party.name_en:party.name;
+  if(typeof refreshChartFeedback==="function")refreshChartFeedback();
  }
  for (const select of switches) select.addEventListener("change", () => {
   try { localStorage.setItem(localeKey, select.value); } catch {}

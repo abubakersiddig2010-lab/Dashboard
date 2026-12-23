@@ -221,7 +221,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>بيانات الفاتورة</h3>
 <p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
-<details><summary>بند مخزني مرتبط</summary><div class="grid"><label>الصنف<select id="invoiceStockItem"></select></label><label>المستودع<select id="invoiceWarehouse"></select></label><label>الكمية<input id="invoiceStockQuantity" type="number" min=".001" step=".001"></label><label>تكلفة البضاعة المباعة<select id="invoiceCogs"></select></label></div><p>استخدم هذا الربط لفاتورة تتعلق بصنف مخزني واحد.</p></details>
+<p id="invoiceProgressNote" class="muted" hidden>يُحفظ الاستقطاع ومبلغ الدفعات المقدمة مع بيانات المستخلص للمراجعة. تتم تسويتهما المحاسبية من خلال المستندات والقيود المرتبطة.</p>
+<details id="invoiceStockDetails" hidden><summary>بند مخزني مرتبط</summary><div class="grid"><label>الصنف<select id="invoiceStockItem"></select></label><label>المستودع<select id="invoiceWarehouse"></select></label><label>الكمية<input id="invoiceStockQuantity" type="number" min=".001" step=".001"></label><label>تكلفة البضاعة المباعة<select id="invoiceCogs"></select></label></div><p>استخدم هذا الربط لفاتورة تتعلق بصنف مخزني واحد.</p></details>
 <p id="scanChecks" role="status" hidden></p>
 <details id="scanItems" hidden><summary>بنود مقترحة من OCR</summary><div id="scanItemRows"></div></details>
 <div class="row invoice-actions"><button class="primary">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
@@ -1158,7 +1159,8 @@ function invoiceEntry(state,doc){
  if(reversal<0&&!doc.original.trim())throw Error("أدخل رقم الفاتورة الأصلية للإشعار الدائن.");
  for(const number of [doc.sellerVat,doc.buyerVat])if(number&&!/^\d{15}$/.test(number))throw Error("الرقم الضريبي السعودي يتكون من 15 رقمًا.");
  const category=invoiceVatCategory(doc,state.accounts);
- if(doc.taxable&&((!doc.sellerVat&&!( !sale&&["reverse","customs"].includes(category)))||!doc.activity.trim()))throw Error("أكمل رقم البائع الضريبي ونوع النشاط.");
+ if(doc.taxable&&!doc.sellerVat&&!(!sale&&["reverse","customs"].includes(category)))throw Error("أكمل رقم البائع الضريبي.");
+ if(doc.invoiceCategory)validateInvoiceClassification(state,doc);
  if(category!=="unknown"&&category!=="outside"&&!vatBoxNumber(sale,category))throw Error("المعاملة الضريبية لا تناسب نوع الفاتورة.");
  if(["outside","zero","exempt","export"].includes(category)&&vat)throw Error("المعاملة المعفاة أو الصفرية أو غير الخاضعة لا تقبل مبلغ ضريبة.");
  if(["reverse","standard","customs"].includes(category)&&(!doc.taxable||!vat))throw Error("حدد مبلغ الضريبة للمعاملة الخاضعة.");
@@ -1335,10 +1337,11 @@ const fields=[
  ["partyName","اسم الشركة","text",true],["partyVat","الرقم الضريبي","text"],
  ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
  ["original","مرجع الفاتورة الأصلية للإشعار","text"],["total","الإجمالي شامل الضريبة","number",true],
- ["vat","مبلغ الضريبة","number"],["activity","نوع النشاط","text"],
+ ["vat","مبلغ الضريبة","number"],["activity","تصنيف الفاتورة / طبيعة التوريد","<select required></select>"],
  ["base","المبلغ قبل الضريبة للمطابقة","number"],
  ["center","مركز التكلفة","text"],
  ["retention","مبلغ الاستقطاع / الخصم المحتجز","number"],
+ ["advance","مبلغ الدفعات المقدمة","number"],
  ["description","البيان / الوصف","textarea"],
  ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
  ["vatCategory","المعاملة الضريبية",'<select><option value="auto">تلقائي</option><option value="standard">النسبة الأساسية 15%</option><option value="zero">صفرية محلية 0%</option><option value="export">صادرات صفرية</option><option value="exempt">معفى</option><option value="outside">غير خاضع</option><option value="customs">استيراد — ضريبة جمركية</option><option value="reverse">احتساب عكسي</option></select>'],
@@ -1347,23 +1350,88 @@ const fields=[
 ];
 $("invoiceFields").innerHTML=fields.map(([name,label,input,required])=>{
  const control=input==="textarea"?'<textarea name="description" maxlength="1000" rows="2"></textarea>':input.startsWith("<")?input.replace(/^<select/,'<select name="'+name+'"'):
- '<input name="'+name+'" type="'+input+'"'+(required?" required":"")+(input==="number"?' min="0" step="0.01"':"")+(name==="retention"?' value="0"':"")+">";
+ '<input name="'+name+'" type="'+input+'"'+(required?" required":"")+(input==="number"?' min="0" step="0.01"':"")+(["retention","advance"].includes(name)?' value="0"':"")+">";
  return "<label>"+label+control+"</label>";
 }).join("");
 const invoice=$("invoiceForm");
 const field=name=>invoice.elements.namedItem(name);
 field("center").setAttribute("list","costCenterOptions");
 field("date").value=today;
+const purchaseInvoiceCategories={inventory:"مشتريات مخزنية (توريد للمستودع)",direct:"تكاليف تشغيل / مشاريع مباشرة",admin:"مصروفات عمومية وإدارية",asset:"شراء أصول ثابتة",progress:"مستخلص أعمال / مقاولات"};
+const salesInvoiceCategories={sales:"مبيعات خدمات / إيرادات",inventory:"مبيعات أصناف مخزنية",progress:"مستخلص أعمال / مقاولات"};
+function invoiceCategoryOptions(sale){return sale?salesInvoiceCategories:purchaseInvoiceCategories;}
+function invoiceAccountMatches(account,category,sale){
+ if(!accountAvailable(account)||accountIsCash(account))return false;
+ if(sale)return account.group==="revenue";
+ switch(category){
+  case "inventory":return account.group==="inventory";
+  case "direct":case "progress":return account.group==="cost";
+  case "admin":return account.group==="expense";
+  case "asset":return account.group==="fixedAsset"&&(account.code.startsWith("1201")||!account.code.startsWith("12"));
+  default:return false;
+ }
+}
+function inferInvoiceCategory(doc,accounts){
+ const sale=doc.type.startsWith("sale"),categories=invoiceCategoryOptions(sale);
+ if(Object.hasOwn(categories,doc.invoiceCategory))return doc.invoiceCategory;
+ if(Object.hasOwn(categories,doc.activity))return doc.activity;
+ if(doc.bill||doc.progress)return "progress";
+ if(doc.stockItem)return "inventory";
+ if(sale)return "sales";
+ const account=accounts.find(item=>item.code===doc.account);
+ return Object.keys(categories).find(category=>invoiceAccountMatches(account,category,false))||"";
+}
+function validateInvoiceClassification(data,doc){
+ const sale=doc.type.startsWith("sale"),category=doc.invoiceCategory;
+ if(!Object.hasOwn(invoiceCategoryOptions(sale),category))throw Error("اختر تصنيف الفاتورة.");
+ const account=data.accounts.find(item=>item.code===doc.account);
+ if(!invoiceAccountMatches(account,category,sale))throw Error("اختر حسابًا مناسبًا لتصنيف الفاتورة.");
+ if((category==="direct"||category==="progress")&&!doc.center?.trim())throw Error("مركز التكلفة إلزامي لهذا التصنيف.");
+ if(category==="inventory"&&doc.type.endsWith("Credit"))throw Error("مرتجع الصنف المخزني يحتاج إلى مسار عكسي للمخزون.");
+ if(category==="inventory"){
+  const warehouse=(data.inventory?.warehouses||[]).find(item=>item.code===doc.warehouse);
+  const item=(data.inventory?.items||[]).find(item=>item.code===doc.stockItem&&item.type==="stock");
+  if(!warehouse||!item||!Number(doc.stockQuantity)||Number(doc.stockQuantity)<=0)throw Error("اختر الصنف والمستودع وأدخل الكمية.");
+  if(!sale&&warehouse.account!==doc.account)throw Error("راجع حساب مخزون المستودع.");
+ }
+ const retention=amount(doc.retention||"0"),advance=amount(doc.advance||"0");
+ if((retention||advance)&&category!=="progress")throw Error("حجز الضمان والدفعات المقدمة متاحان للمستخلصات.");
+ if(retention+advance>amount(doc.total))throw Error("مجموع الاستقطاع والدفعات المقدمة يتجاوز إجمالي الفاتورة.");
+}
 function invoiceAccounts(reset=false){
  const sale=field("type").value.startsWith("sale");
  const category=field("vatCategory");
  for(const choice of category.options){choice.disabled=sale?["customs","reverse"].includes(choice.value):choice.value==="export";}
  if(category.selectedOptions[0]?.disabled)category.value="auto";
+ const classifier=field("activity"),categories=invoiceCategoryOptions(sale);
+ const previousCategory=classifier.value;
+ classifier.innerHTML=option("","اختر تصنيف الفاتورة")+options(categories);
+ classifier.value=Object.hasOwn(categories,previousCategory)?previousCategory:sale?"sales":"";
+ const selected=classifier.value;
  const previous=field("account").value;
- const accounts=state.accounts.filter(account=>accountAvailable(account)&&!accountIsCash(account)&&(sale?account.group==="revenue":["inventory","fixedAsset","currentAsset","cost","expense"].includes(account.group)&&!chartDescends(state.accounts,account.code,"130")));
- field("account").innerHTML=accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
- const suggested=systemAccountCode(state.accounts,sale?"401":"510");
+ const accounts=state.accounts.filter(account=>invoiceAccountMatches(account,selected,sale)&&selected);
+ field("account").innerHTML=option("","اختر الحساب")+accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
+ const suggested=systemAccountCode(state.accounts,sale?"401":selected==="admin"?"510":selected==="inventory"?"120":selected==="direct"||selected==="progress"?"501":"");
  field("account").value=!reset&&accounts.some(a=>a.code===previous)?previous:accounts.some(a=>a.code===suggested)?suggested:accounts[0]?.code||"";
+ field("account").required=true;
+ field("center").required=["direct","progress"].includes(selected);
+ for(const name of ["retention","advance"]){
+  const control=field(name);
+  control.closest("label").hidden=control.disabled=selected!=="progress";
+ }
+ $("invoiceProgressNote").hidden=selected!=="progress";
+ const stock=selected==="inventory"&&!field("type").value.endsWith("Credit");
+ $("invoiceStockDetails").hidden=!stock;
+ $("invoiceStockDetails").open=stock;
+ for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity","invoiceCogs"]){
+  const control=$(id);control.disabled=!stock;control.required=stock&&id!=="invoiceCogs";
+  if(!stock&&id!=="invoiceCogs")control.value="";
+ }
+ if(stock&&!sale){
+  const warehouse=state.inventory?.warehouses?.find(item=>item.code===$("invoiceWarehouse").value);
+  if(warehouse&&accounts.some(account=>account.code===warehouse.account))field("account").value=warehouse.account;
+ }
+ field("account").disabled=false;
  field("recover").disabled=sale;
  for(const mode of ["bank","pos"]){const choice=field("payment").querySelector('option[value="'+mode+'"]');choice.disabled=!accountAvailable(state.accounts.find(account=>account.code===systemAccountCode(state.accounts,mode)));}
 }
@@ -1371,11 +1439,13 @@ function applyCompany(){
  const sale=field("type").value.startsWith("sale");
  $("invoiceCompanyHint").textContent=(sale?"أدخل بيانات العميل. ":"أدخل بيانات المورد. ")+(state.company.name?"المنشأة النشطة: "+state.company.name+".":"أضف اسم منشأتك من قسم «المنشآت والفروع» قبل الترحيل.");
 }
+field("activity").onchange=()=>invoiceAccounts(true);
+$("invoiceWarehouse").onchange=()=>invoiceAccounts();
 let invoiceSale=field("type").value.startsWith("sale");
 field("type").onchange=()=>{
  const sale=field("type").value.startsWith("sale");
  if(sale!==invoiceSale){
-  field("partyName").value="";field("partyVat").value="";
+  field("partyName").value="";field("partyVat").value="";field("activity").value="";
   setAnalyticButton(invoice.querySelector("[data-analytics]"));
  }
  invoiceSale=sale;invoiceAccounts(true);applyCompany();
@@ -1409,11 +1479,14 @@ function copyPostedInvoiceToInput(entry){
  field("type").value=doc.type;
  field("type").onchange();
  field("vatCategory").value=doc.vatCategory||"auto";
- for(const name of ["date","original","total","vat","base","activity","center","retention","payment","account"]){
+ field("activity").value=inferInvoiceCategory(doc,state.accounts);
+ invoiceAccounts(true);
+ for(const name of ["date","original","total","vat","base","center","retention","advance","payment","account"]){
   if(doc[name]!=null)field(name).value=doc[name];
  }
  field("description").value=doc.description||"";
- field("retention").value=doc.retention||"0";
+ field("retention").value=doc.retention||"0";field("advance").value=doc.advance||"0";
+ if(doc.stockItem){$("invoiceStockItem").value=doc.stockItem;$("invoiceWarehouse").value=doc.warehouse||"";$("invoiceStockQuantity").value=doc.stockQuantity?doc.stockQuantity/1000:"";invoiceAccounts();}
  field("number").value="";
  field("partyName").value=sale?doc.buyer||"":doc.seller||"";
  field("partyVat").value=sale?doc.buyerVat||"":doc.sellerVat||"";
@@ -1469,12 +1542,16 @@ function invoiceData(){
  doc.recover=!field("recover").disabled&&field("recover").checked;
  doc.analytics=readAnalyticButton(invoice);
  doc.description=doc.description.trim();
- doc.retention=doc.retention||"0";
- if(doc.type==="purchase"&&$("invoiceStockItem").value){
+ doc.invoiceCategory=doc.activity;
+ doc.retention=doc.retention||"0";doc.advance=doc.advance||"0";
+ const stock=doc.invoiceCategory==="inventory"&&!doc.type.endsWith("Credit");
+ if(stock){doc.stockItem=$("invoiceStockItem").value;doc.warehouse=$("invoiceWarehouse").value;doc.stockQuantity=$("invoiceStockQuantity").value;}
+ if(doc.type==="purchase"&&stock){
   const warehouse=stockData().warehouses.find(item=>item.code===$("invoiceWarehouse").value);
   if(!warehouse)throw Error("اختر مستودع الفاتورة.");
   doc.account=warehouse.account;
  }
+ validateInvoiceClassification(state,doc);
  return doc;
 }
 const accountName=code=>state.accounts.find(account=>account.code===code)?.name||code;
@@ -1483,7 +1560,7 @@ $("preview").onclick=action(()=>{
  if(invoice.reportValidity())$("invoicePreview").innerHTML=entryLines(invoiceEntry(state,invoiceData()));
 });
 invoice.onsubmit=action(()=>{
- const doc=invoiceData(),fields={item:$("invoiceStockItem").value,warehouse:$("invoiceWarehouse").value,quantity:$("invoiceStockQuantity").value,cogs:$("invoiceCogs").value};
+ const doc=invoiceData(),fields={item:doc.stockItem||"",warehouse:doc.warehouse||"",quantity:doc.stockQuantity||"",cogs:$("invoiceCogs").value};
  const entry={...invoiceEntry(state,doc),id:nextId(state)};
  const stock=inventoryInvoice(stockData(),doc,entry,fields);
  save({...state,entries:[...state.entries,...stock.entries],...(fields.item?{inventory:stock.data}:{}),...(scanSelected?{scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)}:{})});
@@ -1499,6 +1576,7 @@ invoice.onsubmit=action(()=>{
 });
 function invoiceImportValues(data,sale){
  const {seller,sellerVat,buyer,buyerVat,...values}=data;
+ delete values.activity;
  return {...values,partyName:sale?buyer:seller,partyVat:sale?buyerVat:sellerVat};
 }
 function applyQr(raw){
@@ -4194,7 +4272,7 @@ function openScanDraft(draft){
  field("vatCategory").value="auto";
  for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";
  for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","description"])field(name).value="";
- field("retention").value="0";
+ field("retention").value="0";field("advance").value="0";invoiceAccounts(true);
  field("taxable").checked=false;field("recover").checked=false;
  setAnalyticButton(invoice.querySelector("[data-analytics]"));
  for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();
@@ -4212,7 +4290,7 @@ function openScanDraft(draft){
  if(!qr.taxable&&(field("partyVat").value||Number(field("vat").value)>0))scanFill("taxable",true,draft.textSource||"ocr");
  const party=checkScan();
  if(party){
-  const values={partyName:document.documentElement.lang==="en"&&party.name_en?party.name_en:party.name,activity:party.activity,center:party.center};
+  const values={partyName:document.documentElement.lang==="en"&&party.name_en?party.name_en:party.name,center:party.center};
   for(const [name,value] of Object.entries(values))if(value&&!field(name).value)field(name).value=value;
  }
  $("ocrText").value=draft.text;
@@ -4252,6 +4330,7 @@ $("scanDiscard").onclick=action(()=>{
  if(scanSelected===id){
   scanSelected=null;$("scanImage").hidden=true;$("scanItems").hidden=true;$("ocrBox").hidden=true;
   for(const name of ["partyName","partyVat","number","base","total","vat","activity","center","original","retention"])field(name).value="";
+  field("advance").value="0";invoiceAccounts(true);
   field("date").value=today;field("taxable").checked=false;field("recover").checked=false;$("qr").value="";
   for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();
   $("invoicePreview").replaceChildren();checkScan();
@@ -4822,6 +4901,7 @@ function renderStock(){
  hrSetOptions($("invoiceStockItem"),items);
  hrSetOptions($("invoiceWarehouse"),warehouses);
  hrSetOptions($("invoiceCogs"),chart(["cost","expense"]),$("invoiceCogs").value||systemAccountCode(state.accounts,"501"));
+ invoiceAccounts();
  $("stockCatalog").innerHTML=table(["رمز المستودع","اسم المستودع","حساب المخزون"],data.warehouses.map(item=>[item.code,item.name,accountName(item.account)]))+table(["رمز الصنف","اسم الصنف","نوع الصنف","وحدة القياس"],data.items.map(item=>[item.code,item.name,item.type==="stock"?"مخزني":"خدمي",item.unit]));
  $("stockBalances").innerHTML=table(["المستودع","الصنف","الكمية","القيمة","متوسط التكلفة"],Object.entries(data.balances).map(([key,balance])=>[...JSON.parse(key),balance.quantity/1000,money(balance.value),balance.quantity?money(stockRounded(BigInt(balance.value)*1000n,BigInt(balance.quantity))):"—"]));
  renderStockCard();
@@ -5720,6 +5800,8 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("الإجمالي شامل الضريبة","Total including VAT");
  translations.set("مبلغ الضريبة","VAT amount");
  translations.set("نوع النشاط","Business activity");
+ translations.set("يُحفظ الاستقطاع ومبلغ الدفعات المقدمة مع بيانات المستخلص للمراجعة. تتم تسويتهما المحاسبية من خلال المستندات والقيود المرتبطة.","Retention and advance amounts are saved with the progress invoice for review. Settle them using the related documents and journal entries.");
+ for(const [ar,en] of Object.entries({"تصنيف الفاتورة / طبيعة التوريد":"Invoice category / supply type","اختر تصنيف الفاتورة":"Select invoice category","مشتريات مخزنية (توريد للمستودع)":"Inventory purchases (warehouse supply)","تكاليف تشغيل / مشاريع مباشرة":"Direct operating / project costs","مصروفات عمومية وإدارية":"General and administrative expenses","شراء أصول ثابتة":"Fixed asset purchases","مستخلص أعمال / مقاولات":"Contracting / progress billing","مبيعات خدمات / إيرادات":"Service sales / revenue","مبيعات أصناف مخزنية":"Inventory item sales","مبلغ الدفعات المقدمة":"Advance payment amount","اختر تصنيف الفاتورة.":"Select an invoice category.","اختر حسابًا مناسبًا لتصنيف الفاتورة.":"Select an account appropriate to the invoice category.","مركز التكلفة إلزامي لهذا التصنيف.":"A cost center is required for this category.","اختر الصنف والمستودع وأدخل الكمية.":"Select the item and warehouse and enter quantity.","حجز الضمان والدفعات المقدمة متاحان للمستخلصات.":"Retention and advances are available for progress billing.","مجموع الاستقطاع والدفعات المقدمة يتجاوز إجمالي الفاتورة.":"Retention and advances exceed the invoice total.","أكمل رقم البائع الضريبي.":"Complete the seller VAT number."}))translations.set(ar,en);
  translations.set("رقم المستند","Document number");
  translations.set("مرجع الفاتورة الأصلية للإشعار","Original invoice reference for credit note");
  translations.set("المبلغ قبل الضريبة للمطابقة","Net amount for reconciliation");

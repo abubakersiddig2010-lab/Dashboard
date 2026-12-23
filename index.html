@@ -141,6 +141,7 @@ main .grid>label{min-width:0}main .grid>label :is(select,input:not([type=checkbo
 <style>
 #accountForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:start;gap:8px 12px}
 #accountForm label{min-width:0}#accountForm :is(input:not([type=checkbox]),select){width:100%;min-width:0}
+html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en)) #chart [data-account-english-name]{display:none!important}
 #accountForm small{font-weight:400;line-height:1.4}.account-feedback{color:#815817}.account-summary{align-self:center}
 </style>
 <style>
@@ -373,7 +374,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>التصنيف الرئيسي<select name="group" id="groups"></select></label>
 <label>رمز الحساب<input name="code" required pattern="[0-9]{3,24}" maxlength="24" inputmode="numeric" dir="ltr" aria-describedby="accountCodeFeedback"><small id="accountCodeFeedback" class="account-feedback" aria-live="polite"></small></label>
 <label>المستوى<input name="level" readonly inputmode="numeric"></label>
-<label>اسم الحساب<input name="name" required aria-describedby="accountNameFeedback"><small id="accountNameFeedback" class="account-feedback" aria-live="polite"></small></label><label>اسم الحساب بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
+<label>اسم الحساب<input name="name" required aria-describedby="accountNameFeedback"><small id="accountNameFeedback" class="account-feedback" aria-live="polite"></small></label><label data-account-english-name>اسم الحساب بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
 <label><span>نقد أو ما يعادله</span><input type="checkbox" name="is_cash_equivalent" id="cashEquivalent"></label>
 <label>نشاط التدفق الافتراضي<select name="default_cash_flow" id="defaultCashFlow"></select></label>
 <label>الطبيعة<select id="accountNature" name="nature"><option value="debit">مدين</option><option value="credit">دائن</option><option value="both">دائن / مدين</option></select></label>
@@ -3243,7 +3244,10 @@ function renderChartAccounts(){
  $("seedCompanyChart").hidden=Boolean(state.accounts.length||state.entries.length);
  const tree=chartTreeRows(state.accounts),chart=$("chart");
  const rows=tree.map(({account})=>[account.code,account.name,groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="both"?"دائن / مدين":account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category]||"—",accountIsCash(account)?"نعم":"—",journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",account.name_en||"—",account.level||"—",account.vat_treatment||"—",""]);
- chart.innerHTML=table(["رمز الحساب","الاسم","التصنيف","القائمة","الطبيعة","IFRS 18","نقد","التدفق الافتراضي","الحركة","الحالة","الاسم الإنجليزي","المستوى","المعاملة الضريبية","الإجراء"],rows);
+ const headers=["رمز الحساب","الاسم","التصنيف","القائمة","الطبيعة","IFRS 18","نقد","التدفق الافتراضي","الحركة","الحالة","الاسم الإنجليزي","المستوى","المعاملة الضريبية","الإجراء"];
+ chart.innerHTML=table(headers,rows);
+ const englishNameColumn=headers.indexOf("الاسم الإنجليزي");
+ for(const row of chart.querySelectorAll("table tr"))row.cells[englishNameColumn]?.setAttribute("data-account-english-name","");
  const elements=Array.from(chart.querySelectorAll("tbody tr"));
  function syncVisibility(){
   const visible=new Set();
@@ -3334,6 +3338,7 @@ chartForm.onsubmit=action(()=>{
  requireLocalPermission(editingAccount?"chartEdit":"chartAdd");
  const existing=state.accounts.find(account=>account.code===editingAccount);
  const fields=Object.fromEntries(["code","name","name_en","parent","group","nature","ifrs18_category","default_cash_flow","journal_role"].map(name=>[name,chartField(name).value.trim()]));
+ if(!document.documentElement.lang.startsWith("en")&&!fields.name_en&&existing?.name_en)fields.name_en=existing.name_en;
  for(const name of ["allow_manual_entry","is_taxable","is_active"])fields[name]=chartField(name).value==="yes";
  for(const name of ["is_cash_equivalent","allow_negative_balance","require_cost_center","operational_default","is_summary"])fields[name]=chartField(name).checked;
  if(!existing&&!fields.parent&&!["admin","financeManager"].includes(activeLocalProfile().role))throw Error("اختر حسابًا أب لإضافة حساب فرعي.");

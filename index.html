@@ -229,7 +229,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>بيانات الفاتورة</h3>
 <p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
-<p id="invoiceProgressNote" class="muted" hidden>يُحفظ الاستقطاع ومبلغ الدفعات المقدمة مع بيانات المستخلص للمراجعة. تتم تسويتهما المحاسبية من خلال المستندات والقيود المرتبطة.</p>
+<p id="invoiceProgressNote" class="muted" hidden></p>
+<p id="invoiceCategoryNote" class="muted" hidden></p>
 <details id="invoiceStockDetails" hidden><summary>بند مخزني مرتبط</summary><div class="grid"><label>الصنف<select id="invoiceStockItem"></select></label><label>المستودع<select id="invoiceWarehouse"></select></label><label>الكمية<input id="invoiceStockQuantity" type="number" min=".001" step=".001"></label><label>تكلفة البضاعة المباعة<select id="invoiceCogs"></select></label></div><p>استخدم هذا الربط لفاتورة تتعلق بصنف مخزني واحد.</p></details>
 <p id="scanChecks" role="status" hidden></p>
 <details id="scanItems" hidden><summary>بنود مقترحة من OCR</summary><div id="scanItemRows"></div></details>
@@ -1193,14 +1194,16 @@ function invoiceEntry(state,doc){
  const sign=(sale?1:-1)*reversal;
  const cash=["cash","bank","pos"].includes(doc.payment);
  const settlement=cash?doc.payment==="bank"?"bank":doc.payment==="pos"?"pos":"101":sale?"110":"201";
- const foreign=category==="reverse"&&!cash&&accountAvailable(state.accounts.find(account=>account.code==="210102"))?"210102":settlement;
+ const foreign=doc.invoiceCategory==="foreignReverse"?doc.supplierAccount:category==="reverse"&&!cash&&accountAvailable(state.accounts.find(account=>account.code==="210102"))?"210102":settlement;
+ const retention=!sale&&doc.invoiceCategory==="progress"?amount(doc.retention||"0"):0;
  const lines=category==="reverse"?[
   line(operationalAccount(state.accounts,foreign),sign*(gross-vat)),
   line(doc.account,-sign*(gross-vat+(recoverable?0:vat))),
   line(operationalAccount(state.accounts,"210"),sign*vat)
- ]:[line(operationalAccount(state.accounts,settlement),sign*gross),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
+ ]:[line(operationalAccount(state.accounts,settlement),sign*(gross-retention)),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
+ if(retention)lines.push(line(doc.retentionAccount,sign*retention));
  if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
- return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc,signature});
+ return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash&&gross>retention?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc,signature});
 }
 function decodeQr(encoded){
  const buffer=Uint8Array.from(atob(encoded.replace(/\s/g,"")),value=>value.charCodeAt(0));
@@ -1354,6 +1357,8 @@ const fields=[
  ["base","المبلغ قبل الضريبة للمطابقة","number"],
  ["center","مركز التكلفة","text"],
  ["retention","مبلغ الاستقطاع / الخصم المحتجز","number"],
+ ["retentionAccount","حساب محتجز ضمان مقاولي الباطن","<select></select>"],
+ ["supplierAccount","حساب المورد الخارجي","<select></select>"],
  ["advance","مبلغ الدفعات المقدمة","number"],
  ["description","البيان / الوصف","textarea"],
  ["taxable","فاتورة ضريبية","checkbox"],["recover","ضريبة شراء قابلة للاسترداد","checkbox"],
@@ -1370,15 +1375,19 @@ const invoice=$("invoiceForm");
 const field=name=>invoice.elements.namedItem(name);
 field("center").setAttribute("list","costCenterOptions");
 field("date").value=today;
-const purchaseInvoiceCategories={inventory:"مشتريات مخزنية (توريد للمستودع)",direct:"تكاليف تشغيل / مشاريع مباشرة",admin:"مصروفات عمومية وإدارية",asset:"شراء أصول ثابتة",progress:"مستخلص أعمال / مقاولات"};
+const purchaseInvoiceCategories={inventory:"مشتريات مخزنية (توريد للمستودع)",direct:"تكاليف تشغيل / مشاريع مباشرة",admin:"مصروفات عمومية وإدارية",asset:"شراء أصول ثابتة",progress:"مستخلص مقاول باطن",supplierAdvance:"دفعة مقدمة لمورد",foreignReverse:"مشتريات خارجية / استيراد (احتساب عكسي)",nonTax:"مصروفات غير خاضعة / معفاة"};
 const salesInvoiceCategories={sales:"مبيعات خدمات / إيرادات",inventory:"مبيعات أصناف مخزنية",progress:"مستخلص أعمال / مقاولات"};
 function invoiceCategoryOptions(sale){return sale?salesInvoiceCategories:purchaseInvoiceCategories;}
-function invoiceAccountMatches(account,category,sale){
+function invoiceAccountMatches(account,category,sale,chart=[]){
  if(!accountAvailable(account)||accountIsCash(account))return false;
  if(sale)return account.group==="revenue";
  switch(category){
   case "inventory":return account.group==="inventory";
-  case "direct":case "progress":return account.group==="cost";
+  case "direct":return account.group==="cost";
+  case "progress":return account.group==="cost"&&account.code.startsWith("5103")&&[account,...chart.filter(item=>item.code==="5103")].some(item=>/مقاول|subcontract/i.test(item.name+" "+(item.name_en||"")));
+  case "supplierAdvance":return account.group==="currentAsset"&&account.code.startsWith("110405");
+  case "foreignReverse":return ["cost","expense"].includes(account.group)||account.group==="fixedAsset"&&account.code.startsWith("1201");
+  case "nonTax":return ["cost","expense"].includes(account.group);
   case "admin":return account.group==="expense";
   case "asset":return account.group==="fixedAsset"&&(account.code.startsWith("1201")||!account.code.startsWith("12"));
   default:return false;
@@ -1391,14 +1400,16 @@ function inferInvoiceCategory(doc,accounts){
  if(doc.bill||doc.progress)return "progress";
  if(doc.stockItem)return "inventory";
  if(sale)return "sales";
+ if(doc.vatCategory==="reverse")return "foreignReverse";
+ if(String(doc.account).startsWith("110405"))return "supplierAdvance";
  const account=accounts.find(item=>item.code===doc.account);
- return Object.keys(categories).find(category=>invoiceAccountMatches(account,category,false))||"";
+ return Object.keys(categories).find(category=>invoiceAccountMatches(account,category,false,accounts))||"";
 }
 function validateInvoiceClassification(data,doc){
  const sale=doc.type.startsWith("sale"),category=doc.invoiceCategory;
  if(!Object.hasOwn(invoiceCategoryOptions(sale),category))throw Error("اختر تصنيف الفاتورة.");
  const account=data.accounts.find(item=>item.code===doc.account);
- if(!invoiceAccountMatches(account,category,sale))throw Error("اختر حسابًا مناسبًا لتصنيف الفاتورة.");
+ if(!invoiceAccountMatches(account,category,sale,data.accounts))throw Error("اختر حسابًا مناسبًا لتصنيف الفاتورة.");
  if((category==="direct"||category==="progress")&&!doc.center?.trim())throw Error("مركز التكلفة إلزامي لهذا التصنيف.");
  if(category==="inventory"&&doc.type.endsWith("Credit"))throw Error("مرتجع الصنف المخزني يحتاج إلى مسار عكسي للمخزون.");
  if(category==="inventory"){
@@ -1410,21 +1421,103 @@ function validateInvoiceClassification(data,doc){
  const retention=amount(doc.retention||"0"),advance=amount(doc.advance||"0");
  if((retention||advance)&&category!=="progress")throw Error("حجز الضمان والدفعات المقدمة متاحان للمستخلصات.");
  if(retention+advance>amount(doc.total))throw Error("مجموع الاستقطاع والدفعات المقدمة يتجاوز إجمالي الفاتورة.");
+ const tax=invoiceVatCategory(doc,data.accounts),vat=amount(doc.vat||"0"),gross=amount(doc.total);
+ if(!sale&&category==="progress"&&retention){
+  const retained=data.accounts.find(item=>item.code===doc.retentionAccount);
+  if(!accountAvailable(retained)||retained.group!=="currentLiability"||!retained.code.startsWith("210104"))throw Error("اختر حساب محتجز ضمان مقاولي الباطن 210104.");
+  if(tax==="reverse")throw Error("اختر تصنيف المشتريات الخارجية للاحتساب العكسي.");
+ }
+ if(category==="supplierAdvance"||category==="foreignReverse"){
+  if(!doc.taxable||tax!==(category==="supplierAdvance"?"standard":"reverse")||Math.abs(vat-Math.round((gross-vat)*0.15))>1)throw Error("راجع الضريبة بنسبة 15% من المبلغ قبل الضريبة.");
+ }
+ if(category==="supplierAdvance"&&!["cash","bank"].includes(doc.payment))throw Error("اختر الصندوق أو البنك للدفعة المقدمة للمورد.");
+ if(category==="foreignReverse"){
+  const supplier=data.accounts.find(item=>item.code===doc.supplierAccount);
+  if(!accountAvailable(supplier)||supplier.group!=="currentLiability"||!supplier.code.startsWith("210102")||doc.payment!=="credit")throw Error("اختر حساب المورد الخارجي 210102 والتسوية الآجلة.");
+ }
+ if(category==="nonTax"&&(!["outside","exempt","zero"].includes(tax)||vat!==0))throw Error("تصنيف المصروفات غير الخاضعة أو المعفاة لا يقبل مبلغ ضريبة.");
+}
+function invoiceSpecialAccountField(name,show,prefix){
+ const control=field(name),previous=control.value;
+ control.closest("label").hidden=control.disabled=!show;
+ const accounts=state.accounts.filter(account=>accountAvailable(account)&&account.group==="currentLiability"&&account.code.startsWith(prefix));
+ control.innerHTML=option("","اختر الحساب")+accounts.map(account=>option(account.code,account.code+" · "+account.name)).join("");
+ control.value=accounts.some(account=>account.code===previous)?previous:accounts[0]?.code||"";
+ control.required=show&&name==="supplierAccount";
+}
+function invoiceCategoryTaxAmounts(source){
+ const selected=field("activity").value;
+ if(!["supplierAdvance","foreignReverse","nonTax"].includes(selected))return;
+ const base=field("base"),gross=field("total"),vat=field("vat");
+ if(selected==="nonTax"){
+  vat.value="0.00";
+  if(source==="base")gross.value=base.value;
+  else base.value=gross.value;
+  return;
+ }
+ try{
+  if(source==="base"){
+   if(base.value===""){gross.value="";vat.value="";return;}
+   const net=amount(base.value),tax=Math.round(net*0.15);
+   vat.value=centsText(tax);gross.value=centsText(net+tax);
+  }else{
+   if(gross.value===""){base.value="";vat.value="";return;}
+   const total=amount(gross.value),net=Math.round(total*100/115);
+   base.value=centsText(net);vat.value=centsText(total-net);
+  }
+ }catch{}
+}
+function syncInvoiceCategoryTax(sale,selected,changed){
+ const tax=field("vatCategory"),vat=field("vat"),taxable=field("taxable"),recover=field("recover"),payment=field("payment");
+ const forced=!sale&&["supplierAdvance","foreignReverse","nonTax"].includes(selected);
+ const previous=field("activity").dataset.taxMode||"";
+ if(changed&&previous&&!forced)tax.value="auto";
+ const fixedRate=forced&&selected!=="nonTax";
+ tax.disabled=fixedRate;vat.readOnly=forced;taxable.disabled=forced;
+ recover.disabled=sale||selected==="nonTax";
+ payment.disabled=selected==="foreignReverse";
+ for(const choice of tax.options)choice.disabled=sale?["customs","reverse"].includes(choice.value):choice.value==="export"||selected==="nonTax"&&!["outside","exempt","zero"].includes(choice.value);
+ if(fixedRate){
+  tax.value=selected==="supplierAdvance"?"standard":"reverse";taxable.checked=true;
+  if(changed){
+   if(selected==="foreignReverse"&&!field("base").value&&field("total").value&&!Number(vat.value)){
+    field("base").value=field("total").value;invoiceCategoryTaxAmounts("base");
+   }else if(selected==="foreignReverse"&&field("base").value)invoiceCategoryTaxAmounts("base");
+   else if(field("total").value)invoiceCategoryTaxAmounts("total");
+   else if(field("base").value)invoiceCategoryTaxAmounts("base");
+  }
+ }else if(forced){
+  if(changed||!["outside","exempt","zero"].includes(tax.value)){
+   const account=state.accounts.find(item=>item.code===field("account").value);
+   tax.value=["exempt","zero"].includes(account?.tax_default)?account.tax_default:"outside";
+  }
+  taxable.checked=tax.value==="zero";recover.checked=false;
+  if(changed)invoiceCategoryTaxAmounts(!field("total").value&&field("base").value?"base":"total");
+ }else if(tax.selectedOptions[0]?.disabled)tax.value="auto";
+ for(const choice of payment.options){
+  const unavailable=["bank","pos"].includes(choice.value)&&!accountAvailable(state.accounts.find(account=>account.code===systemAccountCode(state.accounts,choice.value)));
+  choice.disabled=unavailable||selected==="supplierAdvance"&&!["cash","bank"].includes(choice.value)||selected==="foreignReverse"&&choice.value!=="credit";
+ }
+ if(selected==="foreignReverse")payment.value="credit";
+ else if(selected==="supplierAdvance"&&!["cash","bank"].includes(payment.value))payment.value=payment.querySelector('[value="bank"]').disabled?"cash":"bank";
+ else if(payment.selectedOptions[0]?.disabled)payment.value="credit";
+ field("activity").dataset.taxMode=forced?selected:"";
+ const note=$("invoiceCategoryNote");
+ const missingSubcontract=!sale&&selected==="progress"&&!field("account").value;
+ note.hidden=!forced&&!missingSubcontract;
+ note.textContent=missingSubcontract?"حساب 5103 غير مهيأ لتكاليف مقاولي الباطن في دليل هذه الشركة.":selected==="foreignReverse"?"أدخل قيمة فاتورة المورد قبل الضريبة في حقل المبلغ قبل الضريبة. تُحتسب الضريبة محليًا ويُرحّل أصل المبلغ إلى المورد الخارجي.":selected==="supplierAdvance"?"تُحتسب ضريبة 15% تلقائيًا على الدفعة المقدمة. حدد قابلية استرداد الضريبة بعد مراجعة المستند.":"حدد المعاملة: غير خاضع، معفى، أو صفرية محلية. مبلغ الضريبة صفر.";
 }
 function invoiceAccounts(reset=false){
  const sale=field("type").value.startsWith("sale");
- const category=field("vatCategory");
- for(const choice of category.options){choice.disabled=sale?["customs","reverse"].includes(choice.value):choice.value==="export";}
- if(category.selectedOptions[0]?.disabled)category.value="auto";
  const classifier=field("activity"),categories=invoiceCategoryOptions(sale);
  const previousCategory=classifier.value;
  classifier.innerHTML=option("","اختر تصنيف الفاتورة")+options(categories);
  classifier.value=Object.hasOwn(categories,previousCategory)?previousCategory:sale?"sales":"";
  const selected=classifier.value;
  const previous=field("account").value;
- const accounts=state.accounts.filter(account=>invoiceAccountMatches(account,selected,sale)&&selected);
+ const accounts=state.accounts.filter(account=>invoiceAccountMatches(account,selected,sale,state.accounts)&&selected);
  field("account").innerHTML=option("","اختر الحساب")+accounts.map(a=>option(a.code,a.code+" · "+a.name)).join("");
- const suggested=systemAccountCode(state.accounts,sale?"401":selected==="admin"?"510":selected==="inventory"?"120":selected==="direct"||selected==="progress"?"501":"");
+ const suggested=systemAccountCode(state.accounts,sale?"401":selected==="admin"||selected==="nonTax"?"510":selected==="inventory"?"120":selected==="progress"?"5103":selected==="supplierAdvance"?"110405":selected==="direct"||selected==="foreignReverse"?"501":"");
  field("account").value=!reset&&accounts.some(a=>a.code===previous)?previous:accounts.some(a=>a.code===suggested)?suggested:accounts[0]?.code||"";
  field("account").required=true;
  field("center").required=["direct","progress"].includes(selected);
@@ -1432,7 +1525,10 @@ function invoiceAccounts(reset=false){
   const control=field(name);
   control.closest("label").hidden=control.disabled=selected!=="progress";
  }
+ invoiceSpecialAccountField("retentionAccount",!sale&&selected==="progress","210104");
+ invoiceSpecialAccountField("supplierAccount",!sale&&selected==="foreignReverse","210102");
  $("invoiceProgressNote").hidden=selected!=="progress";
+ $("invoiceProgressNote").textContent=sale?"يُحفظ الاستقطاع ومبلغ الدفعات المقدمة مع بيانات المستخلص للمراجعة. تتم تسويتهما المحاسبية من خلال المستندات والقيود المرتبطة.":"يُرحّل محتجز الضمان إلى حساب مقاولي الباطن ويُخصم من مستحق المورد. تُحفظ الدفعات المقدمة للمراجعة.";
  const stock=selected==="inventory"&&!field("type").value.endsWith("Credit");
  $("invoiceStockDetails").hidden=!stock;
  $("invoiceStockDetails").open=stock;
@@ -1445,14 +1541,15 @@ function invoiceAccounts(reset=false){
   if(warehouse&&accounts.some(account=>account.code===warehouse.account))field("account").value=warehouse.account;
  }
  field("account").disabled=false;
- field("recover").disabled=sale;
- for(const mode of ["bank","pos"]){const choice=field("payment").querySelector('option[value="'+mode+'"]');choice.disabled=!accountAvailable(state.accounts.find(account=>account.code===systemAccountCode(state.accounts,mode)));}
+ syncInvoiceCategoryTax(sale,selected,reset||field("activity").dataset.taxMode&&field("activity").dataset.taxMode!==selected);
 }
 function applyCompany(){
  const sale=field("type").value.startsWith("sale");
  $("invoiceCompanyHint").textContent=(sale?"أدخل بيانات العميل. ":"أدخل بيانات المورد. ")+(state.company.name?"المنشأة النشطة: "+state.company.name+".":"أضف اسم منشأتك من قسم «المنشآت والفروع» قبل الترحيل.");
 }
-field("activity").onchange=()=>invoiceAccounts(true);
+field("activity").onchange=()=>{invoiceAccounts(true);checkScan();};
+field("vatCategory").onchange=()=>{if(field("activity").value==="nonTax"){field("taxable").checked=field("vatCategory").value==="zero";invoiceCategoryTaxAmounts("total");checkScan();}};
+for(const name of ["base","total"])field(name).addEventListener("input",()=>invoiceCategoryTaxAmounts(name));
 $("invoiceWarehouse").onchange=()=>invoiceAccounts();
 let invoiceSale=field("type").value.startsWith("sale");
 field("type").onchange=()=>{
@@ -1494,7 +1591,7 @@ function copyPostedInvoiceToInput(entry){
  field("vatCategory").value=doc.vatCategory||"auto";
  field("activity").value=inferInvoiceCategory(doc,state.accounts);
  invoiceAccounts(true);
- for(const name of ["date","original","total","vat","base","center","retention","advance","payment","account"]){
+ for(const name of ["date","original","total","vat","base","center","retention","advance","payment","account","retentionAccount","supplierAccount"]){
   if(doc[name]!=null)field(name).value=doc[name];
  }
  field("description").value=doc.description||"";
@@ -1505,6 +1602,8 @@ function copyPostedInvoiceToInput(entry){
  field("partyVat").value=sale?doc.buyerVat||"":doc.sellerVat||"";
  field("taxable").checked=Boolean(doc.taxable);
  field("recover").checked=Boolean(doc.recover);
+ if(doc.vatCategory)field("vatCategory").value=doc.vatCategory;
+ syncInvoiceCategoryTax(sale,field("activity").value,false);
  setAnalyticButton(invoice.querySelector("[data-analytics]"),doc.analytics);
  $("invoicePreview").replaceChildren();
  checkScan();
@@ -1552,6 +1651,7 @@ function invoiceData(){
  assertNotFuture(doc.date);
  Object.assign(doc,invoiceParties(doc.type,state.company,partyName,partyVat));
  doc.taxable=field("taxable").checked;
+ doc.vatCategory=field("vatCategory").value;doc.payment=field("payment").value;
  doc.recover=!field("recover").disabled&&field("recover").checked;
  doc.analytics=readAnalyticButton(invoice);
  doc.description=doc.description.trim();
@@ -1602,6 +1702,7 @@ function applyQr(raw){
   else field(name).value=value;
  }
  $("invoicePreview").replaceChildren();
+ syncInvoiceCategoryTax(sale,field("activity").value,true);
  checkScan();
  $("scanStage").textContent="راجع الحقول قبل الاعتماد والترحيل.";
  setScanCollapsed(true,true);
@@ -5947,6 +6048,8 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("الإجمالي شامل الضريبة","Total including VAT");
  translations.set("مبلغ الضريبة","VAT amount");
  translations.set("نوع النشاط","Business activity");
+ translations.set("حساب 5103 غير مهيأ لتكاليف مقاولي الباطن في دليل هذه الشركة.","Account 5103 is not configured for subcontractor costs in this company.");
+ for(const [ar,en] of Object.entries({"مستخلص مقاول باطن":"Subcontractor progress billing","دفعة مقدمة لمورد":"Supplier advance payment","مشتريات خارجية / استيراد (احتساب عكسي)":"Foreign purchases / imports (reverse charge)","مصروفات غير خاضعة / معفاة":"Out-of-scope / exempt expenses","حساب محتجز ضمان مقاولي الباطن":"Subcontractor retention account","حساب المورد الخارجي":"Foreign supplier account","اختر حساب محتجز ضمان مقاولي الباطن 210104.":"Select subcontractor retention account 210104.","اختر تصنيف المشتريات الخارجية للاحتساب العكسي.":"Select foreign purchases for reverse charge.","راجع الضريبة بنسبة 15% من المبلغ قبل الضريبة.":"Verify VAT at 15% of the amount before tax.","اختر الصندوق أو البنك للدفعة المقدمة للمورد.":"Select cash or bank for the supplier advance.","اختر حساب المورد الخارجي 210102 والتسوية الآجلة.":"Select foreign supplier account 210102 and credit settlement.","تصنيف المصروفات غير الخاضعة أو المعفاة لا يقبل مبلغ ضريبة.":"Out-of-scope or exempt expenses do not accept VAT.","يُرحّل محتجز الضمان إلى حساب مقاولي الباطن ويُخصم من مستحق المورد. تُحفظ الدفعات المقدمة للمراجعة.":"Retention is posted to the subcontractor retention account and deducted from supplier payable. Advances are saved for review.","أدخل قيمة فاتورة المورد قبل الضريبة في حقل المبلغ قبل الضريبة. تُحتسب الضريبة محليًا ويُرحّل أصل المبلغ إلى المورد الخارجي.":"Enter the supplier invoice value before VAT. VAT is calculated locally and the original amount is posted to the foreign supplier.","تُحتسب ضريبة 15% تلقائيًا على الدفعة المقدمة. حدد قابلية استرداد الضريبة بعد مراجعة المستند.":"15% VAT is calculated automatically on the advance. Select VAT recoverability after reviewing the document.","حدد المعاملة: غير خاضع، معفى، أو صفرية محلية. مبلغ الضريبة صفر.":"Select out of scope, exempt or domestic zero-rated. VAT is zero."}))translations.set(ar,en);
  translations.set("ضريبة المدخلات في سند الصرف تُسجل على حساب مصروف أو تكلفة مباشرة مقابل حساب الصندوق / البنك.","Input VAT on a payment voucher must be recorded against an expense or direct cost and the cash / bank account.");
  for(const [ar,en] of Object.entries({"نوع السند":"Voucher type","قيد عام":"General journal","سند قبض":"Receipt voucher","سند صرف":"Payment voucher","حساب الصندوق / البنك":"Cash / bank account","اختر حساب الصندوق / البنك":"Select cash / bank account","إثبات ضريبة مدخلات":"Record input VAT","ابحث برقم الحساب أو اسمه":"Search account code or name","اختر حسابًا من نتائج البحث.":"Select an account from search results.","اختر حساب الصندوق / البنك للسند.":"Select the voucher cash / bank account.","يجب استخدام حساب الصندوق / البنك المحدد في طرف السند الصحيح.":"Use the selected cash / bank account on the correct voucher side.","إثبات الضريبة متاح فقط في سند الصرف عند تفعيل إثبات ضريبة مدخلات.":"VAT can only be recorded on a payment voucher with input VAT enabled.","أدخل مبلغ الحركة في عمود المبلغ.":"Enter the transaction amount in the Amount column.","تتضمن المسودة ضريبة سابقة. اختر نوع السند لتحديث المعاملة قبل الاعتماد.":"This draft contains prior VAT. Select the voucher type to update it before posting."}))translations.set(ar,en);
  translations.set("يُحفظ الاستقطاع ومبلغ الدفعات المقدمة مع بيانات المستخلص للمراجعة. تتم تسويتهما المحاسبية من خلال المستندات والقيود المرتبطة.","Retention and advance amounts are saved with the progress invoice for review. Settle them using the related documents and journal entries.");

@@ -147,6 +147,14 @@ main .grid>label{min-width:0}main .grid>label :is(select,input:not([type=checkbo
 .journal-grid{min-width:1210px}.journal-grid td:nth-child(7){min-width:0}.journal-grid td:nth-child(9){min-width:10rem}
 .journal-grid :is([data-field="net"],[data-field="gross"],[data-vat]){font-variant-numeric:tabular-nums;text-align:end}
 .journal-grid [data-vat]{background:#f1f6f3;white-space:nowrap}
+.journal-grid[data-tax-visible="false"]{min-width:900px}
+.journal-grid[data-tax-visible="false"] :is([data-column="tax"],[data-column="net"],[data-column="vat"]){display:none}
+.journal-grid [data-account-search]{width:100%;min-width:15rem;font-size:.8rem}
+.journal-grid [data-account-search][readonly]{background:#edf6f0;color:#285643}
+.journal-voucher-options{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-block:10px}
+.journal-voucher-options label{min-width:180px;max-width:320px}
+.journal-voucher-options label:has(input[type=checkbox]){min-width:auto;display:flex;align-items:center;gap:8px;flex-direction:row}
+.journal-voucher-options input[type=checkbox]{min-height:auto;width:auto}
 </style>
 <style>
 body.company-entry{display:block;background:#eaf2ed}
@@ -316,6 +324,11 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>نوع القيد<select name="kind"><option value="normal">قيد يومية</option><option value="adjust">تسوية جردية</option><option value="voucher">مستند</option><option value="journalClose">إقفال</option><option value="invoice" disabled>مستند فاتورة</option><option value="close" disabled>إقفال سنوي آلي</option><option value="payroll" disabled>استحقاق الرواتب</option><option value="payrollPayment" disabled>صرف الرواتب</option><option value="stock" disabled>حركة مخزون</option><option value="depreciation" disabled>إهلاك الأصول الثابتة</option><option value="vatSettlement" disabled>تسوية ضريبة القيمة المضافة</option></select></label>
 <label>نشاط التدفق النقدي<select name="flow"><option value="">دون حركة نقدية</option><option value="operating">تشغيلي</option><option value="investing">استثماري</option><option value="financing">تمويلي</option><option value="transfer">تحويل بين حسابات النقد</option></select></label>
 <label>مرجع الحركة المخزنية<input name="stock" maxlength="100" readonly></label>
+</div>
+<div class="journal-voucher-options">
+<label>نوع السند<select name="voucherType"><option value="">قيد عام</option><option value="receipt">سند قبض</option><option value="payment">سند صرف</option></select></label>
+<label id="journalCashLabel" hidden>حساب الصندوق / البنك<select name="voucherCash"></select></label>
+<label id="journalPettyTaxLabel" hidden><input type="checkbox" name="pettyTax">إثبات ضريبة مدخلات</label>
 </div>
 <p class="muted" id="journalTaxHint"></p>
 <output id="journalPolicy" role="status" hidden></output>
@@ -1692,13 +1705,24 @@ function rowValue(row,basis){
  const vat=grossInput?entered-net:Math.round(net*rate/100);
  return {net,vat,gross:net+vat};
 }
-function rowAccountPolicy(data,row){
+function voucherCashSide(type){return type==="receipt"?"debit":type==="payment"?"credit":"";}
+function voucherCounterAccount(data,doc,account,side){
+ if(doc?.reverseOf&&data.entries.some(entry=>entry.id===doc.reverseOf&&entry.lines.some(line=>line.code===account.code&&line[side==="debit"?"credit":"debit"])))return true;
+ if(doc?.pettyTax)return false;
+ return doc?.voucherType==="receipt"&&side==="credit"&&account.group==="receivable"
+  ||doc?.voucherType==="payment"&&side==="debit"&&["210101","210102","201"].some(code=>chartDescends(data.accounts,account.code,code));
+}
+function journalSideAvailable(data,doc,account,side){
+ return accountAvailable(account)&&(accountDefaults(account).allow_manual_entry||voucherCounterAccount(data,doc,account,side));
+}
+function journalTaxAllowed(doc){return doc.kind==="voucher"&&doc.voucherType==="payment"&&doc.pettyTax===true;}
+function rowAccountPolicy(data,row,doc){
  const sides=[row.debit,row.credit].map(code=>data.accounts.find(account=>account.code===code)).filter(Boolean);
  const groups=new Set(sides.map(account=>account.group));
  const noVat=sides.some(account=>!accountIsCash(account)&&!accountDefaults(account).is_taxable);
  return {
   unavailable:sides.find(account=>!accountAvailable(account)),
-  control:sides.find(account=>!accountDefaults(account).allow_manual_entry),
+  control:sides.find(account=>!journalSideAvailable(data,doc,account,account.code===row.debit?"debit":"credit")&&accountAvailable(account)),
   hard:groups.has("revenue")&&groups.has("equity"),
   rare:groups.has("fixedAsset")&&(groups.has("longLiability")||groups.has("revenue")),
   center:sides.some(account=>account.require_cost_center||account.group==="revenue"||["cost","expense"].includes(account.group)&&accountDefaults(account).ifrs18_category==="operating"),
@@ -1725,6 +1749,15 @@ function validateJournalType(data,doc){
  if(doc.stock&&(doc.kind!=="adjust"||!stock))throw Error("مرجع الحركة متاح لتسوية مرتبطة بالمخزون أو فروقات الجرد.");
  if(isClosing&&(cash||doc.flow))throw Error("قيد الإقفال اليدوي يتطلب أطرافًا غير نقدية ودون حركة نقدية.");
  if((stock||isClosing)&&doc.rows.some(row=>row.tax!=="none"))throw Error("تسويات المخزون وقيود الإقفال تُسجل دون ضريبة.");
+ const side=voucherCashSide(doc.voucherType);
+ if(side){
+  const cash=data.accounts.find(account=>account.code===doc.voucherCash);
+  if(doc.kind!=="voucher"||!accountAvailable(cash,true)||!accountIsCash(cash))throw Error("اختر حساب الصندوق / البنك للسند.");
+  if(meaningfulRows(doc.rows).some(row=>row[side]!==cash.code))throw Error("يجب استخدام حساب الصندوق / البنك المحدد في طرف السند الصحيح.");
+ }
+ const historicReverse=doc.reverseOf&&data.entries.some(entry=>entry.id===doc.reverseOf&&entry.journalDoc?.rows?.some(row=>row.tax!=="none"));
+ if(!historicReverse&&meaningfulRows(doc.rows).some(row=>row.tax!=="none"&&(!journalTaxAllowed(doc)||row.tax!=="input")))throw Error("إثبات الضريبة متاح فقط في سند الصرف عند تفعيل إثبات ضريبة مدخلات.");
+ if(!historicReverse&&doc.rows.some(row=>row.tax==="input"&&(!["cost","expense"].includes(data.accounts.find(account=>account.code===row.debit)?.group)||row.credit!==doc.voucherCash)))throw Error("ضريبة المدخلات في سند الصرف تُسجل على حساب مصروف أو تكلفة مباشرة مقابل حساب الصندوق / البنك.");
 }
 const anomalyMessage="تنبيه محاسبي: هذا القيد يربط بين حسابين غير مترابطين عادةً بدون حركة نقدية. يرجى تأكيد صحة العملية.";
 function journalRowIssue(policy,row,number,withoutCash){
@@ -1736,16 +1769,16 @@ function journalRowIssue(policy,row,number,withoutCash){
  if(withoutCash&&policy.rare&&!String(row.remarks||"").trim())return "اكتب بيانًا يوضح سبب الربط غير المعتاد في السطر "+number+".";
  return "";
 }
-function inspectJournalRows(data,rows){
+function inspectJournalRows(data,rows,doc){
  const withoutCash=cashFlowCase(data.accounts,journalAccountCodes(rows))==="none";
- const policies=rows.map(row=>rowAccountPolicy(data,row));
+ const policies=rows.map(row=>rowAccountPolicy(data,row,doc));
  return {withoutCash,policies,rare:withoutCash&&policies.some(policy=>policy.rare)};
 }
 function validateJournalRows(doc,data){
  assertNotFuture(doc.date);
  if(taxPeriodLocked(data,doc.date)&&doc.rows.some(row=>row.tax&&row.tax!=="none"))throw Error("الفترة الضريبية معتمدة ومقفلة.");
  validateJournalType(data,doc);
- const inspection=inspectJournalRows(data,doc.rows);
+ const inspection=inspectJournalRows(data,doc.rows,doc);
  for(const [index,row] of doc.rows.entries()){
   const issue=journalRowIssue(inspection.policies[index],row,index+1,inspection.withoutCash);
   if(issue)throw Error(issue);
@@ -1839,8 +1872,8 @@ function clipboardRows(text,accounts){
  if(!records.length)throw Error("الحافظة خالية من السطور.");
  return records.map((record,index)=>{
   const cols=record.split("\t").map(value=>value.trim());
-  if(![7,8,9].includes(cols.length))throw Error("عدد أعمدة السطر "+(index+1)+" غير صالح. استخدم ترتيب جدول اليومية أو التنسيق السابق.");
-  const row=Object.fromEntries(journalKeys.map((name,i)=>[name,cols[i]]));
+  if(![6,7,8,9].includes(cols.length))throw Error("عدد أعمدة السطر "+(index+1)+" غير صالح. استخدم ترتيب جدول اليومية أو التنسيق السابق.");
+  const row=cols.length===6?{...blankJournalRow(),center:cols[0],debit:cols[1],credit:cols[2],amount:cols[3],reference:cols[4],remarks:cols[5]}:Object.fromEntries(journalKeys.map((name,i)=>[name,cols[i]]));
   row.tax=Object.hasOwn(aliases,row.tax)?aliases[row.tax]:row.tax;
   row.amount=normalizeDigits(row.amount);
   row.amountBasis="net";
@@ -1892,8 +1925,99 @@ function activeRecord(){
 }
 const journalStatus=()=>activeRecord()?.status||"new";
 const journalLocked=()=>["posted","stopped"].includes(journalStatus());
-const blankJournal=()=>({date:today,memo:"",kind:"normal",flow:"",stock:"",basis:journalSettings().basis,rows:[blankJournalRow()]});
-$("journalHead").innerHTML="<tr>"+Object.values(journalColumns).map(label=>"<th scope='col'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
+const blankJournal=()=>({date:today,memo:"",kind:"normal",flow:"",stock:"",voucherType:"",voucherCash:"",pettyTax:false,basis:journalSettings().basis,rows:[blankJournalRow()]});
+$("journalHead").innerHTML="<tr>"+Object.entries(journalColumns).map(([name,label])=>"<th scope='col' data-column='"+name+"'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
+let journalAccountListId=0;
+function journalVoucherFields(){
+ return {kind:journalFields.namedItem("kind").value,voucherType:journalFields.namedItem("voucherType").value,voucherCash:journalFields.namedItem("voucherCash").value,pettyTax:journalFields.namedItem("pettyTax").checked,reverseOf};
+}
+function journalAccountLabel(account){
+ return account?account.code+" - "+(document.documentElement.lang==="en"&&account.name_en?account.name_en:account.name):"";
+}
+function journalAccountChoices(search,control){
+ const doc=journalVoucherFields(),side=control.dataset.field;
+ const list=search.parentElement.querySelector("datalist");
+ list.replaceChildren();
+ for(const account of state.accounts.filter(account=>journalSideAvailable(state,doc,account,side))){
+  const choice=document.createElement("option");choice.value=journalAccountLabel(account);list.append(choice);
+ }
+}
+function syncJournalAccountSearch(control,refreshChoices=false){
+ const search=control.parentElement.querySelector("[data-account-search]");
+ if(!search)return;
+ if(refreshChoices)journalAccountChoices(search,control);
+ const account=state.accounts.find(item=>item.code===control.value);
+ search.value=journalAccountLabel(account)||control.value;
+ search.title=search.value;search.setCustomValidity("");
+}
+function journalAccountSearch(cell,control,label){
+ const search=document.createElement("input"),list=document.createElement("datalist");
+ search.type="text";search.dataset.accountSearch=control.dataset.field;
+ search.setAttribute("aria-label",label);search.placeholder="ابحث برقم الحساب أو اسمه";search.autocomplete="off";
+ list.id="journalAccountList"+(++journalAccountListId);search.setAttribute("list",list.id);
+ cell.append(search,list);
+ syncJournalAccountSearch(control,true);
+ search.addEventListener("input",()=>{
+  const query=normalizeDigits(search.value.trim()).toLowerCase(),doc=journalVoucherFields();
+  const matches=state.accounts.filter(account=>journalSideAvailable(state,doc,account,control.dataset.field)&&[account.code,account.name,account.name_en,journalAccountLabel(account),account.code+" - "+account.name,account.code+" - "+account.name_en].some(value=>String(value||"").toLowerCase()===query));
+  control.value=query&&matches.length===1?matches[0].code:"";
+  search.setCustomValidity(query&&!control.value?uiText("اختر حسابًا من نتائج البحث."):"");
+  control.dispatchEvent(new Event("change",{bubbles:true}));
+ });
+ search.addEventListener("change",()=>{if(control.value)syncJournalAccountSearch(control);});
+}
+function refreshJournalAccountLanguage(){
+ for(const control of $("journalRows").querySelectorAll('[data-field="debit"],[data-field="credit"]'))syncJournalAccountSearch(control,true);
+}
+function refreshVoucherCashOptions(preferred){
+ const control=journalFields.namedItem("voucherCash"),previous=preferred??control.value;
+ const accounts=state.accounts.filter(account=>accountAvailable(account,true)&&accountIsCash(account));
+ if(journalLocked()&&previous&&!accounts.some(account=>account.code===previous)){const original=state.accounts.find(account=>account.code===previous);if(original)accounts.push(original);}
+ control.innerHTML=option("","اختر حساب الصندوق / البنك")+accounts.map(account=>option(account.code,journalAccountLabel(account))).join("");
+ if(accounts.some(account=>account.code===previous))control.value=previous;
+}
+function syncVoucherUI(fill=false,previousType="",previousCash=""){
+ const doc=journalVoucherFields(),side=voucherCashSide(doc.voucherType),locked=journalLocked(),cash=journalFields.namedItem("voucherCash"),tax=journalFields.namedItem("pettyTax");
+ $("journalCashLabel").hidden=!side;cash.required=Boolean(side);
+ $("journalPettyTaxLabel").hidden=doc.voucherType!=="payment";
+ if(doc.voucherType!=="payment")tax.checked=false;
+ if(!side&&!locked)cash.value="";
+ for(const tr of $("journalRows").rows){
+  const oldSide=voucherCashSide(previousType);
+  if(fill&&!locked&&side){
+   const target=tr.querySelector('[data-field="'+side+'"]');
+   if(oldSide&&oldSide!==side){
+    const old=tr.querySelector('[data-field="'+oldSide+'"]');
+    if(old.value===previousCash){old.value=target.value;syncJournalAccountSearch(old);}
+   }
+   target.value=cash.value;syncJournalAccountSearch(target);
+  }
+  for(const control of tr.querySelectorAll('[data-field="debit"],[data-field="credit"]')){
+   const search=control.parentElement.querySelector("[data-account-search]");
+   search.readOnly=locked||control.dataset.field===side;
+   journalAccountChoices(search,control);
+  }
+ }
+}
+function journalTaxVisibility(rows,normalize=false){
+ const doc=journalVoucherFields(),historic=Boolean(reverseOf)||journalLocked();
+ const allowed=journalTaxAllowed(doc),hasTax=rows.some(row=>row.tax!=="none");
+ const visible=allowed||historic&&hasTax;
+ if(normalize&&!historic&&!allowed){
+  for(const tr of $("journalRows").rows){
+   const row=journalRowData(tr);
+   if(row.tax==="none")continue;
+   const gross=rowValue(row,journalBasis).gross;
+   tr.querySelector('[data-field="tax"]').value="none";
+   tr.dataset.amountBasis="gross";tr.querySelector('[data-field="gross"]').value=row.amount?centsText(gross):"";
+  }
+ }
+ $("journalHead").closest("table").dataset.taxVisible=String(visible);
+ $("journalHead").querySelector('[data-column="gross"]').textContent=visible?"المبلغ شامل الضريبة":"المبلغ";
+ $("journalTaxHint").textContent=visible?"أدخل المبلغ قبل الضريبة أو شاملها. يعتمد الحساب على آخر حقل عدّلته في السطر.":"أدخل مبلغ الحركة في عمود المبلغ.";
+ if(!visible&&hasTax&&!normalize&&!historic)$("journalTaxHint").textContent="تتضمن المسودة ضريبة سابقة. اختر نوع السند لتحديث المعاملة قبل الاعتماد.";
+ return visible;
+}
 function updateJournalAccountTooltip(control){
  const account=state.accounts.find(item=>item.code===control.value);
  control.title=account?account.code+" - "+account.name:"اختر حسابًا";
@@ -1902,21 +2026,19 @@ function renderJournalRow(data){
  const tr=document.createElement("tr");
  tr.dataset.amountBasis=data.amountBasis||journalBasis||"net";
  for(const [name,label] of Object.entries(journalColumns)){
-  const cell=tr.insertCell();
+  const cell=tr.insertCell();cell.dataset.column=name;
   if(name==="vat"){cell.dataset.vat="";continue;}
-  const control=document.createElement(["debit","credit","tax"].includes(name)?"select":"input");
+  const control=document.createElement(name==="tax"?"select":"input");
   control.dataset.field=name;
   control.setAttribute("aria-label",label);
   if(name==="tax")control.innerHTML=options(taxCodes);
-  if(name==="debit"||name==="credit"){
-   setAccountOptions(control,true);
-   if(data[name]&&![...control.options].some(option=>option.value===data[name]))control.add(new Option(data[name]+" - "+accountName(data[name])+" (غير متاح)",data[name]));
-  }
+  if(name==="debit"||name==="credit")control.type="hidden";
   if(name==="net"||name==="gross")control.inputMode="decimal";
   if(name==="center")control.setAttribute("list","costCenterOptions");
   control.value=name==="net"||name==="gross"?(name===tr.dataset.amountBasis?data.amount||"":""):data[name]||"";
   if(name==="debit"||name==="credit")updateJournalAccountTooltip(control);
   cell.append(control);
+  if(name==="debit"||name==="credit")journalAccountSearch(cell,control,label);
   if(name==="center")cell.append(analyticButton(data.analytics));
  }
  const button=document.createElement("button");
@@ -1931,7 +2053,7 @@ function journalRowData(tr){
  const values=Object.fromEntries([...tr.querySelectorAll("[data-field]")].map(control=>[control.dataset.field,control.value.trim()]));
  const {net,gross,...fields}=values;
  const amountBasis=tr.dataset.amountBasis;
- return {...fields,amount:amountBasis==="gross"?gross:net,amountBasis,analytics:readAnalyticButton(tr)};
+ return {...fields,amount:amountBasis==="gross"?gross:net,amountBasis,autoCashSide:voucherCashSide(journalFields.namedItem("voucherType").value),analytics:readAnalyticButton(tr)};
 }
 function updateJournalRowAmounts(tr,row){
  const basis=tr.dataset.amountBasis;
@@ -1950,9 +2072,9 @@ function updateJournalRowAmounts(tr,row){
 function readJournal(){
  const fields=Object.fromEntries(["date","memo","kind","flow","stock"].map(name=>[name,journalFields.namedItem(name).value.trim()]));
  const rows=[...$("journalRows").rows].map(journalRowData);
- return {...fields,basis:journalBasis,reverseOf,rows};
+ return {...fields,...journalVoucherFields(),basis:journalBasis,reverseOf,rows};
 }
-const meaningfulRows=rows=>rows.filter(row=>journalKeys.some(name=>name==="tax"?row.tax!=="none":row[name]));
+const meaningfulRows=rows=>rows.filter(row=>journalKeys.some(name=>name==="tax"?row.tax!=="none":name!==row.autoCashSide&&row[name]));
 const journalDirty=()=>JSON.stringify(readJournal())!==journalBaseline;
 const journalFlowLabels={"":"دون حركة نقدية",operating:"تشغيلي",investing:"استثماري",financing:"تمويلي",transfer:"تحويل بين حسابات النقد"};
 function journalAccountCodes(rows){
@@ -1998,15 +2120,16 @@ function applyAutomaticJournalType(){
  const rows=readJournal().rows;
  const context=journalContext(state.accounts,rows);
  const flow=journalFields.namedItem("flow").value;
- journalFields.namedItem("kind").value=context.type;
+ journalFields.namedItem("kind").value=journalFields.namedItem("voucherType").value?"voucher":context.type;
  applyJournalTypeContext(rows,true);
  if(context.type==="voucher"&&!flow&&cashFlowCase(state.accounts,journalAccountCodes(rows))==="external")syncJournalFlow(rows,"operating");
 }
 function refreshJournalTotals(){
- const rows=readJournal().rows;
+ const doc=readJournal(),rows=doc.rows;
  const context=applyJournalTypeContext(rows);
+ const showTax=journalTaxVisibility(rows);
  syncJournalFlow(rows);
- const {policies,withoutCash,rare}=inspectJournalRows(state,rows);
+ const {policies,withoutCash,rare}=inspectJournalRows(state,rows,doc);
  const issues=[];
  const total={net:0,vat:0};
  rows.forEach((row,i)=>{
@@ -2014,7 +2137,9 @@ function refreshJournalTotals(){
   tr.querySelector('[data-field="center"]').required=policy.center;
   tr.querySelector('[data-field="remarks"]').required=withoutCash&&policy.rare;
   const tax=tr.querySelector('[data-field="tax"]');
-  tax.disabled=policy.blockedVat||context.noTax;
+  const inputExpense=["cost","expense"].includes(state.accounts.find(account=>account.code===row.debit)?.group);
+  tax.disabled=policy.blockedVat||context.noTax||!showTax||!reverseOf&&!journalLocked()&&(!inputExpense||row.credit!==doc.voucherCash);
+  for(const choice of tax.options)choice.disabled=!reverseOf&&!journalLocked()&&choice.value!=="none"&&choice.value!=="input";
   tax.setCustomValidity(uiText(tax.disabled&&row.tax!=="none"?"رمز الضريبة غير مسموح لهذه الحسابات.":""));
   const issue=journalRowIssue(policy,row,i+1,withoutCash);
   if(issue)issues.push(issue);
@@ -2032,14 +2157,16 @@ function refreshJournalTotals(){
  const policyOutput=$("journalPolicy");
  policyOutput.hidden=journalLocked()||!issues.length&&!rare;
  policyOutput.textContent=[...new Set([...issues,...(rare?[anomalyMessage]:[])])].join("\n");
- $("journalTotals").textContent="صافي المبلغ "+money(total.net)+" · الضريبة "+money(total.vat)+" · الإجمالي "+money(total.net+total.vat)+" ر.س";
+ $("journalTotals").textContent=showTax?"صافي المبلغ "+money(total.net)+" · الضريبة "+money(total.vat)+" · الإجمالي "+money(total.net+total.vat)+" ر.س":"الإجمالي "+money(total.net+total.vat)+" ر.س";
 }
 function refreshJournalToolbar(){
  const hasRecords=Boolean(state.entries.length||drafts().length);
  const current=journalStatus(), locked=journalLocked(), posted=current==="posted";
  const balance=updateJournalBalance();
  const disabled={save:locked,delete:!journalId||posted,previous:!hasRecords,next:!hasRecords,suspend:locked,authorize:locked||!balance.ready,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
- const {canLinkStock}=applyJournalTypeContext(readJournal().rows);
+ const doc=readJournal();
+ try{validateJournalType(state,{...doc,rows:meaningfulRows(doc.rows)});}catch{disabled.authorize=true;}
+ const {canLinkStock}=applyJournalTypeContext(doc.rows);
  disabled.stock=!canLinkStock;
  for(const command of ["new","save","delete","suspend","reject","stop","resume","copy","paste","stock","suspendSave"])if(!localPermission("journalCreate"))disabled[command]=true;
  if(!localPermission("journalPost"))disabled.authorize=true;
@@ -2054,10 +2181,14 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  journalBasis=doc.basis;
  const record=activeRecord();
  journalFields.namedItem("number").value=record?.entry?invoiceJournalNumber(record.entry):uiText(id?"مسودة محفوظة":"يُمنح عند الاعتماد");
- for(const name of ["date","memo","kind","stock"])journalFields.namedItem(name).value=doc[name]||"";
+ for(const name of ["date","memo","kind","stock","voucherType"])journalFields.namedItem(name).value=doc[name]||"";
+ refreshVoucherCashOptions(doc.voucherCash||"");
+ journalFields.namedItem("pettyTax").checked=Boolean(doc.pettyTax);
  $("journalRows").replaceChildren();
  (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
- $("journalTaxHint").textContent="أدخل المبلغ قبل الضريبة أو شاملها. يعتمد الحساب على آخر حقل عدّلته في السطر. الحالة: "+journalStates[journalStatus()];
+ syncVoucherUI(!record?.entry);
+ journalFields.namedItem("voucherType").dataset.previous=journalFields.namedItem("voucherType").value;
+ journalFields.namedItem("voucherCash").dataset.previous=journalFields.namedItem("voucherCash").value;
  const invoiceEntry=record?.entry?.kind==="invoice"?record.entry:null;
  $("journalPosting").replaceChildren();
  $("journalPosting").hidden=!invoiceEntry;
@@ -2072,7 +2203,7 @@ function leaveChanges(){
 }
 async function confirmJournalRules(doc){
  validateJournalRows({...doc,anomalyConfirmed:true},state);
- const {rare}=inspectJournalRows(state,doc.rows);
+ const {rare}=inspectJournalRows(state,doc.rows,doc);
  if(rare&&!await showJournalDialog("تأكيد قيد غير معتاد","<p>"+esc(anomalyMessage)+"</p>"))return false;
  doc.anomalyConfirmed=rare;
  validateJournalRows(doc,state);
@@ -2235,7 +2366,7 @@ function journalXml(){
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const journalCommands={
- new:()=>{if(leaveChanges())loadJournal();},
+ new:()=>{if(leaveChanges()){const {voucherType,voucherCash}=journalVoucherFields();loadJournal(voucherType?{...blankJournal(),kind:"voucher",voucherType,voucherCash,memo:voucherType==="receipt"?"سند قبض":"سند صرف"}:blankJournal());}},
  save:()=>storeDraft(journalStatus()==="suspended"?"suspended":"draft"),
  delete:()=>{requireLocalPermission("journalCreate");if(confirmLocalized("حذف المسودة نهائيًا؟")){save({...state,journalDrafts:drafts().filter(record=>record.id!==journalId)});loadJournal();}},
  previous:()=>navigateJournal(-1),next:()=>navigateJournal(1),
@@ -2251,7 +2382,10 @@ const journalCommands={
    const {net,vat,gross}=rowValue(row,doc.basis);
    return [row.center,row.debit,row.credit,taxCodes[row.tax],centsText(net),centsText(vat),centsText(gross),row.reference,row.remarks].map(clean).join("\t");
   });
-  const clipboard=[Object.values(journalColumns).join("\t"),...rows].join("\n");
+  const showTax=$("journalHead").closest("table").dataset.taxVisible==="true";
+  const compact=values=>values.split("\t").filter((_,index)=>![3,4,5].includes(index)).join("\t");
+  const header=Object.values(journalColumns).join("\t");
+  const clipboard=[showTax?header:compact(header).replace("المبلغ شامل الضريبة","المبلغ"),...(showTax?rows:rows.map(compact))].join("\n");
   try{await navigator.clipboard.writeText(clipboard);}
   catch{await showJournalDialog("نسخ سطور اليومية",'<textarea aria-label="سطور اليومية" readonly>'+esc(clipboard)+'</textarea>');return;}
   status("نُسخت السطور إلى الحافظة.");
@@ -2259,9 +2393,11 @@ const journalCommands={
  paste:async()=>{
   if(!await showJournalDialog("لصق سطور اليومية",'<p>ألصق جدولًا مفصولًا بعلامات Tab حسب ترتيب أعمدة اليومية. استخدم رمز الحساب أو اسمه المطابق.</p><label>السطور<textarea id="journalPaste"></textarea></label>'))return;
   const text=$("journalPaste").value;
-  for(const row of clipboardRows(text,state.accounts))renderJournalRow(row);
+  const imported=clipboardRows(text,state.accounts);
+  if(imported.some(row=>row.tax!=="none"&&(!journalTaxAllowed(journalVoucherFields())||row.tax!=="input")))throw Error("إثبات الضريبة متاح فقط في سند الصرف عند تفعيل إثبات ضريبة مدخلات.");
+  for(const row of imported)renderJournalRow(row);
   for(const tr of [...$("journalRows").rows])if(![...tr.querySelectorAll("[data-field]")].some(control=>control.dataset.field==="tax"?control.value!=="none":control.value))tr.remove();
-  applyAutomaticJournalType();refreshJournalTotals();refreshJournalToolbar();
+  syncVoucherUI(true);applyAutomaticJournalType();refreshJournalTotals();refreshJournalToolbar();
  },
  posting:postingDetails,
  stock:async()=>{
@@ -2274,7 +2410,7 @@ const journalCommands={
   requireLocalPermission("journalReverse");
   const entry=activeRecord().entry, source=journalDocument(entry);
   const taxReverse={input:"inputReverse",output:"outputReverse",inputReverse:"input",outputReverse:"output"};
-  loadJournal({...source,date:today,memo:"عكس القيد "+entry.id+" · "+entry.memo,kind:editableJournalTypes.has(entry.kind)?entry.kind:"normal",stock:"",reverseOf:entry.id,rows:source.rows.map(row=>({...row,debit:row.credit,credit:row.debit,tax:taxReverse[row.tax]||row.tax}))},null,true);
+  loadJournal({...source,date:today,memo:"عكس القيد "+entry.id+" · "+entry.memo,kind:editableJournalTypes.has(entry.kind)?entry.kind:"normal",stock:"",voucherType:source.voucherType==="receipt"?"payment":source.voucherType==="payment"?"receipt":"",voucherCash:source.voucherCash||"",pettyTax:false,reverseOf:entry.id,rows:source.rows.map(row=>({...row,debit:row.credit,credit:row.debit,tax:taxReverse[row.tax]||row.tax}))},null,true);
   status("أُعدّ القيد العكسي. اعتمده بعد مراجعة التاريخ والمبالغ.");
  },
  xml:journalXml,
@@ -2305,23 +2441,33 @@ journalMore.append(journalMoreTitle,journalMoreItems);$("journalToolbar").append
 journal.onsubmit=event=>event.preventDefault();
 journal.addEventListener("input",event=>{
  const fieldName=event.target.dataset.field;
- if(fieldName==="debit"||fieldName==="credit"||event.target===journalFields.namedItem("kind"))return;
+ if(fieldName==="debit"||fieldName==="credit"||event.target.hasAttribute("data-account-search")||["kind","voucherType","voucherCash","pettyTax"].includes(event.target.name))return;
  if(fieldName==="net"||fieldName==="gross")event.target.closest("tr").dataset.amountBasis=fieldName;
  refreshJournalTotals();refreshJournalToolbar();
 });
 function suggestTemplateTax(tr){
- const row=journalRowData(tr);
- if(!row.debit||!row.credit||row.tax!=="none")return;
- const debit=state.accounts.find(account=>account.code===row.debit),credit=state.accounts.find(account=>account.code===row.credit);
- if(!debit||!credit||rowAccountPolicy(state,row).blockedVat||applyJournalTypeContext(readJournal().rows).noTax)return;
- const revenue=credit.group==="revenue"?credit:null;
- const expense=["cost","expense","fixedAsset","currentAsset"].includes(debit.group)?debit:null;
- const account=revenue||expense;
- const suggestion=account?.tax_default==="standard"?(revenue?"output":"input"):["zero","exempt"].includes(account?.tax_default)?account.tax_default:null;
- if(suggestion)tr.querySelector('[data-field="tax"]').value=suggestion;
+ const doc=readJournal(),row=journalRowData(tr);
+ if(!journalTaxAllowed(doc)||!row.debit||!row.credit||row.tax!=="none")return;
+ const debit=state.accounts.find(account=>account.code===row.debit);
+ if(["cost","expense"].includes(debit?.group)&&debit.tax_default==="standard"&&!rowAccountPolicy(state,row,doc).blockedVat)tr.querySelector('[data-field="tax"]').value="input";
 }
 journal.addEventListener("change",event=>{
  const name=event.target.dataset.field;
+ const target=event.target,kind=journalFields.namedItem("kind"),type=journalFields.namedItem("voucherType"),cash=journalFields.namedItem("voucherCash"),tax=journalFields.namedItem("pettyTax");
+ if(target===type||target===cash||target===tax){
+  const previousType=type.dataset.previous||"",previousCash=cash.dataset.previous||"";
+  if(type.value)kind.value="voucher";
+  if(target===type&&!type.value)kind.value=journalContext(state.accounts,readJournal().rows).type;
+  syncVoucherUI(true,previousType,previousCash);
+  type.dataset.previous=type.value;cash.dataset.previous=cash.value;
+  journalTaxVisibility(readJournal().rows,true);
+  if(target===tax&&tax.checked)for(const tr of $("journalRows").rows)suggestTemplateTax(tr);
+  refreshJournalTotals();refreshJournalToolbar();return;
+ }
+ if(target===kind){
+  if(kind.value!=="voucher"){type.value="";tax.checked=false;syncVoucherUI();type.dataset.previous="";cash.dataset.previous="";}
+  journalTaxVisibility(readJournal().rows,true);
+ }
  if(name==="debit"||name==="credit"){
   updateJournalAccountTooltip(event.target);
   applyAutomaticJournalType();
@@ -2334,6 +2480,7 @@ journal.addEventListener("change",event=>{
 function addJournalRow(){
  if(journalLocked()||$("journalFields").disabled)return;
  renderJournalRow(blankJournalRow());
+ syncVoucherUI(true);
  refreshJournalTotals();refreshJournalToolbar();
  $("journalRows").lastElementChild.querySelector('[data-field="center"]').focus();
 }
@@ -5395,7 +5542,7 @@ function openTopRoute(section,area,mode){
  $("nav").querySelector('[aria-controls="'+section+'"]').click();
  if(section==="invoice"&&mode&&field("type").value!==mode){field("type").value=mode;field("type").onchange();}
  if(section==="trade")$("trade").classList.toggle("trade-ledger-only",mode==="ledger");
- if(section==="journal"&&(mode==="receipt"||mode==="payment"))loadJournal({...blankJournal(),kind:"voucher",memo:mode==="receipt"?"سند قبض":"سند صرف"});
+ if(section==="journal"&&(mode==="receipt"||mode==="payment"))loadJournal({...blankJournal(),kind:"voucher",voucherType:mode,memo:mode==="receipt"?"سند قبض":"سند صرف"});
  if(section==="journal"&&mode==="adjustment")loadJournal({...blankJournal(),kind:"adjust"});
  renderTopNavigation(section);
  return true;
@@ -5800,6 +5947,8 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("الإجمالي شامل الضريبة","Total including VAT");
  translations.set("مبلغ الضريبة","VAT amount");
  translations.set("نوع النشاط","Business activity");
+ translations.set("ضريبة المدخلات في سند الصرف تُسجل على حساب مصروف أو تكلفة مباشرة مقابل حساب الصندوق / البنك.","Input VAT on a payment voucher must be recorded against an expense or direct cost and the cash / bank account.");
+ for(const [ar,en] of Object.entries({"نوع السند":"Voucher type","قيد عام":"General journal","سند قبض":"Receipt voucher","سند صرف":"Payment voucher","حساب الصندوق / البنك":"Cash / bank account","اختر حساب الصندوق / البنك":"Select cash / bank account","إثبات ضريبة مدخلات":"Record input VAT","ابحث برقم الحساب أو اسمه":"Search account code or name","اختر حسابًا من نتائج البحث.":"Select an account from search results.","اختر حساب الصندوق / البنك للسند.":"Select the voucher cash / bank account.","يجب استخدام حساب الصندوق / البنك المحدد في طرف السند الصحيح.":"Use the selected cash / bank account on the correct voucher side.","إثبات الضريبة متاح فقط في سند الصرف عند تفعيل إثبات ضريبة مدخلات.":"VAT can only be recorded on a payment voucher with input VAT enabled.","أدخل مبلغ الحركة في عمود المبلغ.":"Enter the transaction amount in the Amount column.","تتضمن المسودة ضريبة سابقة. اختر نوع السند لتحديث المعاملة قبل الاعتماد.":"This draft contains prior VAT. Select the voucher type to update it before posting."}))translations.set(ar,en);
  translations.set("يُحفظ الاستقطاع ومبلغ الدفعات المقدمة مع بيانات المستخلص للمراجعة. تتم تسويتهما المحاسبية من خلال المستندات والقيود المرتبطة.","Retention and advance amounts are saved with the progress invoice for review. Settle them using the related documents and journal entries.");
  for(const [ar,en] of Object.entries({"تصنيف الفاتورة / طبيعة التوريد":"Invoice category / supply type","اختر تصنيف الفاتورة":"Select invoice category","مشتريات مخزنية (توريد للمستودع)":"Inventory purchases (warehouse supply)","تكاليف تشغيل / مشاريع مباشرة":"Direct operating / project costs","مصروفات عمومية وإدارية":"General and administrative expenses","شراء أصول ثابتة":"Fixed asset purchases","مستخلص أعمال / مقاولات":"Contracting / progress billing","مبيعات خدمات / إيرادات":"Service sales / revenue","مبيعات أصناف مخزنية":"Inventory item sales","مبلغ الدفعات المقدمة":"Advance payment amount","اختر تصنيف الفاتورة.":"Select an invoice category.","اختر حسابًا مناسبًا لتصنيف الفاتورة.":"Select an account appropriate to the invoice category.","مركز التكلفة إلزامي لهذا التصنيف.":"A cost center is required for this category.","اختر الصنف والمستودع وأدخل الكمية.":"Select the item and warehouse and enter quantity.","حجز الضمان والدفعات المقدمة متاحان للمستخلصات.":"Retention and advances are available for progress billing.","مجموع الاستقطاع والدفعات المقدمة يتجاوز إجمالي الفاتورة.":"Retention and advances exceed the invoice total.","أكمل رقم البائع الضريبي.":"Complete the seller VAT number."}))translations.set(ar,en);
  translations.set("رقم المستند","Document number");
@@ -6960,6 +7109,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
   document.title = language === "en" ? "Daftar | Invoicing and Accounting" : "دفتر | الفواتير والمحاسبة";
   for (const select of switches) select.value = language;
   render(document.body);
+  refreshJournalAccountLanguage();refreshVoucherCashOptions();
   const entryNumber=journalFields.namedItem("number");
   for(const label of ["يُمنح عند الاعتماد","مسودة محفوظة"])if([label,translations.get(label)].includes(entryNumber.value))entryNumber.value=language==="en"?translations.get(label):label;
   const party=scanDirectoryParty(field("partyVat").value.trim(),field("type").value.startsWith("sale"));

@@ -157,6 +157,11 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
 .journal-grid[data-tax-visible="false"] :is([data-column="tax"],[data-column="net"],[data-column="vat"]){display:none}
 .journal-grid [data-account-search]{width:100%;min-width:15rem;font-size:.8rem}
 .journal-grid [data-account-search][readonly]{background:#edf6f0;color:#285643}
+.journal-account-menu{position:fixed;z-index:3000;box-sizing:border-box;max-height:220px;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;background:#fff;border:1px solid #bacfc4;border-radius:8px;box-shadow:0 8px 22px #183f2d24;padding:0}
+.journal-account-menu .journal-account-option{display:block;width:100%;height:36px;min-height:36px;box-sizing:border-box;border:0;border-radius:0;background:#fff;padding:0 9px;text-align:start;font-size:.8rem;line-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#183f2d}
+.journal-account-menu .journal-account-option:is(:hover,[data-active="true"]){background:#e4f3e8;color:#125840}
+.journal-account-menu .journal-account-option[aria-selected="true"]{font-weight:700}
+.journal-account-menu .journal-account-empty{margin:0;padding:10px;font-size:.8rem;color:#526d63}
 .journal-voucher-options{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-block:10px}
 .journal-voucher-options label{min-width:180px;max-width:320px}
 .journal-voucher-options label:has(input[type=checkbox]){min-width:auto;display:flex;align-items:center;gap:8px;flex-direction:row}
@@ -2460,45 +2465,145 @@ const journalStatus=()=>activeRecord()?.status||"new";
 const journalLocked=()=>["posted","stopped"].includes(journalStatus());
 const blankJournal=()=>({date:today,memo:"",kind:"normal",flow:"",stock:"",voucherType:"",voucherCash:"",pettyTax:false,basis:journalSettings().basis,rows:[blankJournalRow()]});
 $("journalHead").innerHTML="<tr>"+Object.entries(journalColumns).map(([name,label])=>"<th scope='col' data-column='"+name+"'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
-let journalAccountListId=0;
+let activeJournalAccountMenu=null;
+const journalAccountMenu=document.createElement("div");
+journalAccountMenu.id="journalAccountMenu";journalAccountMenu.className="journal-account-menu";journalAccountMenu.setAttribute("role","listbox");journalAccountMenu.hidden=true;document.body.append(journalAccountMenu);
 function journalVoucherFields(){
  return {kind:journalFields.namedItem("kind").value,voucherType:journalFields.namedItem("voucherType").value,voucherCash:journalFields.namedItem("voucherCash").value,pettyTax:journalFields.namedItem("pettyTax").checked,reverseOf};
 }
 function journalAccountLabel(account){
  return account?account.code+" - "+(document.documentElement.lang==="en"&&account.name_en?account.name_en:account.name):"";
 }
+function journalSearchKey(value){return normalizeDigits(String(value??"").normalize("NFKC")).toLowerCase().replace(/[\u064B-\u065F\u0640]/g,"").trim();}
+function journalAccountSearchValues(account){
+ return [account.code,account.name,account.name_en,journalAccountLabel(account),account.code+" - "+account.name,account.name_en?account.code+" - "+account.name_en:""].map(journalSearchKey);
+}
+function journalAccountResults(control,query=""){
+ const doc=journalVoucherFields(),terms=journalSearchKey(query).split(/\s+/).filter(Boolean);
+ return state.accounts.filter(account=>journalSideAvailable(state,doc,account,control.dataset.field)&&terms.every(term=>journalAccountSearchValues(account).some(value=>value.includes(term))));
+}
+function closeJournalAccountMenu(){
+ const current=activeJournalAccountMenu;
+ if(current){current.search.setAttribute("aria-expanded","false");current.search.removeAttribute("aria-activedescendant");}
+ activeJournalAccountMenu=null;journalAccountMenu.hidden=true;journalAccountMenu.replaceChildren();
+}
+function positionJournalAccountMenu(){
+ const current=activeJournalAccountMenu;
+ if(!current)return;
+ const {search}=current;
+ if(!search.isConnected||search.readOnly||search.matches(":disabled")||!search.getClientRects().length){closeJournalAccountMenu();return;}
+ const rect=search.getBoundingClientRect(),scroller=search.closest(".scroll")?.getBoundingClientRect();
+ if(rect.bottom<=0||rect.top>=window.innerHeight||rect.right<=0||rect.left>=window.innerWidth||scroller&&(rect.bottom<=scroller.top||rect.top>=scroller.bottom||rect.right<=scroller.left||rect.left>=scroller.right)){closeJournalAccountMenu();return;}
+ const below=window.innerHeight-rect.bottom-4,above=rect.top-4,desired=Math.min(218,journalAccountMenu.children.length*36+2);
+ const upward=below<desired&&above>below,available=upward?above:below;
+ if(available<24){closeJournalAccountMenu();return;}
+ journalAccountMenu.style.width=rect.width+"px";
+ journalAccountMenu.style.maxHeight=Math.min(220,218,available)+"px";
+ journalAccountMenu.style.left=rect.left+"px";
+ journalAccountMenu.style.top=upward?Math.max(4,rect.top-2-journalAccountMenu.getBoundingClientRect().height)+"px":rect.bottom+2+"px";
+}
+function highlightJournalAccount(index,scroll=false){
+ const current=activeJournalAccountMenu;
+ if(!current||!current.results.length)return;
+ current.index=Math.max(0,Math.min(index,current.results.length-1));
+ for(const [i,button] of Array.from(journalAccountMenu.querySelectorAll("[role=option]")).entries()){
+  button.dataset.active=String(i===current.index);
+ }
+ const selected=journalAccountMenu.querySelectorAll("[role=option]")[current.index];
+ if(selected){current.search.setAttribute("aria-activedescendant",selected.id);if(scroll)selected.scrollIntoView({block:"nearest"});}
+}
+function chooseJournalAccount(account){
+ const current=activeJournalAccountMenu;
+ if(!current)return;
+ const {search,control}=current;
+ if(!journalAccountResults(control).some(item=>item.code===account.code)){closeJournalAccountMenu();return;}
+ control.value=account.code;search.value=journalAccountLabel(account);search.title=search.value;search.setCustomValidity("");
+ closeJournalAccountMenu();
+ control.dispatchEvent(new Event("change",{bubbles:true}));
+ search.focus({preventScroll:true});
+}
+function openJournalAccountMenu(search,control,query=""){
+ if(search.readOnly||search.matches(":disabled")||journalLocked())return;
+ if(activeJournalAccountMenu?.search!==search)closeJournalAccountMenu();
+ const results=journalAccountResults(control,query);
+ activeJournalAccountMenu={search,control,query,results,index:-1};
+ search.setAttribute("aria-expanded","true");search.removeAttribute("aria-activedescendant");
+ journalAccountMenu.replaceChildren();
+ for(const [index,account] of results.entries()){
+  const button=document.createElement("button");
+  button.type="button";button.className="journal-account-option";button.id="journalAccountOption-"+index;
+  button.setAttribute("role","option");button.setAttribute("aria-selected",String(control.value===account.code));button.tabIndex=-1;
+  button.textContent=journalAccountLabel(account);button.title=button.textContent;
+  button.addEventListener("mousedown",event=>event.preventDefault());
+  button.addEventListener("click",()=>chooseJournalAccount(account));journalAccountMenu.append(button);
+ }
+ if(!results.length){const empty=document.createElement("p");empty.className="journal-account-empty";empty.textContent="لا توجد حسابات مطابقة.";journalAccountMenu.append(empty);}
+ journalAccountMenu.hidden=false;journalAccountMenu.scrollTop=0;
+ positionJournalAccountMenu();
+ const chosen=results.findIndex(account=>account.code===control.value);
+ if(chosen>=0)highlightJournalAccount(chosen,true);
+ else if(query&&results.length)highlightJournalAccount(0);
+}
 function journalAccountChoices(search,control){
- const doc=journalVoucherFields(),side=control.dataset.field;
- const list=search.parentElement.querySelector("datalist");
- list.replaceChildren();
- for(const account of state.accounts.filter(account=>journalSideAvailable(state,doc,account,side))){
-  const choice=document.createElement("option");choice.value=journalAccountLabel(account);list.append(choice);
+ if(activeJournalAccountMenu?.search===search){
+  if(search.readOnly||search.matches(":disabled"))closeJournalAccountMenu();
+  else openJournalAccountMenu(search,control,activeJournalAccountMenu.query);
  }
 }
 function syncJournalAccountSearch(control,refreshChoices=false){
  const search=control.parentElement.querySelector("[data-account-search]");
  if(!search)return;
- if(refreshChoices)journalAccountChoices(search,control);
  const account=state.accounts.find(item=>item.code===control.value);
  search.value=journalAccountLabel(account)||control.value;
  search.title=search.value;search.setCustomValidity("");
+ if(refreshChoices&&activeJournalAccountMenu?.search===search)closeJournalAccountMenu();
 }
 function journalAccountSearch(cell,control,label){
- const search=document.createElement("input"),list=document.createElement("datalist");
+ const search=document.createElement("input");
  search.type="text";search.dataset.accountSearch=control.dataset.field;
  search.setAttribute("aria-label",label);search.placeholder="ابحث برقم الحساب أو اسمه";search.autocomplete="off";
- list.id="journalAccountList"+(++journalAccountListId);search.setAttribute("list",list.id);
- cell.append(search,list);
+ search.setAttribute("role","combobox");search.setAttribute("aria-autocomplete","list");search.setAttribute("aria-controls",journalAccountMenu.id);search.setAttribute("aria-expanded","false");
+ cell.append(search);
  syncJournalAccountSearch(control,true);
+ search.addEventListener("click",()=>{
+  const account=state.accounts.find(item=>item.code===control.value);
+  const query=account&&journalAccountSearchValues(account).includes(journalSearchKey(search.value))?"":search.value;
+  openJournalAccountMenu(search,control,query);
+ });
  search.addEventListener("input",()=>{
-  const query=normalizeDigits(search.value.trim()).toLowerCase(),doc=journalVoucherFields();
-  const matches=state.accounts.filter(account=>journalSideAvailable(state,doc,account,control.dataset.field)&&[account.code,account.name,account.name_en,journalAccountLabel(account),account.code+" - "+account.name,account.code+" - "+account.name_en].some(value=>String(value||"").toLowerCase()===query));
+  const query=journalSearchKey(search.value);
+  const matches=journalAccountResults(control,query).filter(account=>journalAccountSearchValues(account).includes(query));
+  const previous=control.value;
   control.value=query&&matches.length===1?matches[0].code:"";
   search.setCustomValidity(query&&!control.value?uiText("اختر حسابًا من نتائج البحث."):"");
-  control.dispatchEvent(new Event("change",{bubbles:true}));
+  if(previous!==control.value)control.dispatchEvent(new Event("change",{bubbles:true}));
+  openJournalAccountMenu(search,control,search.value);
  });
  search.addEventListener("change",()=>{if(control.value)syncJournalAccountSearch(control);});
+ search.addEventListener("keydown",event=>{
+  if(search.readOnly||search.matches(":disabled"))return;
+  const current=activeJournalAccountMenu?.search===search?activeJournalAccountMenu:null;
+  if(event.key==="Escape"&&current){event.preventDefault();closeJournalAccountMenu();return;}
+  if(event.key==="Tab"){if(current)closeJournalAccountMenu();return;}
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+   event.preventDefault();
+   if(!current){openJournalAccountMenu(search,control,control.value?"":search.value);if(activeJournalAccountMenu)highlightJournalAccount(event.key==="ArrowDown"?0:activeJournalAccountMenu.results.length-1,true);}
+   else highlightJournalAccount(current.index+(event.key==="ArrowDown"?1:-1),true);
+  }else if(event.key==="Enter"&&current){
+   event.preventDefault();
+   if(current.index>=0)chooseJournalAccount(current.results[current.index]);
+   else if(control.value)closeJournalAccountMenu();
+  }
+ });
 }
+document.addEventListener("pointerdown",event=>{
+ if(activeJournalAccountMenu&&event.target!==activeJournalAccountMenu.search&&!journalAccountMenu.contains(event.target))closeJournalAccountMenu();
+});
+document.addEventListener("focusin",event=>{
+ if(activeJournalAccountMenu&&event.target!==activeJournalAccountMenu.search&&!journalAccountMenu.contains(event.target))closeJournalAccountMenu();
+});
+window.addEventListener("resize",positionJournalAccountMenu);
+document.addEventListener("scroll",event=>{if(!journalAccountMenu.contains(event.target))positionJournalAccountMenu();},true);
 function refreshJournalAccountLanguage(){
  for(const control of $("journalRows").querySelectorAll('[data-field="debit"],[data-field="credit"]'))syncJournalAccountSearch(control,true);
 }
@@ -2717,6 +2822,7 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  for(const name of ["date","memo","kind","stock","voucherType"])journalFields.namedItem(name).value=doc[name]||"";
  refreshVoucherCashOptions(doc.voucherCash||"");
  journalFields.namedItem("pettyTax").checked=Boolean(doc.pettyTax);
+ closeJournalAccountMenu();
  $("journalRows").replaceChildren();
  (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
  syncVoucherUI(!record?.entry);
@@ -6525,6 +6631,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("الإجمالي شامل الضريبة","Total including VAT");
  translations.set("مبلغ الضريبة","VAT amount");
  translations.set("نوع النشاط","Business activity");
+ translations.set("لا توجد حسابات مطابقة.","No matching accounts.");
  for(const [ar,en] of Object.entries({"إظهار الإعدادات المتقدمة":"Show advanced settings","الفئة / التصنيف":"Category / classification","معاملة مختلطة":"Mixed VAT treatment","غير محدد":"Not specified","اختر فئة تابعة للحساب الرئيسي.":"Select a category within the parent account family."}))translations.set(ar,en);
  translations.set("الحساب الأصلي","Original account");
  for(const [ar,en] of Object.entries({"مرتجع أصناف / بضاعة":"Returned items / goods","خصم مسموح به / تعديل سعر":"Sales discount / price adjustment","تعديل / إلغاء خدمة أو مستخلص":"Service or progress billing reduction / cancellation","مردودات ومسموحات المبيعات":"Sales returns and allowances","خصومات مسموح بها":"Sales discounts allowed","ابحث برقم الفاتورة أو اسم العميل":"Search by invoice number or customer name","اختر فاتورة مبيعات أصلية مرحلة من نتائج البحث.":"Select a posted original sales invoice from the search results.","لا توجد فواتير مبيعات مرحلة للربط.":"No posted sales invoices available for linking.","بيانات العميل يجب أن تطابق الفاتورة الأصلية.":"Customer details must match the original invoice.","المعاملة الضريبية يجب أن تطابق الفاتورة الأصلية.":"VAT treatment must match the original invoice.","لا توجد حركة صرف مخزنية مرتبطة بالفاتورة الأصلية.":"No inventory issue is linked to the original invoice.","راجع حساب تكلفة البضاعة المباعة والمخزون المرتبطين بالفاتورة الأصلية.":"Check original COGS and inventory accounts.","مبلغ الإشعار يتجاوز الدفعة المقدمة غير المستخدمة.":"Credit note exceeds the unused customer advance.","استخدم مرتجع الأصناف أو تعديل السعر للفاتورة المخزنية.":"Use a return or price adjustment for an inventory invoice.","راجع قيمة الضمان والدفعات المقدمة المرتبطة بالفاتورة.":"Check the retention and advance values linked to the invoice.","تُعكس الدفعة المقدمة على حساب الالتزام الأصلي 210206.":"The customer advance is reversed against its original liability account 210206."}))translations.set(ar,en);

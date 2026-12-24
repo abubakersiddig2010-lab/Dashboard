@@ -222,7 +222,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <section id="invoice">
 <div class="row"><h2>استيراد فاتورة</h2><button id="openInvoiceLookup" type="button">بحث عن فاتورة</button></div>
 <p class="section-intro">اقرأ بيانات الفاتورة من صورة أو أدخلها يدويًا، ثم راجع القيد قبل الترحيل.</p>
-<div class="row"><label>صندوق المراجعة المحلي<select id="scanInbox"></select></label><button id="scanOpen" type="button">فتح المسودة</button><button id="scanDiscard" type="button">استبعاد المسودة</button></div>
+<div class="row"><button id="newInvoice" class="primary" type="button"><span aria-hidden="true">+</span> <span>فاتورة جديدة</span></button><label>صندوق المراجعة المحلي<select id="scanInbox"></select></label><button id="scanOpen" type="button">فتح المسودة</button><button id="scanDiscard" type="button">استبعاد المسودة</button></div>
+<div class="row" id="invoicePosted" role="status" hidden></div>
 <div class="invoice-source" id="scanCard" data-collapsed="false">
 <div class="scan-card-header"><h3>مسح الفاتورة</h3><button id="scanToggle" class="scan-toggle" type="button" aria-expanded="true" aria-controls="scanContent"><span id="scanToggleLabel">إخفاء المسح</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button></div>
 <div id="scanContent" class="scan-card-content"><div class="scan-card-inner">
@@ -2179,16 +2180,14 @@ invoice.onsubmit=action(()=>{
  const entry={...invoiceEntry(state,doc),id:nextId(state)};
  const stock=inventoryInvoice(stockData(),doc,entry,fields);
  save({...state,...(doc.type==="saleCredit"?{accounts:salesCreditChart(state.accounts)}:{}),entries:[...state.entries,...stock.entries],...(fields.item?{inventory:stock.data}:{}),...(scanSelected?{scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)}:{})});
- scanSelected=null;refreshScanInbox();
- if(linkedCreditMode()){purchaseCreditOriginalId=null;field("original").value="";field("activity").value="";for(const name of ["partyName","partyVat","number","base","total","vat"])field(name).value="";field("recover").checked=false;field("taxable").checked=false;}
- for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";
+ status("تم اعتماد المستند وترحيل القيد.");
  renderStock();
- $("invoicePreview").innerHTML=stock.entries.map(entryLines).join("");
+ resetInvoiceInput();
  const open=document.createElement("button");
  open.type="button";open.textContent="فتح القيد";
  open.onclick=()=>openPostedJournal(entry);
- $("invoicePreview").append(open);
- status("تم اعتماد المستند وترحيل القيد.");
+ $("invoicePosted").hidden=false;
+ $("invoicePosted").append(uiText("تم اعتماد المستند وترحيل القيد."),open);
 });
 function invoiceImportValues(data,sale){
  const {seller,sellerVat,buyer,buyerVat,...values}=data;
@@ -5091,6 +5090,56 @@ $("analyticTo").value=today;
 for(const id of ["analyticReportList","analyticReportCenter","analyticFrom","analyticTo"])$(id).onchange=renderAnalyticReport;
 field("center").closest("label").append(analyticButton());
 let scanSelected=null,scanning=false;
+let invoiceBaseline,invoiceGeneration=0;
+function invoiceSnapshot(){
+ const inputs=Array.from(invoice.querySelectorAll("input,select,textarea"),control=>
+  [control.name||control.id,control.type==="checkbox"?control.checked:control.value,control.validity.badInput]);
+ return JSON.stringify([inputs,readAnalyticButton(invoice),$("qr").value,$("ocrText").value,$("image").value]);
+}
+function clearInvoicePosted(){
+ $("invoicePosted").replaceChildren();
+ $("invoicePosted").hidden=true;
+}
+function resetInvoiceInput(){
+ invoiceGeneration++;
+ stopCamera();
+ scanSelected=null;
+ purchaseCreditOriginalId=null;
+ refreshScanInbox();
+ $("scanInbox").value="";
+ for(const id of ["image","qr","ocrText"])$(id).value="";
+ $("scanStage").textContent="";
+ $("invoiceDrop").classList.remove("drag-over");
+ $("qr").closest("details").open=false;
+ $("scanItems").open=false;
+ for(const id of ["scanImage","scanPageNav","scanItems","ocrBox"])$(id).hidden=true;
+ $("scanPreviewImage").removeAttribute("src");
+ for(const id of ["scanCaption","scanItemRows","invoicePreview","purchaseCreditOriginals","purchaseCreditStatus"])$(id).replaceChildren();
+ for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();
+ clearInvoicePosted();
+ setScanCollapsed(false);
+ invoice.reset();
+ delete invoice.dataset.amountBasis;
+ field("date").value=field("date").max=todayInRiyadh();
+ field("date").setCustomValidity("");
+ field("type").value=invoiceModule==="sales"?"sale":"purchase";
+ field("activity").value="";
+ field("specialTreatment").value="normal";
+ field("creditAction").value="";
+ field("payment").value="credit";
+ field("vatCategory").value="auto";
+ setAnalyticButton(invoice.querySelector("[data-analytics]"));
+ $("invoiceCogs").value=systemAccountCode(state.accounts,"501");
+ field("type").onchange();
+ invoiceBaseline=invoiceSnapshot();
+ field("partyName").focus();
+}
+$("newInvoice").onclick=()=>{
+ if((scanning||invoiceSnapshot()!==invoiceBaseline)&&!confirmLocalized("هل أنت متأكد من الرغبة في بدء فاتورة جديدة؟ سيتم مسح البيانات غير المحفوظة."))return;
+ status("");
+ resetInvoiceInput();
+};
+invoice.addEventListener("input",clearInvoicePosted);
 function refreshScanInbox(){
  const select=$("scanInbox"),previous=select.value;
  select.innerHTML=option("","اختر مسودة")+(state.scanDrafts||[]).map(draft=>option(draft.id,draft.name)).join("");
@@ -5198,6 +5247,8 @@ function openScanDraft(draft){
  checkScan();
  $("scanStage").textContent=qrMismatch?"رقم مُصدر QR يختلف عن المنشأة النشطة. راجع نوع الفاتورة.":draft.note||"راجع الحقول قبل الاعتماد والترحيل.";
  setScanCollapsed(imported,imported);
+ clearInvoicePosted();
+ invoiceBaseline=invoiceSnapshot();
 }
 invoice.addEventListener("input",event=>{
  event.target.closest("label")?.querySelector(".scan-badge")?.remove();
@@ -5318,7 +5369,9 @@ async function changeScanPage(offset){
  if(page<1||page>draft.pages)return;
  const cached=(state.scanDrafts||[]).find(item=>item.pdfId===draft.pdfId&&item.page===page);
  if(cached){$("scanInbox").value=cached.id;openScanDraft(cached);return;}
+ const generation=invoiceGeneration;
  const source=await loadScanPdf(draft.pdfId).catch(()=>null);
+ if(generation!==invoiceGeneration)return;
  if(!source)throw Error("أعد رفع ملف PDF لقراءة هذه الصفحة.");
  await scanFiles([{name:draft.pdfName||draft.name,type:"application/pdf",size:source.size,arrayBuffer:()=>source.arrayBuffer(),page,pdfId:draft.pdfId}]);
 }
@@ -5350,6 +5403,7 @@ async function scanTextWorker(){
 async function scanFiles(files){
  if(scanning||!files.length)return;
  if(stream)stopCamera();
+ const generation=invoiceGeneration;
  scanning=true;$("image").disabled=true;$("capture").disabled=true;
  let worker,workerUnavailable=false;
  const errors=[];
@@ -5397,6 +5451,7 @@ async function scanFiles(files){
    }catch(error){errors.push(file.name+" · "+error.message);}
    finally{await pageResource?.close?.().catch(()=>{});}
   }
+  if(generation!==invoiceGeneration)return;
   if(drafts.length){
    save({...state,scanDrafts:[...drafts,...(state.scanDrafts||[])]});
    refreshScanInbox();$("scanInbox").value=drafts[0].id;openScanDraft(drafts[0]);
@@ -5674,7 +5729,11 @@ let invoiceModule="sales";
 function syncInvoiceModule(){
  const sales=invoiceModule==="sales",type=field("type");
  for(const option of type.options)option.disabled=option.hidden=option.value.startsWith("sale")!==sales;
- if(type.value.startsWith("sale")!==sales){type.value=sales?"sale":"purchase";type.onchange();}
+ if(type.value.startsWith("sale")!==sales){
+  const clean=invoiceSnapshot()===invoiceBaseline;
+  type.value=sales?"sale":"purchase";type.onchange();
+  if(clean)invoiceBaseline=invoiceSnapshot();
+ }
 }
 function showErpModule(section){
  if(hrSections.has(section))renderHr();
@@ -6646,6 +6705,7 @@ renderLocalProfiles();
 showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();
+invoiceBaseline=invoiceSnapshot();
 const savedSection=sessionStorage.getItem(companySessionKey+".section");
 const restoredSection=savedSection==="financialStatements"?"reports":savedSection;
 sessionStorage.removeItem(companySessionKey+".section");
@@ -6936,6 +6996,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("جديد","New");
  translations.set("جاهز للترحيل","Ready to post");
  translations.set("إدخال فاتورة جديدة","New invoice");
+ translations.set("هل أنت متأكد من الرغبة في بدء فاتورة جديدة؟ سيتم مسح البيانات غير المحفوظة.","Are you sure you want to start a new invoice? Unsaved data will be cleared.");
  translations.set("اختر فاتورة محفوظة","Select a saved invoice");
  translations.set("اختر مستخلصًا محفوظًا","Select a saved progress invoice");
  translations.set("مرجع المخزون","Inventory reference");

@@ -1525,7 +1525,7 @@ $("invoiceFields").innerHTML=fields.map(([name,label,input,required])=>{
  return "<label>"+label+control+"</label>";
 }).join("");
 const invoice=$("invoiceForm");
-let activeOrder=null,editingOrder=null;
+let activeOrder=null,orderSnapshot=null,editingOrder=null;
 const field=name=>invoice.elements.namedItem(name);
 field("center").setAttribute("list","costCenterOptions");
 field("partyVat").inputMode="numeric";field("partyVat").pattern="3[0-9]{13}3";
@@ -2186,7 +2186,7 @@ function copyPostedInvoiceToInput(entry){
  clearPurchaseOrder();
  scanSelected=null;
  for(const id of ["scanImage","scanItems","ocrBox","scanPageNav"])$(id).hidden=true;
- $("scanInbox").value="";
+ $("scanInbox").value="";syncInboxActions();
  field("type").value=doc.type;
  field("type").onchange();
  if(linkedCreditMode()){
@@ -5301,7 +5301,7 @@ function resetInvoiceInput(){
  scanSelected=null;
  purchaseCreditOriginalId=null;
  refreshScanInbox();
- $("scanInbox").value="";
+ $("scanInbox").value="";syncInboxActions();
  for(const id of ["image","qr","ocrText"])$(id).value="";
  $("scanStage").textContent="";
  $("invoiceDrop").classList.remove("drag-over");
@@ -5335,12 +5335,32 @@ $("newInvoice").onclick=()=>{
  resetInvoiceInput();
 };
 invoice.addEventListener("input",clearInvoicePosted);
+function availablePurchaseOrders(data){
+ const linked=new Set(data.entries.map(entry=>entry.doc?.purchaseOrderId).filter(Boolean));
+ return (data.tradeDrafts||[]).filter(order=>{
+  if(order.kind!=="purchase"||order.invoiceNumber||order.invoiceEntryId!=null||linked.has(order.id))return false;
+  return ["","draft","open","approved","مسودة","مفتوح","معتمد","مفتوحة","معتمدة"].includes(String(order.status||"").trim().toLowerCase());
+ });
+}
+function orderInboxKey(order){return "po:"+order.id;}
+function syncInboxActions(){
+ const id=$("scanInbox").value;
+ $("scanOpen").disabled=!id;
+ $("scanDiscard").disabled=!id||id.startsWith("po:");
+}
 function refreshScanInbox(){
  const select=$("scanInbox"),previous=select.value;
- select.innerHTML=option("","اختر مسودة")+(state.scanDrafts||[]).map(draft=>option(draft.id,draft.name)).join("");
- if((state.scanDrafts||[]).some(draft=>draft.id===previous))select.value=previous;
- $("scanOpen").disabled=!(state.scanDrafts||[]).length;
- $("scanDiscard").disabled=$("scanOpen").disabled;
+ const scans=state.scanDrafts||[],orders=availablePurchaseOrders(state);
+ const suppliers=new Map((state.scanParties||[]).filter(item=>item.kind==="purchase").map(item=>[item.vat,item]));
+ const group=(title,items)=>items.length?'<optgroup label="'+esc(uiText(title))+'">'+items.join("")+'</optgroup>':"";
+ const choices=orders.map(order=>{
+  const party=suppliers.get(order.vat)||scanDirectoryParty(order.vat,false);
+  const name=document.documentElement.lang==="en"&&party?.name_en?party.name_en:party?.name||order.vat;
+  return option(orderInboxKey(order),[order.number,name,money(order.amount),order.memo].join(" - "));
+ });
+ select.innerHTML=option("","اختر مسودة")+group("أوامر الشراء",choices)+group("مسودات المسح",scans.map(draft=>option(draft.id,draft.name)));
+ if(Array.from(select.options).some(item=>item.value===previous))select.value=previous;
+ syncInboxActions();
 }
 function scanDirectoryParty(vat,sale){
  const type=sale?"sale":"purchase";
@@ -5404,6 +5424,7 @@ function openScanDraft(draft){
  clearPurchaseOrder();
  if(linkedCreditMode())purchaseCreditOriginalId=null;
  scanSelected=draft.id;
+ $("scanInbox").value=draft.id;syncInboxActions();
  field("specialTreatment").value="normal";field("creditAction").value="";field("vatCategory").value="auto";
  for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";
  for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","description"])field(name).value="";
@@ -5456,13 +5477,28 @@ field("type").onchange=()=>{
  const selected=(state.scanDrafts||[]).find(draft=>draft.id===scanSelected);
  if(selected)openScanDraft(selected);
 };
+function selectPurchaseOrder(){
+ const inbox=$("scanInbox");
+ const order=availablePurchaseOrders(state).find(item=>orderInboxKey(item)===inbox.value);
+ if(!order){refreshScanInbox();throw Error("أمر الشراء غير متاح أو سبق فوترته.");}
+ try{convertPurchaseOrder(order);}
+ finally{
+  inbox.value=activeOrder?orderInboxKey(activeOrder):scanSelected||"";
+  syncInboxActions();
+ }
+}
+$("scanInbox").onchange=action(()=>{
+ syncInboxActions();
+ if($("scanInbox").value.startsWith("po:"))selectPurchaseOrder();
+});
 $("scanOpen").onclick=action(()=>{
+ if($("scanInbox").value.startsWith("po:"))return selectPurchaseOrder();
  const draft=(state.scanDrafts||[]).find(item=>item.id===$("scanInbox").value);
  if(draft)openScanDraft(draft);
 });
 $("scanDiscard").onclick=action(()=>{
  const id=$("scanInbox").value;
- if(!id||!confirmLocalized("هل تريد استبعاد المسودة المحددة من صندوق المراجعة؟"))return;
+ if(!id||id.startsWith("po:")||!confirmLocalized("هل تريد استبعاد المسودة المحددة من صندوق المراجعة؟"))return;
  save({...state,scanDrafts:(state.scanDrafts||[]).filter(item=>item.id!==id)});
  if(scanSelected===id){
   if(linkedCreditMode())purchaseCreditOriginalId=null;
@@ -5940,7 +5976,7 @@ function showErpModule(section){
  if(section==="depreciation")renderDepreciation();
  if(section==="auditLog")renderAuditLog();
  if(section==="commercialReport")renderCommercialSummary();
- if(section==="invoice"){syncInvoiceModule();renderStock();}
+ if(section==="invoice"){syncInvoiceModule();refreshScanInbox();renderStock();}
  if(section==="inventory")renderStock();
  if(section==="trade")renderTrade();
  if(section==="vatReport")renderVatSummary();
@@ -6131,6 +6167,7 @@ $("hrPay").onclick=action(()=>{
 function tradeSide(){return invoiceModule==="sales"?"sale":"purchase";}
 function tradeContacts(){return (state.scanParties||[]).filter(item=>item.kind===tradeSide());}
 function renderTrade(){
+ refreshScanInbox();
  const sale=tradeSide()==="sale",contacts=tradeContacts();
  $("tradeTitle").textContent=sale?"العملاء وعروض الأسعار":"الموردون وأوامر الشراء";
  $("tradeDraftTitle").textContent=sale?"عروض الأسعار":"أوامر الشراء";
@@ -6145,17 +6182,22 @@ function renderTrade(){
   button.onclick=()=>{for(const key of ["name","name_en","vat"])form.elements[key].value=item[key]||"";form.elements.name.focus();};row.lastElementChild.append(button);
  });
  const drafts=(state.tradeDrafts||[]).filter(item=>item.kind===tradeSide());
+ const available=new Set(availablePurchaseOrders(state));
  const headers=["المرجع","التاريخ","الطرف","البيان",sale?"المبلغ":"المبلغ قبل الضريبة"];
  if(!sale)headers.push("الحالة","الإجراءات");
  $("tradeDrafts").innerHTML=table(headers,drafts.map(item=>{
   const cells=[item.number,item.date,contacts.find(p=>p.vat===item.vat)?.name||item.vat,item.memo,money(item.amount)];
-  if(!sale)cells.push(item.invoiceNumber?"مُفوتر / مُنفذ · "+item.invoiceNumber:"مسودة","");
+  if(!sale){
+   const stage=available.has(item)?item.status||"draft":item.status||"—";
+   const stages={draft:"مسودة",open:"مفتوح",approved:"معتمد",invoiced:"مُفوتر / مُنفذ"};
+   cells.push(item.invoiceNumber?"مُفوتر / مُنفذ · "+item.invoiceNumber:Object.hasOwn(stages,stage)?stages[stage]:stage,"");
+  }
   return cells;
  }));
  if(!sale)$("tradeDrafts").querySelectorAll("tbody tr").forEach((row,index)=>{
   const draft=drafts[index],actions=row.lastElementChild;
   actions.className="trade-actions";
-  if(draft.invoiceNumber){
+  if(!available.has(draft)){
    const posted=state.entries.find(entry=>entry.id===draft.invoiceEntryId);
    if(posted)actions.append(tradeButton("فتح القيد",()=>openPostedJournal(posted)));
    return;
@@ -6190,7 +6232,7 @@ function editPurchaseOrder(order){
  form.elements.number.focus();
 }
 function deletePurchaseOrder(order){
- if(order.invoiceNumber||!confirmLocalized("حذف مسودة أمر الشراء؟"))return;
+ if(!availablePurchaseOrders(state).includes(order)||!confirmLocalized("حذف مسودة أمر الشراء؟"))return;
  save({...state,tradeDrafts:state.tradeDrafts.filter(item=>item!==order)});
  if(editingOrder===order)resetTradeDraft();
  renderTrade();
@@ -6198,14 +6240,16 @@ function deletePurchaseOrder(order){
 $("tradeCancelEdit").onclick=resetTradeDraft;
 function clearPurchaseOrder(){
  activeOrder=null;
+ orderSnapshot=null;
+ if($("scanInbox").value.startsWith("po:")){$("scanInbox").value="";syncInboxActions();}
  $("purchaseOrderHint").hidden=true;
  $("purchaseOrderHint").textContent="";
 }
 function convertPurchaseOrder(order){
- const party=tradeContacts().find(item=>item.vat===order.vat);
- if(order.invoiceNumber||!state.tradeDrafts.includes(order)||!party)throw Error("راجع حالة أمر الشراء وبيانات المورد.");
+ const party=scanDirectoryParty(order.vat,false);
+ if(!availablePurchaseOrders(state).includes(order)||!party)throw Error("راجع حالة أمر الشراء وبيانات المورد.");
  if(activeOrder===order&&field("type").value==="purchase"){openTopRoute("invoice","purchases","purchase");return;}
- if((scanning||invoiceSnapshot()!==invoiceBaseline)&&!confirmLocalized("فتح أمر الشراء سيستبدل بيانات الفاتورة غير المحفوظة. هل تريد المتابعة؟"))return;
+ if((scanning||invoiceSnapshot()!==(orderSnapshot??invoiceBaseline))&&!confirmLocalized("فتح أمر الشراء سيستبدل بيانات الفاتورة غير المحفوظة. هل تريد المتابعة؟"))return;
  if(!openTopRoute("invoice","purchases","purchase"))return;
  resetInvoiceInput();
  const category=["direct","admin","progress","asset"].includes(party.activity)?party.activity:"direct";
@@ -6215,7 +6259,8 @@ function convertPurchaseOrder(order){
  field("partyName").value=document.documentElement.lang==="en"&&party.name_en?party.name_en:party.name;
  field("partyVat").value=party.vat;
  field("center").value=party.center||"";
- field("description").value=order.memo;
+ const reference=uiText("أمر شراء")+" #"+order.number;
+ field("description").value=[order.memo,reference].filter(Boolean).join(" - ");
  field("payment").value="credit";
  field("vatCategory").value="standard";
  field("taxable").checked=true;
@@ -6225,6 +6270,10 @@ function convertPurchaseOrder(order){
  invoiceCategoryTaxAmounts("base");
  checkScan();
  activeOrder=order;
+ refreshScanInbox();
+ $("scanInbox").value=orderInboxKey(order);
+ syncInboxActions();
+ orderSnapshot=invoiceSnapshot();
  $("purchaseOrderHint").hidden=false;
  $("purchaseOrderHint").textContent=uiText("أمر الشراء")+" "+order.number+" · "+uiText("أدخل رقم فاتورة المورد وراجع التصنيف قبل الترحيل.");
  field("number").focus();
@@ -6232,7 +6281,7 @@ function convertPurchaseOrder(order){
 function linkPurchaseOrder(doc){
  if(!activeOrder)return;
  const order=activeOrder;
- if(!state.tradeDrafts?.includes(order)||order.invoiceNumber||state.entries.some(entry=>entry.doc?.purchaseOrderId===order.id))throw Error("الأمر غير متاح أو سبق فوترته.");
+ if(!availablePurchaseOrders(state).includes(order))throw Error("الأمر غير متاح أو سبق فوترته.");
  if(doc.type!=="purchase"||doc.sellerVat!==order.vat||amount(doc.total)-amount(doc.vat)!==order.amount)throw Error("يجب أن يطابق المورد والمبلغ قبل الضريبة أمر الشراء.");
  doc.purchaseOrderId=order.id;
  doc.purchaseOrderNumber=order.number;
@@ -6305,14 +6354,14 @@ function supplierMovements(data,vat){
   for(const movement of movements.values()){
    balance+=movement.credit-movement.debit;
    const type=original?"عكس قيد":purchase?documentTypes[doc.type]:payment?"سند صرف":"دفعة";
-   rows.push([entry.doc?.number||invoiceJournalNumber(entry),entry.date,movement.name,type,money(movement.debit),money(movement.credit),money(balance)]);
+   rows.push([entry.doc?.number||invoiceJournalNumber(entry),entry.date,movement.name,type,doc?.purchaseOrderNumber||"—",money(movement.debit),money(movement.credit),money(balance)]);
   }
  }
  return {rows,balance,unassigned};
 }
 function renderSupplierStatement(vat){
  const {rows,balance,unassigned}=supplierMovements(state,vat);
- const headers=["رقم المستند","التاريخ","المورد","نوع المستند","مدين","دائن","الرصيد"];
+ const headers=["رقم المستند","التاريخ","المورد","نوع المستند","مرجع أمر الشراء","مدين","دائن","الرصيد"];
  const target=$("tradeReport");
  target.innerHTML=table(headers,rows);
  const grid=target.querySelector("table");
@@ -6323,7 +6372,7 @@ function renderSupplierStatement(vat){
  }
  if(grid){
   const footer=grid.createTFoot().insertRow(),label=footer.insertCell();
-  label.colSpan=6;label.textContent=balance<0?"الرصيد النهائي لصالح المنشأة":"الرصيد النهائي المستحق للمورد";
+  label.colSpan=7;label.textContent=balance<0?"الرصيد النهائي لصالح المنشأة":"الرصيد النهائي المستحق للمورد";
   footer.insertCell().textContent=money(Math.abs(balance));
  }
  if(unassigned){
@@ -7040,7 +7089,7 @@ function collectAuditEvents(previous,next){
   let action=old?actionFor(old,value):"ترحيل";
   if(entry.journalDoc?.reverseOf&&!old)action="إلغاء بقيد عكسي";
   const screen=entry.kind==="vatSettlement"?"إقرار ضريبة القيمة المضافة":entry.kind==="depreciation"?"تشغيل إهلاك الأصول الثابتة":entry.kind==="close"?"الإقفال المالي":doc?.type?"الفواتير":entry.kind==="voucher"?"سندات القبض والصرف":"قيود اليومية";
-  const reference=invoiceJournalNumber(entry)+(doc?.number?" / "+doc.number:"");
+  const reference=invoiceJournalNumber(entry)+(doc?.number?" / "+doc.number:"")+(doc?.purchaseOrderNumber?" / "+uiText("أمر شراء")+" #"+doc.purchaseOrderNumber:"");
   const before=old||previous.journalDrafts?.find(draft=>draft.id===entry.journalDoc?.id)||previous.purchaseDrafts?.find(draft=>draft.voucher&&draft.voucher===(doc?.bill?.voucher||doc?.voucher))||null;
   const centers=[...new Set((entry.lines||[]).map(line=>line.center).filter(Boolean))];
   events.push(auditEvent(action,screen,reference,before,value,{...doc,center:doc?.center||centers.join("، ")}));
@@ -7183,6 +7232,7 @@ function auditDetail(raw,reference,directory){
  const totals=auditTotals(rows);
  const total=totals[0]===totals[1]?totals[0]:uiText("مدين")+" "+totals[0]+" / "+uiText("دائن")+" "+totals[1];
  const fields=[uiText(kind),String(number||"—"),value.date||doc.date||"—",uiText("الإجمالي")+" "+total,memo];
+ if(doc.purchaseOrderNumber&&!String(memo).includes("#"+doc.purchaseOrderNumber))fields.push(uiText("أمر شراء")+" #"+doc.purchaseOrderNumber);
  return {raw,summary:fields.join(" · "),fields,rows,totals};
 }
 function auditDisplayRows(entries){
@@ -7407,6 +7457,12 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("فتح القيد","Open entry");
  translations.set("مُفوتر / مُنفذ","Invoiced / fulfilled");
  translations.set("أمر الشراء","Purchase order");
+ translations.set("مرجع أمر الشراء","Purchase order reference");
+ translations.set("أمر شراء","Purchase order");
+ translations.set("مسودات المسح","Scanned drafts");
+ translations.set("معتمد","Approved");
+ translations.set("أوامر الشراء","Purchase orders");
+ translations.set("مفتوح","Open");
  translations.set("أدخل رقم فاتورة المورد وراجع التصنيف قبل الترحيل.","Enter the supplier invoice number and check the category before posting.");
  translations.set("فتح أمر الشراء سيستبدل بيانات الفاتورة غير المحفوظة. هل تريد المتابعة؟","Opening this order will replace unsaved invoice data. Continue?");
  translations.set("حذف مسودة أمر الشراء؟","Delete this purchase order draft?");
@@ -8654,6 +8710,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
   render(document.body);
   refreshJournalAccountLanguage();refreshVoucherCashOptions();
   if(!$("auditLog").hidden)refreshAuditAccounts();
+  refreshScanInbox();
   const entryNumber=journalFields.namedItem("number");
   for(const label of ["يُمنح عند الاعتماد","مسودة محفوظة"])if([label,translations.get(label)].includes(entryNumber.value))entryNumber.value=language==="en"?translations.get(label):label;
   const party=scanDirectoryParty(field("partyVat").value.trim(),field("type").value.startsWith("sale"));

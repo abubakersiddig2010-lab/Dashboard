@@ -50,10 +50,34 @@
 #depreciationResults td{vertical-align:middle}@media print{.report-controls{display:none!important}}
 @media print{#auditExport,#auditPrint,#depreciationPreview,#depreciationPost{display:none!important}}
 .fixed-asset-card{width:100%;border:1px solid #c6dbce;border-radius:10px;padding:14px;margin-block:10px}.fixed-asset-card legend{font-weight:700;color:#17654c;padding-inline:6px}
-#chart .chart-branch{display:inline-flex;align-items:baseline;gap:6px;text-align:start;min-height:auto;padding:2px 4px;border:0;background:transparent;color:#145640;font-weight:700}
-#chart .chart-branch:hover{text-decoration:underline}
-#chart .chart-branch-arrow{display:inline-block;width:1em;font-size:.75em}
-html[dir=ltr] #chart .chart-branch[aria-expanded=false] .chart-branch-arrow{transform:scaleX(-1)}
+.chart-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-block:12px 8px}
+.chart-tools input{flex:1 1 220px;min-width:0;max-width:480px}
+.chart-tools :is(button,input){margin:0;min-height:34px;padding:5px 10px;font-size:12px;border-radius:6px}
+.chart-tools button{font-weight:600;color:#194f42;background:#fff;border-color:#cbdad3}
+.chart-tools button:hover{background:#eef5f1}
+#chart table{border-collapse:separate;border-spacing:0 2px;text-align:start;color:#495057;font-size:12px;line-height:1.5}
+#chart :is(td,th){text-align:start;padding:4px 8px;vertical-align:middle;white-space:nowrap}
+#chart th{font-weight:700;color:#304940}
+#chart tbody td{background:#fff;font-weight:400;border-bottom:1px solid #edf0f2}
+#chart .chart-group td{font-weight:700;color:#212529;background:#f8f9fa}
+#chart .chart-root td{font-size:13px;background:#e9ecef;border-block:1px solid #ced4da}
+#chart .chart-root td:first-child{border-inline-start:1px solid #ced4da;border-start-start-radius:5px;border-end-start-radius:5px}
+#chart .chart-root td:last-child{border-inline-end:1px solid #ced4da;border-start-end-radius:5px;border-end-end-radius:5px}
+#chart tbody tr:hover td{background:#f0f8f5}
+#chart .chart-node{position:relative;display:flex;align-items:center;gap:7px;text-align:start;min-height:20px;width:100%;padding:0;padding-inline-start:calc(var(--depth)*20px);margin:0;border:0;background:transparent;color:inherit;font:inherit}
+#chart button.chart-node:hover .chart-name{text-decoration:underline}
+#chart .chart-icon{display:inline-grid;place-items:center;width:18px;flex:none;font-size:12px}
+#chart .chart-branch-arrow{font-size:10px;color:#52675f}
+html[dir=ltr] #chart [aria-expanded=false] .chart-branch-arrow{transform:scaleX(-1)}
+#chart .chart-code{direction:ltr;unicode-bidi:isolate;background:#f1f3f5;color:#0d6efd;font:600 12px/1.45 Consolas,monospace;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:4px}
+#chart .chart-root .chart-code{font-size:13px}
+#chart .chart-actions button{padding:2px 6px;margin-block:0;margin-inline-end:4px;min-height:0;font-size:11px;border-radius:5px}
+#chart .chart-guides{position:absolute;inset-block:-6px;inset-inline-start:9px;display:flex;pointer-events:none}
+#chart .chart-guide{width:20px;position:relative}
+#chart .chart-guide.continues{border-inline-start:1px solid #cbd2d8}
+#chart .chart-guide:last-child::before{content:"";position:absolute;inset-block-start:0;inset-inline-start:0;height:50%;width:14px;border-inline-start:1px solid #cbd2d8;border-bottom:1px solid #cbd2d8;border-end-start-radius:4px}
+#chart .chart-guide.continues:last-child::before{border-inline-start:0}
+@media print{.chart-tools,#chart .chart-actions{display:none!important}}
 
 #reports .report-controls{margin-block-end:12px}#reports .report-controls select{max-width:100%}.trade-ledger-only :is(#tradeContact,#tradeContacts,#tradeDraftTitle,#tradeDraft,#tradeDrafts){display:none!important}
 @media print{#commercialFrom,#commercialTo,#commercialGroup,#commercialPrint,#hrReportPrint{display:none!important}}
@@ -459,6 +483,12 @@ body.company-entry{display:block;background:#eaf2ed}
 </form>
 <p id="accountPolicyHint" class="muted" aria-live="polite"></p>
 <button id="seedCompanyChart" type="button" hidden>توليد الدليل القياسي للنشاط</button>
+<div class="chart-tools" role="search" aria-label="دليل الحسابات">
+<input type="search" id="chartSearch" autocomplete="off" aria-label="ابحث برقم الحساب أو اسمه" aria-controls="chart" placeholder="ابحث برقم الحساب أو اسمه">
+<button type="button" id="chartExpand" aria-controls="chart">توسيع الكل</button>
+<button type="button" id="chartCollapse" aria-controls="chart">طي الكل</button>
+</div>
+<p class="muted" id="chartEmpty" role="status" hidden>لا توجد حسابات مطابقة.</p>
 <div id="chart"></div>
 </details>
 </section>
@@ -3474,6 +3504,7 @@ function openChartAccount(account){
  loadFixedAsset(account);
 }
 const expandedChartAccounts=new Set();
+let chartInitialized=false;
 function chartTreeRows(accounts){
  const byCode=new Map(accounts.map(account=>[account.code,account]));
  const children=new Map();
@@ -3502,41 +3533,114 @@ function renderChartAccounts(){
  chartParentOptions();
  $("seedCompanyChart").hidden=Boolean(state.accounts.length||state.entries.length);
  const tree=chartTreeRows(state.accounts),chart=$("chart");
- const rows=tree.map(({account})=>[account.code,account.name,topSummaryAccount(account)?"—":groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="both"?"دائن / مدين":account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category]||"—",accountIsCash(account)?"نعم":"—",journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",account.name_en||"—",account.level||"—",account.vat_treatment||"—",""]);
- const headers=["رمز الحساب","الاسم","التصنيف","القائمة","الطبيعة","IFRS 18","نقد","التدفق الافتراضي","الحركة","الحالة","الاسم الإنجليزي","المستوى","المعاملة الضريبية","الإجراء"];
+ const rows=tree.map(({account})=>[account.name,topSummaryAccount(account)?"—":groups[account.group],account.statement==="income"?"قائمة دخل":"مركز مالي",account.nature==="both"?"دائن / مدين":account.nature==="credit"?"دائن":"مدين",ifrsCategories[account.ifrs18_category]||"—",accountIsCash(account)?"نعم":"—",journalFlowLabels[defaultCashFlow(account)],account.is_postable?(account.allow_manual_entry?"حركي":"رقابي"):"تجميعي",account.is_active?"نشط":"موقوف",account.name_en||"—",account.level||"—",account.vat_treatment||"—",""]);
+ const headers=["الحساب","التصنيف","القائمة","الطبيعة","IFRS 18","نقد","التدفق الافتراضي","الحركة","الحالة","الاسم الإنجليزي","المستوى","المعاملة الضريبية","الإجراء"];
  chart.innerHTML=table(headers,rows);
  const englishNameColumn=headers.indexOf("الاسم الإنجليزي");
  for(const row of chart.querySelectorAll("table tr"))row.cells[englishNameColumn]?.setAttribute("data-account-english-name","");
  const elements=Array.from(chart.querySelectorAll("tbody tr"));
+ const branches=tree.filter(node=>node.hasChildren);
+ if(!chartInitialized&&tree.length){
+  for(const node of branches)if(node.depth===0)expandedChartAccounts.add(node.account.code);
+  chartInitialized=true;
+ }
+ const search=$("chartSearch"),searchExpanded=new Set();
+ let matches=null;
  function syncVisibility(){
-  const visible=new Set();
+  const expanded=matches?searchExpanded:expandedChartAccounts;
+  const visible=new Set(),lastChild=new Map();
   tree.forEach(({account,parent},index)=>{
-   const shown=!parent||(visible.has(parent)&&expandedChartAccounts.has(parent));
+   const shown=(!matches||matches.has(account.code))&&(!parent||visible.has(parent)&&expanded.has(parent));
    elements[index].hidden=!shown;
-   if(shown)visible.add(account.code);
+   if(shown){
+    visible.add(account.code);
+    lastChild.set(parent,account.code);
+   }
+  });
+  $("chartEmpty").hidden=!tree.length||visible.size>0;
+  chart.hidden=tree.length>0&&visible.size===0;
+  tree.forEach(({account,toggle,guides},index)=>{
+   if(elements[index].hidden)return;
+   const open=expanded.has(account.code);
+   if(toggle){
+    toggle.setAttribute("aria-expanded",String(open));
+    toggle.firstElementChild.textContent=open?"▼":"◀";
+   }
+   guides.forEach(guide=>{
+    const node=byCode.get(guide.dataset.code);
+    guide.classList.toggle("continues",lastChild.get(node.parent)!==node.account.code);
+   });
   });
  }
- tree.forEach(({account,depth,hasChildren},index)=>{
-  const row=elements[index],nameCell=row.cells[1];
-  nameCell.style.paddingInlineStart=(8+depth*16)+"px";
-  if(hasChildren){
-   const toggle=document.createElement("button"),icon=document.createElement("span");
-   toggle.type="button";toggle.className="chart-branch";icon.className="chart-branch-arrow";
-   icon.setAttribute("aria-hidden","true");
-   toggle.append(icon,document.createTextNode(account.name));nameCell.replaceChildren(toggle);
-   function syncToggle(){
-    const open=expandedChartAccounts.has(account.code);
-    toggle.setAttribute("aria-expanded",String(open));
-    icon.textContent=open?"▼":"◀";
+ function filterChart(){
+  const terms=journalSearchKey(search.value).split(/\s+/).filter(Boolean);
+  matches=terms.length?new Set():null;
+  searchExpanded.clear();
+  if(matches)for(const node of tree){
+   const account=node.account;
+   const key=journalSearchKey([account.code,account.name,account.name_en].join(" "));
+   if(!terms.every(term=>key.includes(term)))continue;
+   matches.add(account.code);
+   let parent=node.parent;
+   while(parent&&!searchExpanded.has(parent)){
+    matches.add(parent);
+    searchExpanded.add(parent);
+    parent=byCode.get(parent).parent;
    }
-   toggle.onclick=()=>{
-    if(expandedChartAccounts.has(account.code))expandedChartAccounts.delete(account.code);
-    else expandedChartAccounts.add(account.code);
-    syncToggle();
+  }
+  syncVisibility();
+ }
+ function expandAll(open){
+  const expanded=matches?searchExpanded:expandedChartAccounts;
+  expanded.clear();
+  if(open)for(const {account} of branches)expanded.add(account.code);
+  syncVisibility();
+ }
+ search.oninput=filterChart;
+ $("chartExpand").onclick=()=>expandAll(true);
+ $("chartCollapse").onclick=()=>expandAll(false);
+ const byCode=new Map(tree.map(node=>[node.account.code,node]));
+ tree.forEach((node,index)=>{
+  const {account,depth,hasChildren,parent}=node;
+  const row=elements[index],nameCell=row.cells[0];
+  const group=hasChildren||!account.is_postable;
+  row.className=group?(depth===0?"chart-group chart-root":"chart-group"):"chart-leaf";
+  row.lastElementChild.className="chart-actions";
+  const item=document.createElement(hasChildren?"button":"div");
+  item.className="chart-node";
+  item.style.setProperty("--depth",depth);
+  const icon=document.createElement("span"),badge=document.createElement("bdi"),name=document.createElement("span");
+  icon.className="chart-icon";
+  icon.setAttribute("aria-hidden","true");
+  if(hasChildren){
+   item.type="button";item.classList.add("chart-branch");
+   icon.classList.add("chart-branch-arrow");
+   node.toggle=item;
+   item.onclick=()=>{
+    const expanded=matches?searchExpanded:expandedChartAccounts;
+    if(!expanded.delete(account.code))expanded.add(account.code);
     syncVisibility();
    };
-   syncToggle();
+  }else icon.textContent=group?"📁":"📄";
+  badge.className="chart-code";badge.textContent=account.code;
+  name.className="chart-name";name.textContent=account.name;
+  if(account.name_en)name.dataset.nameEn=account.name_en;
+  item.append(icon,badge,name);
+  node.guides=[];
+  if(parent){
+   const guides=document.createElement("span");
+   guides.className="chart-guides";guides.setAttribute("aria-hidden","true");
+   let current=node;
+   while(current.parent){
+    const guide=document.createElement("span");
+    guide.className="chart-guide";guide.dataset.code=current.account.code;
+    node.guides.unshift(guide);
+    current=byCode.get(current.parent);
+   }
+   guides.append(...node.guides);
+   item.append(guides);
   }
+  nameCell.replaceChildren(item);
   const edit=document.createElement("button");
   edit.type="button";edit.textContent="تعديل";
   edit.setAttribute("aria-label","تعديل الحساب "+account.code);
@@ -3550,7 +3654,7 @@ function renderChartAccounts(){
   }
   row.lastElementChild.replaceChildren(...actions);
  });
- syncVisibility();
+ filterChart();
 }
 $("groups").onchange=()=>updateChartForm(true);
 chartField("tax_default").onchange=()=>{const tax=chartField("tax_default").value;chartField("is_taxable").value=["standard","zero","exempt","reverse","mixed"].includes(tax)?"yes":"no";};

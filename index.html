@@ -246,6 +246,27 @@ body.company-entry{display:block;background:#eaf2ed}
 </style>
 </head>
 <body class="company-entry">
+<script>
+// Suppress browser history suggestions while keeping Daftar's own account and document lists.
+(()=>{
+ const fields="form,input,textarea,select";
+ function disableAutofill(field){
+  if(field.getAttribute("autocomplete")!=="off")field.setAttribute("autocomplete","off");
+ }
+ const observer=new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes){
+   if(node.nodeType!==Node.ELEMENT_NODE)continue;
+   if(node.matches(fields))disableAutofill(node);
+   if(node.childElementCount)node.querySelectorAll(fields).forEach(disableAutofill);
+  }
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
+ // A newly inserted field can receive focus before the observer runs.
+ document.addEventListener("focusin",event=>{
+  if(event.target.matches(fields))disableAutofill(event.target);
+ },true);
+})();
+</script>
 <div id="companyEntry" role="main" aria-labelledby="companyEntryTitle">
 <div class="company-entry-card">
 <div class="language-entry"><div class="company-entry-brand">دفتر</div><select class="language-choice" data-language-choice aria-label="Language / اللغة" dir="ltr"><option value="ar">AR</option><option value="en">EN</option></select></div>
@@ -257,7 +278,7 @@ body.company-entry{display:block;background:#eaf2ed}
 </div>
 </div></div>
 <dialog id="newCompanyDialog" class="company-dialog" aria-labelledby="newCompanyTitle">
-<form id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
+<form autocomplete="off" id="newCompanyForm"><h2 id="newCompanyTitle">إضافة شركة</h2><div class="grid">
 <label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
 <label>رمز الترقيم<input name="code" required pattern="[A-Za-z0-9]{1,10}" maxlength="10" dir="ltr" placeholder="A01"></label>
 <label>السجل التجاري<input name="registration" inputmode="numeric" maxlength="30"></label>
@@ -268,7 +289,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="row"><button class="primary" type="submit">إنشاء وفتح الشركة</button><button id="cancelNewCompany" type="button">إلغاء</button></div></form>
 </dialog>
 <dialog id="deleteCompanyDialog" class="company-dialog" aria-labelledby="deleteCompanyTitle" aria-describedby="deleteCompanyMessage">
-<form id="deleteCompanyForm"><h2 id="deleteCompanyTitle">حذف الشركة</h2>
+<form autocomplete="off" id="deleteCompanyForm"><h2 id="deleteCompanyTitle">حذف الشركة</h2>
 <p id="deleteCompanyMessage"></p><p id="deleteCompanyError" role="alert"></p>
 <div class="row"><button id="cancelDeleteCompany" type="button" autofocus>إلغاء</button><button class="company-delete" type="submit">نقل إلى سلة المهملات</button></div></form>
 </dialog>
@@ -304,7 +325,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label id="ocrBox" hidden>النص المستخرج للمراجعة<textarea id="ocrText"></textarea></label>
 </div></div></div>
 <output id="scanStage" class="scan-stage" aria-live="polite"></output>
-<div class="scan-review"><form id="invoiceForm" class="invoice-manual">
+<div class="scan-review"><form autocomplete="off" id="invoiceForm" class="invoice-manual">
 <h3>بيانات الفاتورة</h3>
 <p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
@@ -320,14 +341,14 @@ body.company-entry{display:block;background:#eaf2ed}
 <figure id="scanImage" hidden><img id="scanPreviewImage" alt="معاينة المستند الممسوح"><figcaption id="scanCaption"></figcaption><div class="row" id="scanPageNav" hidden><button id="scanPrevPage" type="button">الصفحة السابقة</button><button id="scanNextPage" type="button">الصفحة التالية</button></div></figure></div>
 <div id="invoicePreview"></div>
 <dialog id="invoiceLookupDialog" aria-labelledby="invoiceLookupTitle"><h3 id="invoiceLookupTitle">بحث عن فاتورة</h3>
-<form id="invoiceLookup" class="row"><label>رقم الفاتورة<input name="number" type="search" required></label><button class="primary" type="submit">بحث</button><button id="closeInvoiceLookup" type="button">إغلاق</button></form>
+<form autocomplete="off" id="invoiceLookup" class="row"><label>رقم الفاتورة<input name="number" type="search" required></label><button class="primary" type="submit">بحث</button><button id="closeInvoiceLookup" type="button">إغلاق</button></form>
 <div id="invoiceLookupResults" aria-live="polite"></div></dialog><article id="postedInvoicePrint" hidden></article>
 </section>
 <section id="progress" hidden>
 <h2>فاتورة مستخلص مقاولات وقوى عاملة</h2>
 <p class="section-intro">فاتورة ضريبية B2B للمراجعة الداخلية. يلزم اعتماد منصة فاتورة قبل مشاركتها عند انطباق مرحلة الربط.</p>
 <div class="row"><label>المستخلصات المحفوظة<select id="progressHistory"></select></label><button id="progressOpen" type="button">عرض المستخلص</button></div>
-<form id="progressForm" class="progress-form">
+<form autocomplete="off" id="progressForm" class="progress-form">
 <div class="progress-layout">
 <div>
 <fieldset><legend>1. رأس الفاتورة</legend><div id="progressHeader" class="grid"></div></fieldset>
@@ -354,7 +375,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <p class="section-intro">مستخلصات مقاولي الباطن وفواتير الموردين · Purchase Tax Invoice</p>
 <div class="row"><label>الفواتير المحفوظة<select id="billHistory"></select></label><button id="billOpen">عرض</button><button id="billNew">فاتورة جديدة</button></div>
 <output id="billStatus" aria-live="polite"></output>
-<form id="billForm" class="progress-form">
+<form autocomplete="off" id="billForm" class="progress-form">
 <div class="progress-layout"><div>
 <fieldset><legend>1. رأس فاتورة المشتريات</legend><div class="grid">
 <label>اسم المورد / Vendor<input name="vendor" maxlength="160" required></label>
@@ -397,8 +418,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <section id="journal" hidden>
 <h2>قيود اليومية</h2>
 <div id="journalToolbar" class="journal-toolbar" role="group" aria-label="أدوات قيود اليومية"></div>
-<form id="journalLookup" class="row"><label>بحث برقم القيد<input name="entryNumber" required></label><button type="submit">فتح القيد</button></form>
-<form id="journalForm"><fieldset id="journalFields">
+<form autocomplete="off" id="journalLookup" class="row"><label>بحث برقم القيد<input name="entryNumber" required></label><button type="submit">فتح القيد</button></form>
+<form autocomplete="off" id="journalForm"><fieldset id="journalFields">
 <div class="journal-meta">
 <label>رقم القيد<input name="number" readonly></label>
 <label>التاريخ<input type="date" name="date" required></label>
@@ -418,7 +439,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="journal-bottom"><div class="row"><button type="button" id="journalAdd">إضافة سطر</button><output id="journalTotals"></output></div><output id="journalBalance" class="journal-balance" aria-live="polite" data-state="empty"><span><span>إجمالي المدين</span><strong id="journalDebitTotal" dir="ltr">0.00</strong></span><span><span>إجمالي الدائن</span><strong id="journalCreditTotal" dir="ltr">0.00</strong></span><span><span>الفرق</span><strong id="journalDifference" dir="ltr">0.00</strong></span><span id="journalBalanceStatus" class="journal-balance-status">أدخل سطرًا للقيد</span></output></div>
 </fieldset></form>
 <div id="journalPosting" hidden></div>
-<dialog id="journalDialog"><form method="dialog"><h3 id="dialogTitle"></h3><div id="dialogBody"></div><div class="row"><button value="cancel">إلغاء</button><button class="primary" value="ok">تأكيد</button></div></form></dialog>
+<dialog id="journalDialog"><form autocomplete="off" method="dialog"><h3 id="dialogTitle"></h3><div id="dialogBody"></div><div class="row"><button value="cancel">إلغاء</button><button class="primary" value="ok">تأكيد</button></div></form></dialog>
 <article id="journalPrint" hidden></article>
 </section>
 <section id="ledger" hidden>
@@ -433,7 +454,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <button data-ledger="options" title="Options">خيارات</button><button data-ledger="analyze" title="Analyze">تحليل</button>
 <button data-ledger="cross" title="Cross-reference" disabled>مرجع تبادلي</button><button data-ledger="exit" title="Exit">خروج</button>
 </div>
-<form id="ledgerFilters" class="row ledger-panel" hidden>
+<form autocomplete="off" id="ledgerFilters" class="row ledger-panel" hidden>
 <label>من تاريخ<input name="from" type="date"></label><label>إلى تاريخ<input name="to" type="date"></label>
 <label>من مبلغ<input name="min" type="number" min="0" step=".01"></label><label>إلى مبلغ<input name="max" type="number" min="0" step=".01"></label>
 <label>بحث في القيد<input name="query" type="search"></label><button class="primary">تطبيق</button><button type="reset">مسح</button>
@@ -445,9 +466,9 @@ body.company-entry{display:block;background:#eaf2ed}
 </fieldset>
 <div id="ledgerTable"></div>
 </div>
-<dialog id="ledgerDialog"><h3 id="ledgerDialogTitle"></h3><div id="ledgerDialogBody"></div><form method="dialog"><button>إغلاق</button></form></dialog>
+<dialog id="ledgerDialog"><h3 id="ledgerDialogTitle"></h3><div id="ledgerDialogBody"></div><form autocomplete="off" method="dialog"><button>إغلاق</button></form></dialog>
 <details id="ledgerDirectory"><summary>دليل الحسابات وإضافة حساب</summary>
-<form id="accountForm" class="row">
+<form autocomplete="off" id="accountForm" class="row">
 <div class="account-basic">
 <label>الحساب الأب<select id="accountParent" name="parent"></select></label>
 <label>رمز الحساب<input name="code" required pattern="[0-9]{3,24}" maxlength="24" inputmode="numeric" dir="ltr" aria-describedby="accountCodeFeedback"><small id="accountCodeFeedback" class="account-feedback" aria-live="polite"></small></label>
@@ -508,7 +529,7 @@ body.company-entry{display:block;background:#eaf2ed}
 </div></section>
 <section id="costing" hidden>
 <h2>محرك التكاليف والربحية</h2>
-<div id="costTemplate" class="ledger-panel" hidden><p>اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.</p><form id="costTemplateForm" class="row"><label>القطاع<select name="sector" id="costSector"></select></label><button class="primary">تهيئة المراكز</button></form></div>
+<div id="costTemplate" class="ledger-panel" hidden><p>اختر قطاع النشاط لتأسيس مراكز التكلفة وقاعدة التوزيع لهذه الشركة.</p><form autocomplete="off" id="costTemplateForm" class="row"><label>القطاع<select name="sector" id="costSector"></select></label><button class="primary">تهيئة المراكز</button></form></div>
 <div id="costWorkspace" hidden>
 <div class="row"><label>شهر التقرير<input id="costMonth" type="month"></label><label>أساس التوزيع<select id="costDriver"></select></label><button id="costAllocate" class="primary" type="button">اعتماد توزيع الشهر</button></div>
 <p id="costNotice" class="muted" aria-live="polite"></p>
@@ -516,30 +537,30 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>ربحية المراكز الرئيسية</h3><div id="costProfit"></div>
 <h3>المراكز المساعدة</h3><div id="costPools"></div>
 <details><summary>شجرة مراكز التكلفة</summary><div id="costTree"></div>
-<form id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>اسم المركز بالإنجليزية<input name="name_en" maxlength="100" lang="en" dir="ltr"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button id="saveCostCenter" type="submit">إضافة مركز</button><button id="cancelCostCenterEdit" type="button" hidden>إلغاء التعديل</button></form></details>
+<form autocomplete="off" id="costCenterForm" class="row"><label>رمز المركز<input name="code" dir="ltr" required maxlength="24" pattern="[A-Za-z0-9-]+"></label><label>اسم المركز<input name="name" required maxlength="100"></label><label>اسم المركز بالإنجليزية<input name="name_en" maxlength="100" lang="en" dir="ltr"></label><label>المجموعة<select name="type"><option value="main">رئيسي</option><option value="support">مساعد</option></select></label><button id="saveCostCenter" type="submit">إضافة مركز</button><button id="cancelCostCenterEdit" type="button" hidden>إلغاء التعديل</button></form></details>
 </div>
 </section>
 <datalist id="costCenterOptions"></datalist>
 <section id="analytics" hidden>
 <h2>المحاسبة التحليلية</h2>
 <details id="analyticSetup" open><summary>إعداد القوائم والبنود</summary>
-<form id="analyticListForm" class="row"><label>اسم القائمة<input name="name" required maxlength="70" placeholder="مراحل المشروع"></label><button id="saveAnalyticList" class="primary" type="submit">إضافة قائمة</button><button id="cancelAnalyticList" type="button" hidden>إلغاء التعديل</button></form>
-<form id="analyticItemForm" class="row"><label>القائمة<select id="analyticItemList" name="axis" required></select></label><label>اسم البند<input name="name" required maxlength="70"></label><button id="saveAnalyticItem" type="submit">إضافة بند</button><button id="cancelAnalyticItem" type="button" hidden>إلغاء التعديل</button></form>
+<form autocomplete="off" id="analyticListForm" class="row"><label>اسم القائمة<input name="name" required maxlength="70" placeholder="مراحل المشروع"></label><button id="saveAnalyticList" class="primary" type="submit">إضافة قائمة</button><button id="cancelAnalyticList" type="button" hidden>إلغاء التعديل</button></form>
+<form autocomplete="off" id="analyticItemForm" class="row"><label>القائمة<select id="analyticItemList" name="axis" required></select></label><label>اسم البند<input name="name" required maxlength="70"></label><button id="saveAnalyticItem" type="submit">إضافة بند</button><button id="cancelAnalyticItem" type="button" hidden>إلغاء التعديل</button></form>
 <div id="analyticDirectory"></div></details>
 <h3>الربحية حسب البند ومركز التكلفة</h3>
 <div class="row"><label>القائمة التحليلية<select id="analyticReportList"></select></label><label>مركز التكلفة<select id="analyticReportCenter"></select></label><label>من تاريخ<input id="analyticFrom" type="date"></label><label>إلى تاريخ<input id="analyticTo" type="date"></label></div>
 <p class="muted">يعرض التقرير صافي الإيرادات والمصروفات المرحلة قبل التوزيعات الإدارية، وكل قائمة تحلل المبلغ نفسه بصورة مستقلة.</p>
 <div id="analyticReport"></div>
 </section>
-<dialog id="analyticDialog" aria-labelledby="analyticDialogTitle"><form id="analyticSplitForm">
+<dialog id="analyticDialog" aria-labelledby="analyticDialogTitle"><form autocomplete="off" id="analyticSplitForm">
 <h3 id="analyticDialogTitle">تحليل مبلغ السطر</h3><p class="muted">يمكن توزيع السطر على عدة بنود. اجعل مجموع النسب في كل قائمة مستخدمة 100٪.</p><div id="analyticSplitRows"></div><p id="analyticError" role="alert"></p><div class="row"><button class="primary" type="submit">تطبيق التوزيع</button><button id="analyticCancel" type="button">إلغاء</button></div>
 </form></dialog>
 <section id="settings" hidden>
 <h2>المنشآت والفروع</h2>
-<form id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<form autocomplete="off" id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
-<details><summary>دليل العملاء والموردين</summary><form id="scanPartyForm" class="row">
+<details><summary>دليل العملاء والموردين</summary><form autocomplete="off" id="scanPartyForm" class="row">
 <label>الصفة<select name="kind"><option value="purchase">مورد</option><option value="sale">عميل</option></select></label>
 <label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label>
 <label>الرقم الضريبي<input name="vat" required pattern="[0-9]{15}" maxlength="15" inputmode="numeric" dir="ltr"></label>
@@ -551,36 +572,36 @@ body.company-entry{display:block;background:#eaf2ed}
 <ul><li><a href="https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf">هيئة الزكاة والضريبة والجمارك — دليل الفوترة الإلكتروني</a></li><li><a href="https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/">IAS 7 — التدفقات النقدية</a></li><li><a href="https://www.ifrs.org/supporting-implementation/supporting-materials-by-ifrs-standards/ifrs-18/key-terms/">IFRS 18 — العرض والإفصاح</a></li></ul>
 </section>
 <section id="hrEmployees" hidden><h2>ملفات الموظفين</h2>
-<form id="hrEmployeeForm"><div class="grid">
+<form autocomplete="off" id="hrEmployeeForm"><div class="grid">
 <label>الرقم الوظيفي<input name="code" required maxlength="32"></label><label>اسم الموظف<input name="name" required maxlength="120"></label><label>الهوية / الإقامة<input name="identity" inputmode="numeric" maxlength="24"></label>
 <label>الجنسية<select name="nationality"><option value="sa">سعودي</option><option value="other">غير سعودي</option></select></label><label>تاريخ التعيين<input name="hired" type="date" required></label>
 <label>القسم<select name="department"></select></label><label>المسمى الوظيفي<select name="position"></select></label><label>مركز التكلفة<select name="center"></select></label><label>رقم العقد<input name="contractNumber" maxlength="60"></label><label>بداية العقد<input name="contractStart" type="date"></label><label>نهاية العقد<input name="contractEnd" type="date"></label><div id="hrEmployeeAnalytics"></div></div>
 <div class="row"><button class="primary">حفظ الموظف</button><button type="button" data-hr-reset>إلغاء</button></div></form>
 <div class="row hr-actions"><button id="hrExport">تصدير الموظفين</button><button id="hrPrint">طباعة</button></div><div id="hrEmployeeList"></div></section>
-<section id="hrOrganization" hidden><h2>الهيكل التنظيمي</h2><form id="hrOrgForm" class="row">
+<section id="hrOrganization" hidden><h2>الهيكل التنظيمي</h2><form autocomplete="off" id="hrOrgForm" class="row">
 <label>النوع<select name="type"><option value="departments">قسم</option><option value="positions">مسمى وظيفي</option></select></label><label>الاسم<input name="name" required maxlength="120"></label>
 <button class="primary">حفظ</button><button type="button" data-hr-reset>إلغاء</button></form><div id="hrOrgList"></div></section>
-<section id="hrSalary" hidden><h2>هيكل الرواتب والبدلات</h2><form id="hrSalaryForm"><div class="grid">
+<section id="hrSalary" hidden><h2>هيكل الرواتب والبدلات</h2><form autocomplete="off" id="hrSalaryForm"><div class="grid">
 <label>الموظف<select name="employee"></select></label><label>الراتب الأساسي<input name="salary" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="salaryGosi">خاضع للتأمينات الاجتماعية</label><label>بدل السكن<input name="housing" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="housingGosi">خاضع للتأمينات الاجتماعية</label><label>بدل النقل<input name="transport" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="transportGosi">خاضع للتأمينات الاجتماعية</label><label>بدلات أخرى<input name="other" type="number" min="0" step="0.01" value="0" required></label><label><input type="checkbox" name="otherGosi">خاضع للتأمينات الاجتماعية</label>
 <label>نسبة التأمينات على الموظف %<input name="employeeGosiRate" type="number" min="0" max="100" step=".01"></label><label>نسبة التأمينات على الشركة %<input name="employerGosiRate" type="number" min="0" max="100" step=".01"></label></div><button class="primary">حفظ هيكل الراتب</button></form><div id="hrSalaryList"></div>
-<h3>استحقاق الرواتب</h3><form id="hrPayrollForm" class="row"><label>تاريخ القيد<input name="date" type="date" required></label><button class="primary">ترحيل استحقاق الرواتب</button></form>
+<h3>استحقاق الرواتب</h3><form autocomplete="off" id="hrPayrollForm" class="row"><label>تاريخ القيد<input name="date" type="date" required></label><button class="primary">ترحيل استحقاق الرواتب</button></form>
 <p>أدخل نسب التأمينات المعتمدة لكل موظف حسب نظام اشتراكه. تستخدم النسب على البنود المحددة كخاضعة للتأمينات.</p><div class="row"><label>مسير الرواتب المستحق<select id="hrPayAccrual"></select></label><button id="hrPay" type="button">تسجيل صرف الرواتب</button></div><div id="hrPayrollList"></div></section>
 <section id="hrAccounting" hidden><h2>الربط المحاسبي للموارد البشرية</h2>
 <button id="hrSeedAccounts">إضافة حسابات الرواتب الافتراضية</button>
-<form id="hrMappingForm"><div class="grid"><label>مصروف الرواتب والأجور<select name="salary"></select></label><label>مصروف بدل السكن<select name="housing"></select></label><label>مصروف بدل النقل<select name="transport"></select></label><label>مصروف البدلات الأخرى<select name="other"></select></label><label>مصروف التأمينات الاجتماعية<select name="gosiExpense"></select></label><label>الرواتب المستحقة<select name="salaryPayable"></select></label><label>التأمينات الاجتماعية المستحقة<select name="gosiPayable"></select></label><label>سلف الموظفين<select name="advance"></select></label><label>مخصص مكافأة نهاية الخدمة<select name="endService"></select></label><label>البنك أو الصندوق<select name="cash"></select></label></div><button class="primary">حفظ الربط</button></form></section>
+<form autocomplete="off" id="hrMappingForm"><div class="grid"><label>مصروف الرواتب والأجور<select name="salary"></select></label><label>مصروف بدل السكن<select name="housing"></select></label><label>مصروف بدل النقل<select name="transport"></select></label><label>مصروف البدلات الأخرى<select name="other"></select></label><label>مصروف التأمينات الاجتماعية<select name="gosiExpense"></select></label><label>الرواتب المستحقة<select name="salaryPayable"></select></label><label>التأمينات الاجتماعية المستحقة<select name="gosiPayable"></select></label><label>سلف الموظفين<select name="advance"></select></label><label>مخصص مكافأة نهاية الخدمة<select name="endService"></select></label><label>البنك أو الصندوق<select name="cash"></select></label></div><button class="primary">حفظ الربط</button></form></section>
 <section id="budgets" hidden><h2>الموازنات التقديرية</h2>
-<form id="budgetForm" class="row"><label>الشهر<input name="month" type="month" required></label><label>الحساب<select name="account" required></select></label><label>مركز التكلفة<select name="center"></select></label><label>المبلغ المخطط<input name="target" type="number" min="0" step="0.01" required></label><button class="primary">حفظ الموازنة</button></form>
+<form autocomplete="off" id="budgetForm" class="row"><label>الشهر<input name="month" type="month" required></label><label>الحساب<select name="account" required></select></label><label>مركز التكلفة<select name="center"></select></label><label>المبلغ المخطط<input name="target" type="number" min="0" step="0.01" required></label><button class="primary">حفظ الموازنة</button></form>
 <div class="row"><button id="budgetPrint" type="button">طباعة التقرير</button></div><div id="budgetResults"></div></section>
 <section id="inventory" hidden><h2>المخزون والأصناف</h2>
-<form id="warehouseForm" class="row"><label>رمز المستودع<input name="code" required maxlength="30"></label><label>اسم المستودع<input name="name" required maxlength="100"></label><label>حساب المخزون<select name="account" required></select></label><button class="primary">حفظ المستودع</button></form>
-<form id="itemForm" class="row"><label>رمز الصنف<input name="code" required maxlength="30"></label><label>اسم الصنف<input name="name" required maxlength="100"></label><label>الباركود<input name="barcode" maxlength="40"></label><label>التصنيف<input name="category" maxlength="60"></label><label>وحدة القياس<input name="unit" required maxlength="30"></label><label>نوع الصنف<select name="type"><option value="stock">مخزني</option><option value="service">خدمي</option></select></label><label>سعر الشراء<input type="number" name="purchase" min="0" step=".01" value="0"></label><label>سعر البيع<input type="number" name="sale" min="0" step=".01" value="0"></label><button class="primary">حفظ الصنف</button></form>
+<form autocomplete="off" id="warehouseForm" class="row"><label>رمز المستودع<input name="code" required maxlength="30"></label><label>اسم المستودع<input name="name" required maxlength="100"></label><label>حساب المخزون<select name="account" required></select></label><button class="primary">حفظ المستودع</button></form>
+<form autocomplete="off" id="itemForm" class="row"><label>رمز الصنف<input name="code" required maxlength="30"></label><label>اسم الصنف<input name="name" required maxlength="100"></label><label>الباركود<input name="barcode" maxlength="40"></label><label>التصنيف<input name="category" maxlength="60"></label><label>وحدة القياس<input name="unit" required maxlength="30"></label><label>نوع الصنف<select name="type"><option value="stock">مخزني</option><option value="service">خدمي</option></select></label><label>سعر الشراء<input type="number" name="purchase" min="0" step=".01" value="0"></label><label>سعر البيع<input type="number" name="sale" min="0" step=".01" value="0"></label><button class="primary">حفظ الصنف</button></form>
 <div id="stockCatalog"></div>
-<h3>حركات المخزون</h3><form id="stockMoveForm" class="row"><label>نوع الحركة<select name="type"><option value="opening">رصيد أول المدة</option><option value="increase">زيادة جردية</option><option value="decrease">عجز جردي</option><option value="issue">صرف للمشروع</option><option value="transfer">تحويل مستودعي</option></select></label><label>التاريخ<input name="date" type="date" required></label><label>الصنف<select name="item" required></select></label><label>المستودع<select name="warehouse" required></select></label><label>المستودع المستلم<select name="destination"></select></label><label>الكمية<input name="quantity" type="number" min=".001" step=".001" required></label><label>تكلفة الوحدة للوارد<input name="rate" type="number" min="0" step=".01"></label><label>الحساب المقابل<select name="offset"></select></label><label>مركز التكلفة<select name="center"></select></label><div id="stockAnalytics"></div><button class="primary">ترحيل الحركة</button></form>
+<h3>حركات المخزون</h3><form autocomplete="off" id="stockMoveForm" class="row"><label>نوع الحركة<select name="type"><option value="opening">رصيد أول المدة</option><option value="increase">زيادة جردية</option><option value="decrease">عجز جردي</option><option value="issue">صرف للمشروع</option><option value="transfer">تحويل مستودعي</option></select></label><label>التاريخ<input name="date" type="date" required></label><label>الصنف<select name="item" required></select></label><label>المستودع<select name="warehouse" required></select></label><label>المستودع المستلم<select name="destination"></select></label><label>الكمية<input name="quantity" type="number" min=".001" step=".001" required></label><label>تكلفة الوحدة للوارد<input name="rate" type="number" min="0" step=".01"></label><label>الحساب المقابل<select name="offset"></select></label><label>مركز التكلفة<select name="center"></select></label><div id="stockAnalytics"></div><button class="primary">ترحيل الحركة</button></form>
 <h3>أرصدة الأصناف في المستودعات</h3><div id="stockBalances"></div>
 <h3>كرت الصنف</h3><div class="row"><label>الصنف<select id="stockCardItem"></select></label><button id="stockPrint">طباعة</button></div><div id="stockCard"></div></section>
 <section id="trade" hidden><h2 id="tradeTitle"></h2>
-<form id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
-<h3 id="tradeDraftTitle"></h3><form id="tradeDraft" class="row"><label>المرجع<input name="number" required maxlength="60"></label><label>التاريخ<input name="date" type="date" required></label><label>الطرف<select name="vat" required></select></label><label>البيان<input name="memo" required maxlength="400"></label><label>المبلغ<input name="amount" type="number" required min=".01" step=".01"></label><button class="primary">حفظ المسودة</button></form><div id="tradeDrafts"></div>
+<form autocomplete="off" id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
+<h3 id="tradeDraftTitle"></h3><form autocomplete="off" id="tradeDraft" class="row"><label>المرجع<input name="number" required maxlength="60"></label><label>التاريخ<input name="date" type="date" required></label><label>الطرف<select name="vat" required></select></label><label>البيان<input name="memo" required maxlength="400"></label><label>المبلغ<input name="amount" type="number" required min=".01" step=".01"></label><button class="primary">حفظ المسودة</button></form><div id="tradeDrafts"></div>
 <h3>كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
 <section id="vatReport" hidden><h2>إقرار ضريبة القيمة المضافة</h2>
 <div class="row report-controls"><strong id="vatCompany"></strong><label>نوع الفترة<select id="vatCadence"><option value="1">شهرية</option><option value="3">ربع سنوية</option></select></label><label>شهر ضمن الفترة<input id="vatMonth" type="month"></label><label>مركز التكلفة / الفرع<select id="vatCenter"></select></label><button id="vatPrint">طباعة / PDF</button><button id="vatExport">تصدير إلى Excel (CSV)</button><button id="vatApprove" class="primary">اعتماد الإقرار وتوليد قيد التسوية</button></div>
@@ -588,11 +609,11 @@ body.company-entry{display:block;background:#eaf2ed}
 <section id="commercialReport" hidden><h2 id="commercialTitle"></h2>
 <div class="row"><label>من تاريخ<input type="date" id="commercialFrom"></label><label>إلى تاريخ<input type="date" id="commercialTo"></label><label>التجميع حسب<select id="commercialGroup"><option value="party">العميل أو المورد</option><option value="item">الصنف</option><option value="center">مركز التكلفة</option></select></label><button id="commercialPrint">طباعة التقرير</button></div><div id="commercialResults"></div></section>
 <section id="hrAttendance" hidden><h2>الحضور والانصراف والإجازات</h2>
-<form id="attendanceForm" class="row"><label>الموظف<select name="employee" required></select></label><label>التاريخ<input name="date" type="date" required></label><label>الحالة<select name="kind"><option value="present">حضور</option><option value="leave">إجازة</option><option value="absent">غياب</option></select></label><label>وقت الحضور<input name="arrival" type="time"></label><label>وقت الانصراف<input name="departure" type="time"></label><label>ملاحظات<input name="note" maxlength="200"></label><button class="primary">حفظ السجل</button></form><div id="attendanceList"></div></section>
+<form autocomplete="off" id="attendanceForm" class="row"><label>الموظف<select name="employee" required></select></label><label>التاريخ<input name="date" type="date" required></label><label>الحالة<select name="kind"><option value="present">حضور</option><option value="leave">إجازة</option><option value="absent">غياب</option></select></label><label>وقت الحضور<input name="arrival" type="time"></label><label>وقت الانصراف<input name="departure" type="time"></label><label>ملاحظات<input name="note" maxlength="200"></label><button class="primary">حفظ السجل</button></form><div id="attendanceList"></div></section>
 <section id="hrReports" hidden><h2>التقارير الإدارية</h2><div class="row"><button id="hrReportPrint">طباعة التقرير</button></div><div id="hrReportResults"></div></section>
 <section id="localPermissions" hidden><h2>إدارة المستخدمين والصلاحيات</h2>
 <p class="muted">ملفات صلاحيات محلية لهذا المتصفح. يمكن تبديل الملف من شاشة الشركات.</p>
-<form id="permissionForm"><div class="grid">
+<form autocomplete="off" id="permissionForm"><div class="grid">
 <label>ملف المستخدم<select name="profile"></select></label><label>اسم المستخدم<input name="name" maxlength="100" required></label>
 <label>الدور<select name="role"><option value="financeManager">المدير المالي</option><option value="reviewer">المراجع</option><option value="accountant">محاسب</option><option value="dataEntry">مدخل بيانات</option></select></label>
 <label>الشركات المصرح بها<select name="companies" multiple size="4" required></select></label></div>
@@ -604,7 +625,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <output id="depreciationStatus" role="status"></output><div id="depreciationResults"></div></section>
 <section id="auditLog" hidden><h2>سجل مراقبة العمليات (Audit Log)</h2>
 <p class="muted">سجل محلي للعمليات المحفوظة في هذا المتصفح. عنوان IP غير متاح في السجل المحلي.</p>
-<form class="grid" id="auditFilters" role="search">
+<form autocomplete="off" class="grid" id="auditFilters" role="search">
 <label>المستخدم<select id="auditUser"><option value="">الجميع</option></select></label>
 <label>نوع العملية<select id="auditAction"><option value="">الجميع</option></select></label>
 <label>من تاريخ<input type="date" id="auditFrom"></label>
@@ -616,7 +637,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>بحث في البيان أو التفاصيل<input id="auditKeyword" type="search"></label>
 </form>
 <div class="row"><button class="primary" type="submit" form="auditFilters">بحث</button><button id="auditReset" type="button">إعادة تعيين الفلاتر</button><button id="auditExport" type="button">تصدير إلى Excel (CSV)</button><button id="auditPrint" type="button">طباعة</button><button id="auditToggleAll" type="button" aria-controls="auditResults" aria-expanded="false">توسيع الكل</button><span id="auditCount"></span></div><div id="auditResults"></div></section>
-<dialog id="auditJson" class="company-dialog" aria-labelledby="auditJsonTitle"><form method="dialog" class="row"><strong id="auditJsonTitle">بيانات السجل الأصلية</strong><button id="auditCopy" type="button">نسخ الكود</button><span id="auditCopyStatus" role="status"></span><button type="submit">إغلاق</button></form><pre id="auditJsonText" dir="ltr"></pre></dialog>
+<dialog id="auditJson" class="company-dialog" aria-labelledby="auditJsonTitle"><form autocomplete="off" method="dialog" class="row"><strong id="auditJsonTitle">بيانات السجل الأصلية</strong><button id="auditCopy" type="button">نسخ الكود</button><span id="auditCopyStatus" role="status"></span><button type="submit">إغلاق</button></form><pre id="auditJsonText" dir="ltr"></pre></dialog>
 </main>
 <script>
 "use strict";
@@ -4006,7 +4027,7 @@ function renderFinancialAnalysis(data,report){
  const ratio=(n,d,percent=false)=>d>0?(percent?percentage:decimal).format(n/d)+(percent?"":" مرة"):"غير متاحة";
  const block=(title,rows)=>"<h4>"+esc(title)+"</h4>"+table(["المؤشر","القيمة","المعادلة والتفسير"],rows);
  const classified=data.accounts.filter(account=>analysisRoleOptions(account).length);
- const links=classified.length?'<details class="analysis-config"><summary>ربط الحسابات بمؤشرات التحليل</summary><form id="analysisMapping"><div class="grid">'+classified.map(account=>'<label>'+esc(account.code+" · "+account.name)+'<select name="'+esc(account.code)+'">'+option("","التصنيف المحاسبي الأساسي")+analysisRoleOptions(account).map(role=>option(role,analysisRoles[role])).join("")+'</select></label>').join("")+'</div><button class="primary">حفظ الربط</button></form></details>':"";
+ const links=classified.length?'<details class="analysis-config"><summary>ربط الحسابات بمؤشرات التحليل</summary><form autocomplete="off" id="analysisMapping"><div class="grid">'+classified.map(account=>'<label>'+esc(account.code+" · "+account.name)+'<select name="'+esc(account.code)+'">'+option("","التصنيف المحاسبي الأساسي")+analysisRoleOptions(account).map(role=>option(role,analysisRoles[role])).join("")+'</select></label>').join("")+'</div><button class="primary">حفظ الربط</button></form></details>':"";
  return '<div class="analysis-report" lang="ar">'+
  block("التوازن المالي",[
  ["رأس المال العامل",value(e.working),"حقوق الملكية + الالتزامات غير المتداولة − الأصول غير المتداولة."],

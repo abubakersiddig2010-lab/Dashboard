@@ -256,10 +256,39 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
 #tradeDrafts .trade-actions{white-space:normal;min-width:220px}
 #tradeDrafts .trade-actions button{margin-block:2px;white-space:nowrap}
 #tradeDrafts .quote-print{color:#155643;border-color:#bcd4cb;background:#edf6f2}
+#tradeDraft>label{flex:1 1 145px;min-width:0}
+#tradeDraft>label:has([name=project]),#tradeDraft>label:has([name=memo]){flex-grow:2}
+#quoteEditor{flex:1 0 100%;min-width:0;margin:6px 0;padding:12px;border:1px solid #ceded8;border-radius:10px;background:#f8fbfa}
+#quoteEditor legend,#quoteSummary{color:#165b4c;font-weight:700}
+#quoteEditor legend{padding-inline:6px}
+#quoteSummary{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+#quoteEditor textarea{width:100%;resize:vertical;white-space:pre-wrap}
+#quoteEditor>.row{margin:10px 0}
+#quoteRows .quote-line{display:grid;grid-template-columns:2em 3fr 1fr 1fr 1.3fr 1.45fr auto;gap:8px;align-items:end;border-bottom:1px solid #dde7e4;padding:8px 0 12px}
+#quoteRows :is(label,input){min-width:0;width:100%}
+#quoteRows .quote-line>span,#quoteRows output{display:block;align-self:end;text-align:center;line-height:38px;font-weight:bold;color:#165b4c;overflow-wrap:anywhere}
+#quoteRows details{grid-column:2/-1;min-width:0}
+#quoteRows summary{cursor:pointer;color:#195e49;font-size:.83rem}
+#quoteRows button{color:#9b332b}
+@media(max-width:760px){
+ #quoteRows .quote-line{grid-template-columns:1fr 1fr}
+ #quoteRows .quote-line>span{display:none}
+ #quoteRows .quote-line>label:first-of-type,#quoteRows details{grid-column:1/-1}
+}
 #quotationDialog{padding:0;width:min(96vw,850px);max-height:92vh;border:0;border-radius:12px;box-shadow:0 16px 60px #0b2b2040;color:#192f31}
 #quotationDialog::backdrop{background:#102c2b75}
 #quotationDialog .quote-toolbar{display:flex;align-items:center;gap:8px;padding:10px 18px;background:#eff5f2;position:sticky;top:0;z-index:1}
 .quote-toolbar strong{margin-inline-end:auto}
+#quotationPage .quote-reference small{display:block;letter-spacing:.06em;color:#165b4c;font-size:11px;text-transform:uppercase}
+#quotationPage .quote-client small{font-weight:bold;color:#165b4c}
+#quotationPage .quote-sign div{font-size:13px;line-height:1.6;min-width:0}
+#quotationPage .quote-terms div{orphans:2;widows:2}
+#quotationPage .quote-terms + .quote-sign{margin-top:55px}
+@media screen and (max-width:570px){
+ #quotationPage .quote-sign{gap:12px}
+ #quotationPage .quote-sign div{font-size:11px}
+}
+
 #quotationPage{background:white;font:14px/1.7 Tahoma,Arial,sans-serif;padding:clamp(16px,4vw,44px);color:#142f34;direction:rtl;overflow-wrap:anywhere}
 #quotationPage .quote-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #12674f;padding-bottom:18px}
 #quotationPage img{width:72px;height:72px;object-fit:contain}
@@ -272,21 +301,44 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
 #quotationPage table{border-collapse:collapse;table-layout:fixed;min-width:0;font-size:13px}
 #quotationPage :is(td,th){padding:10px 8px;text-align:right;white-space:normal;border:1px solid #ccd8d5}
 #quotationPage th{background:#165b4c;color:white}
-#quotationPage .quote-item td{height:104px;white-space:pre-wrap}
+#quotationPage .quote-items tbody tr:nth-child(even){background:#f6faf9}
 #quotationPage .quote-item td:last-child,#quotationPage .quote-totals td:last-child{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;font-weight:700}
-#quotationPage .quote-totals{width:min(100%,360px);margin:16px 0 36px auto}
+#quotationPage .quote-totals{width:min(100%,360px);margin:16px 0 16px auto}
 #quotationPage .quote-totals td:first-child{width:62%}
 #quotationPage .quote-totals tr:last-child td{font-weight:bold;color:#105744;background:#e7f3ee}
 #quotationPage .quote-sign{display:flex;justify-content:space-between;gap:30px;margin-top:65px}
 #quotationPage .quote-sign div{border-top:1px solid #96a9a2;flex:1;padding:8px 0;text-align:center}
 #quotationPage .quote-foot{text-align:center;margin-top:34px;border-top:1px solid #d6e0dd;padding:10px}
-@media(max-width:570px){#quotationPage .quote-head{flex-wrap:wrap}#quotationPage .quote-reference{flex-basis:100%;display:flex;gap:10px;align-items:center}#quotationPage h1{font-size:20px}}
+@media screen and (max-width:570px){#quotationPage .quote-head{flex-wrap:wrap}#quotationPage .quote-reference{flex-basis:100%;display:flex;gap:10px;align-items:center}#quotationPage h1{font-size:20px}}
+#quotationPage .quote-meta{display:flex;gap:10px 24px;flex-wrap:wrap;padding-block:10px;border-bottom:1px solid #d6e0dd;font-size:13px}
+#quotationPage .quote-meta bdi{display:inline-block;direction:ltr;color:#164d43;font-weight:700}
+#quotationPage .quote-client{margin:14px 0;padding:12px 16px}
+#quotationPage .quote-items :is(td,th){text-align:center;padding:8px 5px;line-height:1.55;vertical-align:top;min-width:0}
+#quotationPage .quote-items :is(td,th):nth-child(2){text-align:right}
+#quotationPage .quote-item td:nth-child(2),#quotationPage .quote-terms div{white-space:pre-wrap}
+#quotationPage .quote-item small{display:block;font-size:.87em;line-height:1.6;margin-top:3px}
+#quotationPage .quote-item td:nth-child(n+5){direction:ltr;font-variant-numeric:tabular-nums;text-align:left}
+#quotationPage .quote-terms{border:1px solid #ccd8d5;border-radius:6px;padding:10px 14px;font-size:13px}
+#quotationPage .quote-terms strong{display:block;color:#165b4c;margin-bottom:4px;break-after:avoid}
+@media screen and (max-width:570px){
+ #quotationPage .quote-items{font-size:11px}
+ #quotationPage .quote-items :is(td,th){padding:6px 2px}
+}
+@page quotation {size:A4 portrait;margin:10mm}
 @media print{
+ html:has(body.print-quotation),body.print-quotation{margin:0!important;padding:0!important;min-height:0!important;overflow:visible!important;background:white;page:quotation}
  body.print-quotation>:not(#quotationDialog),body.print-quotation #quotationDialog .quote-toolbar{display:none!important}
- body.print-quotation #quotationDialog{display:block!important;position:static;max-width:none;width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;border:none;margin:0;padding:0}
+ body.print-quotation #quotationDialog{display:block!important;position:static;max-width:none;width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;border:none;margin:0;padding:0;page:quotation}
  body.print-quotation #quotationDialog::backdrop{background:transparent}
- body.print-quotation #quotationPage{padding:3mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
- #quotationPage :is(tr,.quote-sign,.quote-totals){break-inside:avoid}
+ body.print-quotation #quotationPage{padding:0;width:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #quotationPage thead{display:table-header-group}
+ #quotationPage :is(tr,.quote-sign,.quote-totals,.quote-client,.quote-meta,.quote-head,.quote-terms){break-inside:avoid}
+ #quotationPage .quote-item td{padding-block:6px}
+ #quotationPage .quote-sign{margin-top:15mm}
+ #quotationPage .quote-foot{margin-top:6mm}
+ #quotationPage .quote-terms+.quote-sign{margin-top:15mm}
+ #quotationPage .quote-sign{break-after:avoid}
+ #quotationPage .quote-items{width:100%}
 }
 @media print{.trade-actions,#tradeCancelEdit{display:none!important}}
 </style>
@@ -657,8 +709,8 @@ body.company-entry{display:block;background:#eaf2ed}
 <h3>أرصدة الأصناف في المستودعات</h3><div id="stockBalances"></div>
 <h3>كرت الصنف</h3><div class="row"><label>الصنف<select id="stockCardItem"></select></label><button id="stockPrint">طباعة</button></div><div id="stockCard"></div></section>
 <section id="trade" hidden><h2 id="tradeTitle"></h2>
-<form autocomplete="off" id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><details id="tradeAddress" hidden>
-<summary>بيانات العنوان الوطني للفوترة الضريبية</summary>
+<form autocomplete="off" id="tradeContact" class="row"><label>اسم الشركة<input name="name" required maxlength="160"></label><label>اسم الشركة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>الرقم الضريبي<input name="vat" pattern="[0-9]{15}" inputmode="numeric" required></label><details id="tradeAddress">
+<summary>بيانات العنوان الوطني للفوترة الضريبية ورقم التواصل</summary>
 <div class="grid">
 <label>المدينة<input name="city" maxlength="100"></label>
 <label>الحي<input name="district" maxlength="100"></label>
@@ -666,9 +718,26 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>رقم المبنى<input name="building" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label>
 <label>الرمز البريدي<input name="postal" dir="ltr" inputmode="numeric" maxlength="5" pattern="[0-9]{5}"></label>
 <label>الرقم الإضافي<input name="additional" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label>
+<label>رقم التواصل<input name="phone" type="tel" dir="ltr" maxlength="32"></label>
 </div></details>
 <button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
-<h3 id="tradeDraftTitle"></h3><form autocomplete="off" id="tradeDraft" class="row"><label>المرجع<input name="number" required maxlength="60"></label><label>التاريخ<input name="date" type="date" required></label><label>الطرف<select name="vat" required></select></label><label>البيان<input name="memo" required maxlength="400"></label><label>المبلغ<input name="amount" type="number" required min=".01" step=".01"></label><button class="primary">حفظ المسودة</button><button type="button" id="tradeCancelEdit" hidden>إلغاء التعديل</button></form><label id="quoteTargetLabel" hidden>التحويل إلى<select id="quoteTarget"><option value="sales">فاتورة مبيعات</option><option value="progress">مستخلص أعمال</option></select></label><div id="tradeDrafts"></div>
+<h3 id="tradeDraftTitle"></h3>
+<form autocomplete="off" id="tradeDraft" class="row">
+ <label>المرجع<input name="number" required maxlength="60"></label>
+ <label>تاريخ العرض<input name="date" type="date" required></label>
+ <label hidden>تاريخ انتهاء الصلاحية<input name="validUntil" type="date" disabled></label>
+ <label hidden>تاريخ التوريد المتوقع<input name="expectedDelivery" type="date" disabled></label>
+ <label>الطرف<select name="vat" required></select></label>
+ <label>اسم المشروع / الموقع<input name="project" list="costCenterOptions" maxlength="180" placeholder="اختر مركز تكلفة أو اكتب اسمًا"></label>
+ <label>البيان العام (اختياري)<input name="memo" maxlength="400"></label>
+ <fieldset id="quoteEditor">
+  <legend>بنود عرض السعر</legend>
+  <div id="quoteRows"></div>
+  <div class="row"><button type="button" id="addQuoteItem">+ إضافة بند</button><output id="quoteSummary" aria-live="polite"></output></div>
+  <label><span id="tradeTermsLabel">الشروط والأحكام / شروط الدفع</span><textarea name="terms" rows="3" maxlength="4000" placeholder="مدة التوريد، الدفعة المقدمة، صلاحية العرض…"></textarea></label>
+ </fieldset>
+ <button class="primary">حفظ المسودة</button><button type="button" id="tradeCancelEdit" hidden>إلغاء التعديل</button>
+</form><label id="quoteTargetLabel" hidden>التحويل إلى<select id="quoteTarget"><option value="sales">فاتورة مبيعات</option><option value="progress">مستخلص أعمال</option></select></label><div id="tradeDrafts"></div>
 <h3 id="tradeReportTitle">كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
 <section id="vatReport" hidden><h2>إقرار ضريبة القيمة المضافة</h2>
 <div class="row report-controls"><strong id="vatCompany"></strong><label>نوع الفترة<select id="vatCadence"><option value="1">شهرية</option><option value="3">ربع سنوية</option></select></label><label>شهر ضمن الفترة<input id="vatMonth" type="month"></label><label>مركز التكلفة / الفرع<select id="vatCenter"></select></label><button id="vatPrint">طباعة / PDF</button><button id="vatExport">تصدير إلى Excel (CSV)</button><button id="vatApprove" class="primary">اعتماد الإقرار وتوليد قيد التسوية</button></div>
@@ -707,7 +776,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <dialog id="auditJson" class="company-dialog" aria-labelledby="auditJsonTitle"><form autocomplete="off" method="dialog" class="row"><strong id="auditJsonTitle">بيانات السجل الأصلية</strong><button id="auditCopy" type="button">نسخ الكود</button><span id="auditCopyStatus" role="status"></span><button type="submit">إغلاق</button></form><pre id="auditJsonText" dir="ltr"></pre></dialog>
 </main>
 <dialog id="quotationDialog" aria-labelledby="quoteTitle">
-<div class="quote-tools"><strong id="quoteTitle">معاينة عرض السعر</strong>
+<div class="quote-toolbar"><strong id="quoteTitle">معاينة عرض السعر</strong>
 <button class="primary" type="button" id="printQuotation">طباعة / حفظ PDF</button>
 <button type="button" id="closeQuotation">إغلاق</button></div>
 <article id="quotationPage" dir="rtl" lang="ar"></article></dialog>
@@ -6340,34 +6409,147 @@ $("hrPay").onclick=action(()=>{
 });
 function tradeSide(){return invoiceModule==="sales"?"sale":"purchase";}
 function tradeContacts(){return (state.scanParties||[]).filter(item=>item.kind===tradeSide());}
+function quoteItems(quote){
+ if(quote.items?.length)return quote.items.map(item=>({...item,quantity:item.quantity||1,unit:item.unit||"-",rate:item.rate??item.amount}));
+ return [{description:quote.memo,unit:"-",quantity:1,rate:quote.amount,amount:quote.amount}];
+}
+function quoteLineAmount(quantity,rate){
+ if(!/^\d+(\.\d{1,4})?$/.test(quantity)||Number(quantity)<=0)throw Error("أدخل كمية موجبة بأربع منازل عشرية على الأكثر.");
+ const units=Math.round(Number(quantity)*10000);
+ if(!Number.isSafeInteger(units))throw Error("الكمية خارج النطاق المدعوم.");
+ // Multiply in ten-thousandths of a unit, then round once to halalas.
+ const value=Number((BigInt(units)*BigInt(rate)+5000n)/10000n);
+ if(!value||value>1e12)throw Error("راجع الكمية وسعر الوحدة، يجب أن تبلغ قيمة البند هللة واحدة على الأقل.");
+ return value;
+}
+function addQuoteLine(item={}){
+ const row=document.createElement("div");
+ row.className="quote-line";
+ row.innerHTML=`<span></span>
+  <label>البيان / الوصف<input required maxlength="400" data-quote="description"></label>
+  <label>الوحدة<input maxlength="30" placeholder="عدد" data-quote="unit"></label>
+  <label>الكمية<input type="number" min="0.0001" step="0.0001" required data-quote="quantity"></label>
+  <label>سعر الوحدة (ر.س)<input type="number" min="0.01" step="0.01" required data-quote="rate"></label>
+  <label>قبل الضريبة (ر.س)<output></output></label>
+  <button type="button">حذف</button>
+  <details><summary>ملاحظات البند</summary><textarea aria-label="ملاحظات البند" data-quote="notes" rows="2" maxlength="1600"></textarea></details>`;
+ for(const input of row.querySelectorAll("[data-quote]")){
+  const key=input.dataset.quote;
+  input.value=key==="rate"&&item.rate!=null?centsText(item.rate):item[key]??(key==="quantity"?1:"");
+ }
+ row.querySelector("details").open=Boolean(item.notes);
+ row.querySelector("button").onclick=()=>{row.remove();updateQuoteRows();};
+ $("quoteRows").append(row);
+ return row;
+}
+function updateQuoteRows(validate=false){
+ const rows=Array.from($("quoteRows").children),items=[];
+ let total=0,problem;
+ rows.forEach((row,index)=>{
+  row.querySelector("span").textContent=index+1;
+  row.querySelector("button").disabled=rows.length===1;
+  const item={};
+  for(const input of row.querySelectorAll("[data-quote]"))item[input.dataset.quote]=input.value.trim();
+  try{
+   item.rate=amount(item.rate);
+   item.amount=quoteLineAmount(item.quantity,item.rate);
+   row.querySelector("output").value=money(item.amount);
+   total+=item.amount;
+   item.unit||="-";
+   items.push(item);
+   if(validate&&!item.description)throw Error("أدخل وصف البند.");
+  }catch(error){
+   row.querySelector("output").value="—";
+   problem??=new Error("البند "+(index+1)+" · "+error.message);
+  }
+ });
+ if(!rows.length||total>1e12)problem=Error("راجع إجمالي البنود.");
+ const {vat,total:gross}=quoteTotals(total);
+ $("quoteSummary").value=problem?"أكمل بيانات البنود":"قبل الضريبة "+money(total)+"  ·  ضريبة 15% "+money(vat)+"  ·  الإجمالي "+money(gross)+" ر.س";
+ if(validate&&problem)throw problem;
+ return {items,total};
+}
+function fillQuoteRows(order){
+ $("quoteRows").replaceChildren();
+ for(const item of order?quoteItems(order):[{}])addQuoteLine(item);
+ updateQuoteRows();
+}
+function syncQuoteDate(){
+ const {date,validUntil,expectedDelivery}=$("tradeDraft").elements;
+ validUntil.min=expectedDelivery.min=date.value;
+}
+$("tradeDraft").elements.date.onchange=syncQuoteDate;
+$("quoteRows").oninput=()=>updateQuoteRows();
+$("addQuoteItem").onclick=()=>{
+ const row=addQuoteLine();
+ updateQuoteRows();
+ row.querySelector("input").focus();
+};
 function quoteTotals(base){
  const vat=Math.round(base*15/100);
  return {base,vat,total:base+vat};
 }
-function quotationHtml(quote,customer,company){
+function tradeDocumentLabels(kind,company){
+ const activity=companyActivity(company);
+ const project=activity==="CONTRACTING"?"المشروع":(["COMMERCIAL","INDUSTRIAL"].includes(activity)?"المستودع / الفرع":"اسم المشروع / الموقع");
+ if(kind==="purchase")return {
+  title:"أمر شراء",english:"Purchase Order",date:"تاريخ الأمر",due:"تاريخ التوريد المتوقع",
+  project:project+" / موقع التسليم",party:"موجه إلى (المورد)",terms:"شروط التوريد والدفع",
+  hint:"طريقة الدفع، موقع التسليم، إرفاق سند التسليم عند التوريد…",
+  signatures:["إعداد / المشتريات","اعتماد الإدارة / المدير المالي","موافقة وتأكيد المورد"]
+ };
+ return {
+  title:"عرض سعر",english:"Quotation",date:"تاريخ العرض",due:"تاريخ انتهاء الصلاحية",
+  project,party:"مقدم إلى (العميل)",terms:"الشروط والأحكام / شروط الدفع",
+  hint:"مدة التوريد، الدفعة المقدمة، صلاحية العرض…",
+  signatures:["اعتماد المنشأة","موافقة العميل والختم"]
+ };
+}
+function tradeDocumentHtml(quote,customer,company){
+ const labels=tradeDocumentLabels(quote.kind,company);
+ const due=quote.kind==="purchase"?quote.expectedDelivery:quote.validUntil;
+ const project=quote.project||quote.center;
  const {base,vat,total}=quoteTotals(quote.amount),address=customer.nationalAddress||{};
  const issuer=company.name||"شركة المفاهيم المتقدمة للمقاولات";
  const logo=company.logo?.startsWith("data:image/")?'<img alt="" src="'+esc(company.logo)+'">':"";
- const location=[address.city,address.district,address.street,address.building,address.postal,address.additional].filter(Boolean).join("، ");
+ const location=[address.city,address.district,address.street,address.building&&"مبنى "+address.building,address.postal&&"الرمز البريدي "+address.postal,address.additional&&"الرقم الإضافي "+address.additional].filter(Boolean).join("، ");
+ const phone=customer.phone||(customer.mobile||customer.contactPhone);
  const identity=[company.registration&&"س.ت "+company.registration,company.vat&&"الرقم الضريبي "+company.vat].filter(Boolean).join(" · ");
+ const lines=quoteItems(quote).map((item,index)=>`<tr class="quote-item">
+  <td>${index+1}</td><td><div>${esc(item.description)}</div>${item.notes?"<small>"+esc(item.notes)+"</small>":""}</td>
+  <td>${esc(item.unit)}</td><td><bdi>${esc(item.quantity)}</bdi></td>
+  <td>${money(item.rate)}</td><td>${money(item.amount)}</td></tr>`).join("");
  return `<div class="quote-head">${logo}<div><h2>${esc(issuer)}</h2><small>${esc(company.name_en)}</small><div>${esc(identity)}</div></div>
- <div class="quote-reference"><h1>عرض سعر</h1><bdi>${esc(quote.number)}</bdi><br><time>${esc(quote.date)}</time></div></div>
- <div class="quote-client"><small>مقدم إلى</small><strong>${esc(customer.name)}</strong>الرقم الضريبي <bdi>${esc(customer.vat)}</bdi>${location?"<div>"+esc(location)+"</div>":""}</div>
- <table><colgroup><col style="width:68%"><col></colgroup><thead><tr><th>البيان</th><th>المبلغ قبل الضريبة (ر.س)</th></tr></thead>
- <tbody><tr class="quote-item"><td>${esc(quote.memo)}</td><td>${money(base)}</td></tr></tbody></table>
+ <div class="quote-reference"><h1>${labels.title}</h1><small lang="en">${labels.english}</small><bdi>${esc(quote.number)}</bdi></div></div>
+ <div class="quote-meta"><div>${labels.date} <bdi>${esc(quote.date)}</bdi></div><div>${labels.due} <bdi>${esc(due||"—")}</bdi></div>
+ ${project?"<div>"+labels.project+" <b>"+esc(project)+"</b></div>":""}</div>
+ <div class="quote-client"><small>${labels.party}</small><strong>${esc(customer.name)}</strong>الرقم الضريبي <bdi>${esc(customer.vat||quote.vat)}</bdi>
+ ${location?"<div>العنوان الوطني · "+esc(location)+"</div>":""}
+ ${phone?'<div>رقم التواصل <bdi dir="ltr">'+esc(phone)+'</bdi></div>':""}</div>
+ <table class="quote-items" dir="rtl"><colgroup><col style="width:5%"><col style="width:35%"><col style="width:10%"><col style="width:10%"><col style="width:19%"><col style="width:21%"></colgroup>
+ <thead><tr><th>م</th><th>البيان / الوصف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة (ر.س)</th><th>المبلغ قبل الضريبة (ر.س)</th></tr></thead>
+ <tbody>${lines}</tbody></table>
  <table class="quote-totals"><tbody><tr><td>المبلغ الأساسي</td><td>${money(base)}</td></tr><tr><td>ضريبة القيمة المضافة 15%</td><td>${money(vat)}</td></tr><tr><td>الإجمالي شامل الضريبة</td><td>${money(total)}</td></tr></tbody></table>
- <div class="quote-sign"><div>اعتماد المنشأة</div><div>موافقة العميل والتاريخ</div></div>
+ <div class="quote-terms"><strong>${labels.terms}</strong><div>${esc(quote.terms||quote.notes||"—")}</div></div>
+ <div class="quote-sign">${labels.signatures.map(label=>"<div>"+label+"</div>").join("")}</div>
  <div class="quote-foot"><small>${esc(issuer)} · جميع المبالغ بالريال السعودي</small></div>`;
 }
-function previewQuotation(quote){
- const customer=scanDirectoryParty(quote.vat,true);
- if(!customer)throw Error("راجع بيانات العميل.");
- $("quotationPage").innerHTML=quotationHtml(quote,customer,state.company);
+function previewTradeDocument(quote){
+ const sale=quote.kind==="sale",contact=scanDirectoryParty(quote.vat,sale);
+ if(!contact)throw Error(sale?"راجع بيانات العميل.":"راجع بيانات المورد.");
+ $("quoteTitle").textContent=sale?"معاينة عرض السعر":"معاينة أمر الشراء";
+ $("quotationPage").innerHTML=tradeDocumentHtml(quote,contact,state.company);
  $("quotationDialog").showModal();
 }
 $("printQuotation").onclick=()=>{
- document.body.classList.add("print-quotation");
- try{window.print();}finally{document.body.classList.remove("print-quotation");}
+ window.print();
+};
+window.addEventListener("beforeprint",()=>{
+ if($("quotationDialog").open)document.body.classList.add("print-quotation");
+});
+window.addEventListener("afterprint",()=>document.body.classList.remove("print-quotation"));
+$("quotationDialog").onclose=()=>{
+ document.body.classList.remove("print-quotation");
 };
 function renderTrade(){
  refreshScanInbox();
@@ -6378,8 +6560,7 @@ function renderTrade(){
   form.dataset.side=tradeSide();
   resetTradeDraft();$("quoteTarget").value="sales";$("tradeReportParty").value="";
  }
- address.hidden=!sale;$("quoteTargetLabel").hidden=!sale;
- for(const el of address.querySelectorAll("input"))el.disabled=!sale;
+ $("quoteTargetLabel").hidden=!sale;
  $("tradeReportTitle").textContent=sale?"كشف حساب العميل":"كشف حساب الطرف";
  $("tradeTitle").textContent=sale?"العملاء وعروض الأسعار":"الموردون وأوامر الشراء";
  $("tradeDraftTitle").textContent=sale?"عروض الأسعار":"أوامر الشراء";
@@ -6393,8 +6574,9 @@ function renderTrade(){
   const item=contacts[index],form=$("tradeContact"),button=document.createElement("button");button.type="button";button.textContent="تعديل";
   button.onclick=()=>{
    for(const key of ["name","name_en","vat"])form.elements[key].value=item[key]||"";
+   form.elements.phone.value=item.phone||item.mobile||item.contactPhone||"";
    for(const key of addressFields)form.elements[key].value=item.nationalAddress?.[key]||"";
-   address.open=sale&&Boolean(item.nationalAddress);
+   address.open=Boolean(item.nationalAddress||form.elements.phone.value);
    form.elements.name.focus();
   };
   row.lastElementChild.append(button);
@@ -6402,14 +6584,12 @@ function renderTrade(){
  const drafts=(state.tradeDrafts||[]).filter(item=>item.kind===tradeSide());
  const available=new Set(availableTradeDrafts(state,tradeSide()));
  const headers=["المرجع","التاريخ","الطرف","البيان","المبلغ قبل الضريبة"];
- if(sale)headers.push("ضريبة 15%","الإجمالي شامل الضريبة");
+ headers.push("ضريبة 15%","الإجمالي شامل الضريبة");
  headers.push("الحالة","الإجراءات");
  $("tradeDrafts").innerHTML=table(headers,drafts.map(item=>{
   const cells=[item.number,item.date,contacts.find(p=>p.vat===item.vat)?.name||item.vat,item.memo,money(item.amount)];
-  if(sale){
-   const totals=quoteTotals(item.amount);
-   cells.push(money(totals.vat),money(totals.total));
-  }
+  const totals=quoteTotals(item.amount);
+  cells.push(money(totals.vat),money(totals.total));
   const stages={draft:"مسودة",open:"مفتوح",approved:"معتمد",accepted:"مقبول"};
   const stage=item.status||"draft",closed=sale?"مُفوتر / مقبول":"مُفوتر / مُنفذ";
   const label=item.invoiceNumber?closed+" · "+item.invoiceNumber:available.has(item)?stages[stage]||stage:stage==="invoiced"?closed:stage;
@@ -6421,15 +6601,23 @@ function renderTrade(){
   actions.className="trade-actions";
   if(available.has(draft)){
    actions.append(tradeButton(sale?"تحويل لفاتورة مبيعات":"تحويل لفاتورة مشتريات",()=>convertTradeDraft(draft),"primary"));
-   if(sale)actions.append(tradeButton("طباعة عرض السعر (PDF)",()=>previewQuotation(draft),"quote-print"));
    actions.append(tradeButton("تعديل",()=>editTradeDraft(draft)),tradeButton("حذف",()=>deleteTradeDraft(draft),"company-delete"));
   }else{
    const posted=state.entries.find(entry=>entry.id===draft.invoiceEntryId);
    if(posted)actions.append(tradeButton("فتح القيد",()=>openPostedJournal(posted)));
-   if(sale)actions.append(tradeButton("طباعة عرض السعر (PDF)",()=>previewQuotation(draft),"quote-print"));
   }
+  actions.append(tradeButton(sale?"طباعة عرض السعر (PDF)":"طباعة أمر الشراء (PDF)",()=>previewTradeDocument(draft),"quote-print"));
  });
- $("tradeDraft").elements.amount.closest("label").firstChild.textContent="المبلغ قبل الضريبة";
+ const controls=$("tradeDraft").elements,labels=tradeDocumentLabels(tradeSide(),state.company);
+ controls.date.closest("label").firstChild.textContent=labels.date;
+ controls.project.closest("label").firstChild.textContent=labels.project+" (اختياري)";
+ controls.validUntil.disabled=controls.validUntil.closest("label").hidden=!sale;
+ controls.expectedDelivery.disabled=controls.expectedDelivery.closest("label").hidden=sale;
+ $("quoteEditor").querySelector("legend").textContent="بنود "+(sale?"عرض السعر":"أمر الشراء");
+ $("tradeTermsLabel").textContent=labels.terms;
+ controls.terms.placeholder=labels.hint;
+ syncQuoteDate();
+ if(!$("quoteRows").childElementCount)fillQuoteRows();
  if(editingOrder&&(!drafts.includes(editingOrder)||editingOrder.invoiceNumber))resetTradeDraft();
  renderTradeReport();
 }
@@ -6442,6 +6630,10 @@ function tradeButton(label,callback,style=""){
 function resetTradeDraft(){
  const form=$("tradeDraft");
  editingOrder=null;form.reset();form.elements.date.value=todayInRiyadh();
+ if(tradeSide()==="purchase")form.elements.terms.value="يُرجى إرفاق سند التسليم عند التوريد.";
+ $("quoteRows").replaceChildren();
+ fillQuoteRows();
+ syncQuoteDate();
  $("tradeCancelEdit").hidden=true;
  form.querySelector(".primary").textContent="حفظ المسودة";
 }
@@ -6449,7 +6641,9 @@ function editTradeDraft(order){
  const form=$("tradeDraft");
  editingOrder=order;
  for(const name of ["number","vat","date","memo"])form.elements[name].value=order[name];
- form.elements.amount.value=centsText(order.amount);
+ for(const name of ["validUntil","expectedDelivery","project","terms"])form.elements[name].value=order[name]||(name==="terms"?order.notes:"")||"";
+ syncQuoteDate();
+ fillQuoteRows(order);
  $("tradeCancelEdit").hidden=false;
  form.querySelector(".primary").textContent="حفظ التعديلات";
  form.elements.number.focus();
@@ -6482,7 +6676,7 @@ function convertTradeDraft(order){
  if(!sale&&!field("account").value){field("activity").value="admin";invoiceAccounts(true);}
  field("partyName").value=document.documentElement.lang==="en"&&party.name_en?party.name_en:party.name;
  field("partyVat").value=party.vat;
- field("center").value=party.center||"";
+ field("center").value=order.center||party.center||"";
  field("description").value=sale?order.memo:[order.memo,uiText("أمر شراء")+" #"+order.number].filter(Boolean).join(" - ");
  field("payment").value="credit";
  field("vatCategory").value="standard";
@@ -6637,18 +6831,28 @@ $("tradeContact").onsubmit=action(event=>{
  const old=(state.scanParties||[]).find(item=>item.kind===kind&&item.vat===vat);
  const parties=(state.scanParties||[]).filter(item=>item!==old);
  const record={...old,kind,name,name_en,vat};
- if(kind==="sale"){
-  const values=hrFormValues(form);
-  const address=Object.fromEntries(addressFields.map(key=>[key,values[key]||""]));
-  if(Object.values(address).some(Boolean))record.nationalAddress=address;
-  else delete record.nationalAddress;
- }
+ const values=hrFormValues(form);
+ record.phone=values.phone||"";
+ const address=Object.fromEntries(addressFields.map(key=>[key,values[key]||""]));
+ if(Object.values(address).some(Boolean))record.nationalAddress=address;
+ else delete record.nationalAddress;
  save({...state,scanParties:[...parties,record]});
  form.reset();$("tradeAddress").open=false;refreshScanParties();renderTrade();status("تم حفظ الطرف.");
 });
 $("tradeDraft").elements.date.value=today;
 $("tradeDraft").onsubmit=action(event=>{
  const form=event.currentTarget,fields=hrFormValues(form),kind=tradeSide();
+ const due=kind==="sale"?fields.validUntil:fields.expectedDelivery;
+ if(due&&(!dateValid(due)||due<fields.date))throw Error("راجع "+tradeDocumentLabels(kind,state.company).due+"، يجب أن يوافق تاريخ المستند أو يليه.");
+ const {items,total:subtotal}=updateQuoteRows(true);
+ fields.validUntil=fields.validUntil||"";
+ fields.expectedDelivery=fields.expectedDelivery||"";
+ fields.items=items;
+ fields.memo||=items.map(item=>item.description).join("، ").slice(0,400);
+ fields.amount=centsText(subtotal);
+ const center=state.costing?.centers?.find(item=>[item.code,item.code+" · "+item.name].includes(fields.project));
+ fields.center=center?.code||(editingOrder?.project===fields.project?editingOrder.center:"")||"";
+ if(center)fields.project=center.code+" · "+center.name;
  if(!fields.number||!fields.memo||!dateValid(fields.date)||!tradeContacts().some(item=>item.vat===fields.vat))throw Error("راجع بيانات المستند.");
  const drafts=state.tradeDrafts||[],id=fields.number.toLowerCase(),total=amount(fields.amount);
  if(!total)throw Error("أدخل مبلغًا أكبر من صفر.");

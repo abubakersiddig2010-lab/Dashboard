@@ -238,7 +238,7 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
 #purchaseOrderHint{padding:8px 12px;background:#e9f5f0;color:#155a46;border-inline-start:3px solid #137358}
 #invoiceFields #supplierDuplicateWarning{display:block;padding:6px 8px;border-inline-start:3px solid #b42318;border-radius:4px;background:#fff0ef;color:#a61b15;font-size:.82rem;font-weight:700;line-height:1.55;overflow-wrap:anywhere}
 #invoiceFields #supplierDuplicateWarning[hidden]{display:none!important}
-#invoiceFields input[name="number"][aria-invalid="true"]{border-color:#b42318;background:#fffafa}
+#invoiceFields input[name="supplierNumber"][aria-invalid="true"]{border-color:#b42318;background:#fffafa}
 #approveInvoice:disabled{opacity:.55;cursor:not-allowed}
 #tradeReport tfoot td{background:#edf4f1;font-weight:bold}
 #tradeReport :is(td,th):nth-child(n+5){white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -489,6 +489,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <fieldset><legend>1. رأس فاتورة المشتريات</legend><div class="grid">
 <label>اسم المورد / Vendor<input name="vendor" maxlength="160" required></label>
 <label>الرقم الضريبي للمورد / VAT No.<input name="vatNumber" inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" required dir="ltr"></label>
+<label>رقم المستند<input name="documentNumber" readonly dir="ltr"></label>
 <label>رقم فاتورة المورد / Vendor Inv. No.<input name="invoice" maxlength="90" required></label>
 <label>المرجع الداخلي / Voucher<input name="voucher" readonly dir="ltr"></label>
 <label>تاريخ الفاتورة / Invoice date<input name="date" type="date" required></label>
@@ -723,7 +724,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
 <h3 id="tradeDraftTitle"></h3>
 <form autocomplete="off" id="tradeDraft" class="row">
- <label>المرجع<input name="number" required maxlength="60"></label>
+ <label>المرجع<input name="number" readonly dir="ltr"></label>
  <label>تاريخ العرض<input name="date" type="date" required></label>
  <label hidden>تاريخ انتهاء الصلاحية<input name="validUntil" type="date" disabled></label>
  <label hidden>تاريخ التوريد المتوقع<input name="expectedDelivery" type="date" disabled></label>
@@ -1442,6 +1443,60 @@ function validateProjectedBalances(data,entry){
  }
 }
 const line=(code,signed)=>({code,debit:Math.max(0,signed),credit:Math.max(0,-signed)});
+// A preview only reads company data. Persist the high-water mark with the document.
+const documentPrefixes={sale:"INV",purchase:"PUR",quotation:"QT",purchaseOrder:"PO"};
+function nextDocumentNumber(data,kind,date){
+ if(!dateValid(date)||!Object.hasOwn(documentPrefixes,kind))return "";
+ const group=documentPrefixes[kind]+"-"+date.slice(0,4)+"-";
+ let last=data.documentSequences?.[group]??0;
+ function include(value){
+  const number=String(value??"").trim().toUpperCase();
+  if(!number.startsWith(group))return;
+  const suffix=number.slice(group.length);
+  if(/^\d{4,}$/.test(suffix))last=Math.max(last,Number(suffix));
+ }
+ // Include imports, existing documents and saved drafts from before numbering was enabled.
+ if(kind==="quotation"||kind==="purchaseOrder"){
+  for(const draft of data.tradeDrafts||[])if(draft.kind===(kind==="quotation"?"sale":"purchase"))include(draft.number);
+ }else{
+  for(const entry of data.entries||[])if(entry.doc?.type===kind)include(entry.doc.number);
+  if(kind==="purchase")for(const bill of data.purchaseDrafts||[])include(bill.documentNumber);
+ }
+ if(!Number.isSafeInteger(last+1))throw Error("تجاوز عداد المستندات النطاق المسموح.");
+ return group+String(last+1).padStart(4,"0");
+}
+function documentSequenceUpdate(data,number){
+ const match=/^((?:INV|PUR|QT|PO)-\d{4}-)(\d{4,})$/.exec(number);
+ if(!match)return {};
+ const [,group,serial]=match;
+ return {documentSequences:{...data.documentSequences,[group]:Math.max(data.documentSequences?.[group]||0,Number(serial))}};
+}
+function tradeNumber(kind,date){
+ if(editingOrder?.kind===kind&&editingOrder.date.slice(0,4)===date.slice(0,4))return editingOrder.number;
+ return nextDocumentNumber(state,kind==="sale"?"quotation":"purchaseOrder",date);
+}
+function refreshTradeNumber(){
+ const fields=$("tradeDraft").elements;
+ fields.number.value=tradeNumber(tradeSide(),fields.date.value);
+}
+function syncInvoiceNumber(){
+ const type=field("type").value,automatic=type==="purchase"||type==="sale";
+ const number=field("number"),supplier=field("supplierNumber");
+ if(number.readOnly!==automatic)number.value="";
+ number.readOnly=automatic;
+ if(automatic)number.value=nextDocumentNumber(state,type,field("date").value);
+ supplier.disabled=supplier.closest("label").hidden=type!=="purchase";
+ if(supplier.disabled)supplier.value="";
+}
+function billDocumentNumber(data,bill){
+ if(bill?.documentNumber&&bill.date.slice(0,4)===bill.documentNumber.split("-")[1])return bill.documentNumber;
+ return nextDocumentNumber(data,"purchase",bill.date);
+}
+function refreshBillNumber(){
+ const date=billForm.elements.date.value;
+ billForm.elements.documentNumber.value=billRecord?.stage==="posted"?billRecord.documentNumber||billRecord.invoice:
+  billDocumentNumber(state,{date,documentNumber:billRecord?.documentNumber});
+}
 function supplierDocumentType(type){
  return ["purchase","purchaseCredit","purchaseDebit","purchaseCreditNote","purchaseDebitNote"].includes(type);
 }
@@ -1462,11 +1517,11 @@ function supplierBillDocument(bill){
 }
 function supplierDuplicate(data,doc,{scanId,voucher}={}){
  if(!supplierDocumentType(doc.type))return null;
- const number=supplierKey(doc.number),parties=data.scanParties||[];
+ const number=supplierKey(doc.supplierNumber??doc.number),parties=data.scanParties||[];
  if(!number||(!doc.sellerVat&&!doc.seller))return null;
  const supplier=supplierIdentity(doc,parties);
  function matches(other){
-  if(supplierKey(other.number)!==number)return false;
+  if(supplierKey(other.supplierNumber??other.number)!==number)return false;
   const otherParty=supplierIdentity(other,parties);
   // Distinct tax IDs take precedence over a shared trading name.
   if(supplier.vat&&otherParty.vat)return supplier.vat===otherParty.vat;
@@ -1505,7 +1560,7 @@ function supplierDuplicateMessage(number,previous){
 }
 function assertSupplierUnique(data,doc,exclude){
  const previous=supplierDuplicate(data,doc,exclude);
- if(previous)throw Error(supplierDuplicateMessage(doc.number,previous));
+ if(previous)throw Error(supplierDuplicateMessage(doc.supplierNumber??doc.number,previous));
 }
 function invoiceEntry(state,doc,scanId=null){
  if(supplierDocumentType(doc.type))assertSupplierUnique(state,doc,{scanId});
@@ -1702,6 +1757,7 @@ const fields=[
  ["type","نوع المستند","<select>"+options(documentTypes)+"</select>"],
  ["partyName","اسم الشركة","text",true],["partyVat","الرقم الضريبي","text"],
  ["date","تاريخ الفاتورة","date",true],["number","رقم المستند","text",true],
+ ["supplierNumber","رقم فاتورة المورد","text"],
  ["original","مرجع الفاتورة الأصلية للإشعار","text"],["activity","تصنيف الفاتورة / طبيعة التوريد","<select required></select>"],
  ["creditAction","تصنيف الإشعار","<select></select>"],["specialTreatment","معالجة مالية خاصة","<select></select>"],
  ["base","المبلغ قبل الضريبة","number"],["vat","قيمة الضريبة","number"],["total","الإجمالي شامل الضريبة","number",true],
@@ -2352,22 +2408,26 @@ let invoiceSale=field("type").value.startsWith("sale"),invoiceWasPurchaseCredit=
 field("type").onchange=()=>{
  if(activeOrder&&field("type").value!==activeOrder.kind)clearTradeLink();
  const sale=field("type").value.startsWith("sale"),credit=linkedCreditMode();
- if(credit!==invoiceWasPurchaseCredit||sale!==invoiceSale){field("specialTreatment").value="normal";field("creditAction").value="";purchaseCreditOriginalId=null;for(const name of ["original","activity","partyName","partyVat","base","total","vat","center"])field(name).value="";field("taxable").checked=false;field("recover").checked=false;field("vatCategory").value="auto";field("activity").dataset.taxMode="";for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";}
+ if(credit!==invoiceWasPurchaseCredit||sale!==invoiceSale){field("specialTreatment").value="normal";field("creditAction").value="";purchaseCreditOriginalId=null;for(const name of ["original","supplierNumber","activity","partyName","partyVat","base","total","vat","center"])field(name).value="";field("taxable").checked=false;field("recover").checked=false;field("vatCategory").value="auto";field("activity").dataset.taxMode="";for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";}
  invoiceWasPurchaseCredit=credit;
  if(sale!==invoiceSale){
   field("partyName").value="";field("partyVat").value="";field("activity").value="";
   setAnalyticButton(invoice.querySelector("[data-analytics]"));
  }
+ syncInvoiceNumber();
  invoiceSale=sale;invoiceAccounts(true);applyCompany();checkScan();
 };
 invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
 const invoiceNumberInput=field("number"),duplicateWarning=document.createElement("span");
+invoiceNumberInput.dir="ltr";
+field("supplierNumber").dir="ltr";
+for(const event of ["input","change"])field("date").addEventListener(event,syncInvoiceNumber);
 duplicateWarning.id="supplierDuplicateWarning";
 duplicateWarning.hidden=true;
 duplicateWarning.setAttribute("role","alert");
 invoiceNumberInput.setAttribute("aria-label","رقم المستند");
-invoiceNumberInput.setAttribute("aria-describedby",duplicateWarning.id);
-invoiceNumberInput.after(duplicateWarning);
+field("supplierNumber").setAttribute("aria-describedby",duplicateWarning.id);
+field("supplierNumber").after(duplicateWarning);
 // Use the newer company snapshot for warnings when another tab has posted first.
 let supplierCheckSnapshot=null;
 window.addEventListener("storage",event=>{
@@ -2376,7 +2436,7 @@ window.addEventListener("storage",event=>{
  checkSupplierDuplicate();
 });
 function checkSupplierDuplicate(){
- const number=invoiceNumberInput.value,type=field("type").value;
+ const number=field("type").value==="purchase"?field("supplierNumber").value:invoiceNumberInput.value,type=field("type").value;
  let warning="";
  if(supplierDocumentType(type)&&number.trim()){
   const supplier=invoiceParties(type,state.company,field("partyName").value,field("partyVat").value);
@@ -2385,12 +2445,15 @@ function checkSupplierDuplicate(){
  }
  if(duplicateWarning.textContent!==warning)duplicateWarning.textContent=warning;
  duplicateWarning.hidden=!warning;
- invoiceNumberInput.setCustomValidity(warning);
- invoiceNumberInput.setAttribute("aria-invalid",String(Boolean(warning)));
+ for(const input of [invoiceNumberInput,field("supplierNumber")]){
+  const invalid=warning&&!input.readOnly&&!input.disabled;
+  input.setCustomValidity(invalid?warning:"");
+  input.setAttribute("aria-invalid",String(Boolean(invalid)));
+ }
  $("approveInvoice").disabled=Boolean(warning);
  return !warning;
 }
-for(const name of ["number","partyName","partyVat"]){
+for(const name of ["number","supplierNumber","partyName","partyVat"]){
  field(name).addEventListener("change",checkSupplierDuplicate);
  field(name).addEventListener("blur",checkSupplierDuplicate);
 }
@@ -2404,12 +2467,12 @@ function invoiceParties(type,company,partyName,partyVat){
 }
 function postedInvoiceDetails(entry){
  const doc=entry.doc;
- return [["رقم الفاتورة",doc.number],["رقم القيد",invoiceJournalNumber(entry)],["التاريخ",doc.date],["نوع المستند",documentTypes[doc.type]],["اسم البائع",doc.seller],["الرقم الضريبي للبائع",doc.sellerVat],["اسم المشتري",doc.buyer],["الرقم الضريبي للمشتري",doc.buyerVat],["مبلغ الضريبة",money(amount(doc.vat||"0"))],["الإجمالي شامل الضريبة",money(amount(doc.total))]];
+ return [["رقم الفاتورة",doc.number],...(doc.supplierNumber?[["رقم فاتورة المورد",doc.supplierNumber]]:[]),["رقم القيد",invoiceJournalNumber(entry)],["التاريخ",doc.date],["نوع المستند",documentTypes[doc.type]],["اسم البائع",doc.seller],["الرقم الضريبي للبائع",doc.sellerVat],["اسم المشتري",doc.buyer],["الرقم الضريبي للمشتري",doc.buyerVat],["مبلغ الضريبة",money(amount(doc.vat||"0"))],["الإجمالي شامل الضريبة",money(amount(doc.total))]];
 }
 function matchingPostedInvoices(entries,query){
  const number=query.trim().toLowerCase();
  if(!number)return [];
- return entries.filter(entry=>String(entry.doc?.number||"").toLowerCase()===number);
+ return entries.filter(entry=>[entry.doc?.number,entry.doc?.supplierNumber].some(value=>String(value||"").toLowerCase()===number));
 }
 function copyPostedInvoiceToInput(entry){
  if(!confirmLocalized("فتح نسخة قابلة للتعديل في شاشة الإدخال؟ تبقى الفاتورة المرحلة والقيد الأصلي محفوظين."))return;
@@ -2437,7 +2500,8 @@ function copyPostedInvoiceToInput(entry){
  field("retention").value=doc.retention||"0";field("advance").value=doc.advance||"0";
  if(doc.stockItem){$("invoiceStockItem").value=doc.stockItem;$("invoiceWarehouse").value=doc.warehouse||"";$("invoiceStockQuantity").value=doc.stockQuantity?doc.stockQuantity/1000:"";invoiceAccounts();}
  if(linkedCreditMode()){const original=linkedCreditSource(state,purchaseCreditOriginalId);if(original)field("original").value=linkedCreditLabel(original);}
- field("number").value="";
+ field("supplierNumber").value="";
+ syncInvoiceNumber();
  field("partyName").value=sale?doc.buyer||"":doc.seller||"";
  field("partyVat").value=sale?doc.buyerVat||"":doc.sellerVat||"";
  field("taxable").checked=Boolean(doc.taxable);
@@ -2449,7 +2513,7 @@ function copyPostedInvoiceToInput(entry){
  $("invoicePreview").replaceChildren();
  checkScan();
  $("invoiceLookupDialog").close();
- field("number").focus();
+ field(sale?"partyName":"supplierNumber").focus();
  status("جهّزت نسخة للإدخال. أدخل رقمًا جديدًا قبل الترحيل.");
 }
 function printPostedInvoice(entry){
@@ -2490,6 +2554,11 @@ function invoiceData(){
  if(!state.company.name.trim())throw Error("أضف اسم منشأتك من قسم «المنشآت والفروع» قبل اعتماد الفاتورة.");
  const {partyName,partyVat,...doc}=Object.fromEntries(new FormData(invoice));
  assertNotFuture(doc.date);
+ if(doc.type==="sale"||doc.type==="purchase"){
+  doc.number=nextDocumentNumber(state,doc.type,doc.date);
+  if(doc.type==="purchase")doc.supplierNumber=(doc.supplierNumber||"").trim();
+  else delete doc.supplierNumber;
+ }
  Object.assign(doc,invoiceParties(doc.type,state.company,partyName,partyVat));
  doc.taxable=field("taxable").checked;
  doc.vatCategory=field("vatCategory").value;doc.payment=field("payment").value;
@@ -2526,12 +2595,12 @@ $("preview").onclick=action(()=>{
  }
 });
 function approveImportedInvoice(){
- if(!checkSupplierDuplicate()){invoiceNumberInput.focus();return;}
+ if(!checkSupplierDuplicate()){(field("type").value==="purchase"?field("supplierNumber"):invoiceNumberInput).focus();return;}
  const doc=invoiceData(),fields={item:doc.stockItem||"",warehouse:doc.warehouse||"",quantity:doc.stockQuantity||"",cogs:$("invoiceCogs").value};
  const entry={...invoiceEntry(state,doc,scanSelected),id:nextId(state)};
  const stock=inventoryInvoice(stockData(),doc,entry,fields);
- save({...state,...postTradeDraft(doc,entry.id),...(doc.type==="saleCredit"?{accounts:salesCreditChart(state.accounts)}:{}),entries:[...state.entries,...stock.entries],...(fields.item?{inventory:stock.data}:{}),...(scanSelected?{scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)}:{})});
- status("تم اعتماد المستند وترحيل القيد.");
+ save({...state,...documentSequenceUpdate(state,doc.number),...postTradeDraft(doc,entry.id),...(doc.type==="saleCredit"?{accounts:salesCreditChart(state.accounts)}:{}),entries:[...state.entries,...stock.entries],...(fields.item?{inventory:stock.data}:{}),...(scanSelected?{scanDrafts:(state.scanDrafts||[]).filter(draft=>draft.id!==scanSelected)}:{})});
+ status("تم اعتماد المستند وترحيل القيد. "+doc.number);
  renderStock();
  resetInvoiceInput();
  const open=document.createElement("button");
@@ -2544,6 +2613,8 @@ invoice.onsubmit=action(()=>navigator.locks?navigator.locks.request(key,approveI
 function invoiceImportValues(data,sale){
  const {seller,sellerVat,buyer,buyerVat,...values}=data;
  delete values.activity;
+ if("number" in values&&field("type").value==="purchase"){values.supplierNumber=values.number;delete values.number;}
+ if(field("type").value==="sale")delete values.number;
  return {...values,partyName:sale?buyer:seller,partyVat:sale?buyerVat:sellerVat};
 }
 function applyQr(raw){
@@ -2557,6 +2628,7 @@ function applyQr(raw){
  }
  $("invoicePreview").replaceChildren();
  if(linkedCreditMode()){renderPurchaseCreditForm();purchaseCreditTaxAmounts("total");}else syncInvoiceCategoryTax(sale,invoicePostingCategory(),false);
+ syncInvoiceNumber();
  checkScan();
  $("scanStage").textContent="راجع الحقول قبل الاعتماد والترحيل.";
  setScanCollapsed(true,true);
@@ -4101,7 +4173,7 @@ function ledgerDialog(title,body){
 function ledgerEntryDetail(entry){
  const doc=entry.doc;
  const details=[["التاريخ",entry.date],["البيان",entry.memo]];
- if(doc)details.push(["نوع المستند",documentTypes[doc.type]],["رقم المستند",doc.number],["الفاتورة الأصلية",doc.original],["البائع",doc.seller],["المشتري",doc.buyer],["الإجمالي",money(amount(doc.total))],["الضريبة",money(amount(doc.vat||"0"))]);
+ if(doc)details.push(["نوع المستند",documentTypes[doc.type]],["رقم المستند",doc.number],...(doc.supplierNumber?[["رقم فاتورة المورد",doc.supplierNumber]]:[]),["الفاتورة الأصلية",doc.original],["البائع",doc.seller],["المشتري",doc.buyer],["الإجمالي",money(amount(doc.total))],["الضريبة",money(amount(doc.vat||"0"))]);
  else if(entry.journalDoc?.stock)details.push(["مرجع المخزون",entry.journalDoc.stock]);
  if(doc?.bill)details.push(["المرجع الداخلي",doc.voucher],["المشروع",doc.bill.project],["مركز التكلفة",doc.bill.center],["أمر الشراء أو العقد",doc.bill.contract]);
  return table(["الحقل","القيمة"],details.filter(([,value])=>value))+table(["الحساب","مدين","دائن","المرجع","ملاحظات"],entry.lines.map(item=>[accountName(item.code),money(item.debit),money(item.credit),item.reference,item.remarks]));
@@ -4405,6 +4477,9 @@ $("closeMonth").onclick=action(()=>{
 });
 function refresh(){
  invoiceAccounts();
+ syncInvoiceNumber();
+ refreshTradeNumber();
+ if(!billRecord)refreshBillNumber();
  checkSupplierDuplicate();
  refreshCosting();
  refreshAnalytics();
@@ -4665,20 +4740,15 @@ for(const [container,fields] of Object.entries(progressFields))$(container).inne
  const attrs={vat:'inputmode="numeric" pattern="3[0-9]{13}3" maxlength="15" dir="ltr"',iban:'pattern="[Ss][Aa][0-9]{22}" maxlength="24" dir="ltr"',money:'type="number" min="0" step=".01"',date:'type="date"',sequence:'readonly dir="ltr"'}[type]||'maxlength="220"';
  return '<label>'+esc(label)+'<input name="'+name+'" '+attrs+(required?' required':'')+'></label>';
 }).join("");
-function progressNumber(data){
- const previous=data.progressSequence||0;
- const existing=new Set(data.entries.map(entry=>entry.doc?.number?.trim().toUpperCase()));
- let sequence=previous,number;
- const prefix=data.company.code?"INV-"+data.company.code+"-":"INV-PRO-";
- do{number=prefix+String(++sequence).padStart(6,"0");}while(existing.has(number));
- return {sequence,number};
+function progressNumber(data,date){
+ return {number:nextDocumentNumber(data,"sale",date)};
 }
 function refreshProgress(){
  const fields=progressForm.elements;
  if(!fields.seller.value)fields.seller.value=state.company.name;
  if(!fields.sellerVat.value)fields.sellerVat.value=state.company.vat;
  if(!fields.registration.value)fields.registration.value=state.company.registration||"";
- fields.number.value=progressNumber(state).number;
+ fields.number.value=progressNumber(state,fields.date.value).number;
  const history=$("progressHistory"),selected=history.value;
  history.innerHTML=option("","اختر مستخلصًا محفوظًا")+ordered(state.entries).reverse().filter(entry=>entry.doc?.progress).map(entry=>option(entry.id,entry.doc.number+" · "+entry.doc.buyer)).join("");
  history.value=selected||"";
@@ -4802,7 +4872,7 @@ function progressPosting(data,doc,total,serial){
  if(total.vat)lines.push(line(operationalAccount(accounts,"210"),-total.vat));
  if(total.retention)lines.push(line(operationalAccount(accounts,retentionAccount.code),total.retention));
  const entry=validateEntry({...data,accounts},{kind:"invoice",date:doc.date,flow:"",memo:doc.narration,doc:invoiceDoc,signature:JSON.stringify(["sale",doc.sellerVat,serial.number.toLowerCase()]),lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center,reference:serial.number,remarks:doc.project}))});
- return {...data,accounts,progressSequence:serial.sequence,entries:[...data.entries,{...entry,id:nextId(data)}]};
+ return {...data,accounts,...documentSequenceUpdate(data,serial.number),entries:[...data.entries,{...entry,id:nextId(data)}]};
 }
 async function renderProgressSheet(doc,total,saved=false){
  const qrData=progressQr(doc,total);
@@ -4822,6 +4892,7 @@ async function renderProgressSheet(doc,total,saved=false){
 }
 $("progressAdd").onclick=()=>{addProgressLine();updateProgress();};
 progressForm.oninput=updateProgress;
+for(const event of ["change","input"])progressForm.elements.date.addEventListener(event,refreshProgress);
 $("progressPreview").onclick=action(async()=>{
  if(!progressForm.reportValidity())return;
  const {doc,total}=progressDocument();
@@ -4835,7 +4906,7 @@ progressForm.onsubmit=action(async()=>{
  try{
   const post=()=>{
    const current=state=readCompanyState();
-   const serial=progressNumber(current);
+   const serial=progressNumber(current,doc.date);
    const savedDoc={...doc,number:serial.number,items};
    save(progressPosting(current,savedDoc,total,serial));
    refreshProgress();
@@ -4904,6 +4975,7 @@ function downloadBillFile(file){
  const link=document.createElement("a");link.href=url;link.download=file.name;link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+for(const event of ["change","input"])billForm.elements.date.addEventListener(event,refreshBillNumber);
 function showBill(data){
  billRecord=data;
  billForm.reset();billRows.replaceChildren();
@@ -4914,6 +4986,7 @@ function showBill(data){
   else control.value=value;
  }
  else billForm.elements.date.value=today;
+ refreshBillNumber();
  for(const item of data?.items||[undefined])addBillRow(item);
  const stage=data?.stage,locked=stage==="matched"||stage==="posted";
  for(const control of billForm.querySelectorAll("input,select,#billAdd,#billRows button"))control.disabled=locked;
@@ -4995,9 +5068,9 @@ function billPosting(data,bill,approver){
  if(total.retention)lines.push({...line(operationalAccount(accounts,retained.code),-total.retention),...details});
  if(total.net)lines.push({...line(operationalAccount(accounts,"201"),-total.net),...details});
  const finalized={...bill,approver,stage:"posted",postedAt:new Date().toISOString()};
- const doc={type:"purchase",number:bill.invoice,voucher:bill.voucher,seller:bill.vendor,sellerVat:bill.vatNumber,buyer:data.company.name,buyerVat:data.company.vat,date:bill.date,original:"",taxable:true,recover:bill.recover,payment:"credit",account:bill.items[0].account,total:centsText(total.gross),vat:centsText(total.vat),retention:centsText(total.retention),bill:finalized};
+ const doc={type:"purchase",number:bill.documentNumber||nextDocumentNumber(data,"purchase",bill.date),supplierNumber:bill.invoice,voucher:bill.voucher,seller:bill.vendor,sellerVat:bill.vatNumber,buyer:data.company.name,buyerVat:data.company.vat,date:bill.date,original:"",taxable:true,recover:bill.recover,payment:"credit",account:bill.items[0].account,total:centsText(total.gross),vat:centsText(total.vat),retention:centsText(total.retention),bill:finalized};
  const entry=validateEntry({...data,accounts},{kind:"invoice",date:bill.date,memo:bill.project+" · "+bill.invoice,flow:"",lines,doc,signature});
- return {...data,accounts,purchaseDrafts:(data.purchaseDrafts||[]).filter(draft=>draft.voucher!==bill.voucher),entries:[...data.entries,{...entry,id:nextId(data)}]};
+ return {...data,...documentSequenceUpdate(data,doc.number),accounts,purchaseDrafts:(data.purchaseDrafts||[]).filter(draft=>draft.voucher!==bill.voucher),entries:[...data.entries,{...entry,id:nextId(data)}]};
 }
 function mutateBill(callback){
  const update=()=>callback(state=readCompanyState());
@@ -5026,10 +5099,10 @@ async function saveBillDraft(match){
   const drafts=data.purchaseDrafts||[];
   if(current&&!drafts.some(item=>item.voucher===current.voucher&&item.stage==="draft"&&item.updatedAt===current.updatedAt))throw Error("تغيّرت حالة الفاتورة. أعد فتحها من القائمة.");
   const serial=current?{voucher:current.voucher,sequence:data.purchaseSequence}:billNumber(data);
-  const draft={...fields,items,files,voucher:serial.voucher,stage:match?"matched":"draft",updatedAt:new Date().toISOString()};
+  const draft={...fields,documentNumber:billDocumentNumber(data,{date:fields.date,documentNumber:current?.documentNumber}),items,files,voucher:serial.voucher,stage:match?"matched":"draft",updatedAt:new Date().toISOString()};
   requireUniqueBill(data,draft);
   if(match)requireBillFiles(draft);
-  save({...data,purchaseSequence:serial.sequence,purchaseDrafts:[...drafts.filter(item=>item.voucher!==draft.voucher),draft]});
+  save({...data,...documentSequenceUpdate(data,draft.documentNumber),purchaseSequence:serial.sequence,purchaseDrafts:[...drafts.filter(item=>item.voucher!==draft.voucher),draft]});
   showBill(draft);status(match?"تمت المطابقة الفنية. الفاتورة بانتظار الاعتماد المالي.":"تم حفظ إدخال الفاتورة.");
  });
 }
@@ -5523,7 +5596,7 @@ field("center").closest("label").append(analyticButton());
 
 let invoiceBaseline,invoiceGeneration=0;
 function invoiceSnapshot(){
- const inputs=Array.from(invoice.querySelectorAll("input,select,textarea"),control=>
+ const inputs=Array.from(invoice.querySelectorAll("input,select,textarea")).filter(control=>control.name!=="number"||!control.readOnly).map(control=>
   [control.name||control.id,control.type==="checkbox"?control.checked:control.value,control.validity.badInput]);
  return JSON.stringify([inputs,readAnalyticButton(invoice),$("qr").value,$("ocrText").value,$("image").value]);
 }
@@ -5652,6 +5725,7 @@ function checkScan(){
  return party;
 }
 function scanFill(name,value,source){
+ if(name==="number"&&field("number").readOnly)return;
  const control=field(name);
  if(!control||value==null)return;
  if(control.type==="checkbox")control.checked=Boolean(value);else control.value=value;
@@ -5669,7 +5743,7 @@ function openScanDraft(draft){
  $("scanInbox").value=draft.id;syncInboxActions();
  field("specialTreatment").value="normal";field("creditAction").value="";field("vatCategory").value="auto";
  for(const id of ["invoiceStockItem","invoiceWarehouse","invoiceStockQuantity"])$(id).value="";
- for(const name of ["partyName","partyVat","date","number","base","total","vat","activity","center","original","description"])field(name).value="";
+ for(const name of ["partyName","partyVat","date","number","supplierNumber","base","total","vat","activity","center","original","description"])field(name).value="";
  field("retention").value="0";field("advance").value="0";invoiceAccounts(true);
  field("taxable").checked=false;field("recover").checked=false;
  setAnalyticButton(invoice.querySelector("[data-analytics]"));
@@ -5685,6 +5759,7 @@ function openScanDraft(draft){
  }
  for(const [name,value] of Object.entries(qr))if(scanFill(name,value,"qr"))imported=true;
  if(!field("date").value)field("date").value=today;
+ syncInvoiceNumber();
  if(!qr.taxable&&(field("partyVat").value||Number(field("vat").value)>0))scanFill("taxable",true,draft.textSource||"ocr");
  const party=checkScan();
  if(party){
@@ -5746,9 +5821,10 @@ $("scanDiscard").onclick=action(()=>{
  if(scanSelected===id){
   if(linkedCreditMode())purchaseCreditOriginalId=null;
   scanSelected=null;$("scanImage").hidden=true;$("scanItems").hidden=true;$("ocrBox").hidden=true;
-  for(const name of ["partyName","partyVat","number","base","total","vat","activity","center","original","retention"])field(name).value="";
+  for(const name of ["partyName","partyVat","number","supplierNumber","base","total","vat","activity","center","original","retention"])field(name).value="";
   field("advance").value="0";invoiceAccounts(true);
   field("date").value=today;field("taxable").checked=false;field("recover").checked=false;$("qr").value="";
+  syncInvoiceNumber();
   for(const badge of invoice.querySelectorAll(".scan-badge"))badge.remove();
   $("invoicePreview").replaceChildren();checkScan();
  }
@@ -6475,6 +6551,7 @@ function fillQuoteRows(order){
  updateQuoteRows();
 }
 function syncQuoteDate(){
+ refreshTradeNumber();
  const {date,validUntil,expectedDelivery}=$("tradeDraft").elements;
  validUntil.min=expectedDelivery.min=date.value;
 }
@@ -6646,6 +6723,7 @@ function editTradeDraft(order){
  fillQuoteRows(order);
  $("tradeCancelEdit").hidden=false;
  form.querySelector(".primary").textContent="حفظ التعديلات";
+ refreshTradeNumber();
  form.elements.number.focus();
 }
 function deleteTradeDraft(order){
@@ -6693,7 +6771,7 @@ function convertTradeDraft(order){
  orderSnapshot=invoiceSnapshot();
  $("purchaseOrderHint").hidden=false;
  $("purchaseOrderHint").textContent=uiText(sale?"عرض السعر":"أمر الشراء")+" "+order.number+" · "+uiText(sale?"راجع بيانات العميل ورقم الفاتورة قبل الترحيل.":"أدخل رقم فاتورة المورد وراجع التصنيف قبل الترحيل.");
- field("number").focus();
+ field(sale?"partyName":"supplierNumber").focus();
 }
 function linkTradeDraft(doc){
  if(!activeOrder)return;
@@ -6760,7 +6838,7 @@ function tradeMovements(data,vat,sale){
  for(const entry of data.entries){
   const doc=entry.doc;
   if(doc?.type!==kind)continue;
-  for(const key of [doc.number,doc.voucher,invoiceJournalNumber(entry),doc.quotationNumber])remember(key,doc[side+"Vat"]);
+  for(const key of [doc.number,doc.supplierNumber,doc.voucher,invoiceJournalNumber(entry),doc.quotationNumber])remember(key,doc[side+"Vat"]);
  }
  const rows=[];
  let unassigned=0,balance=0;
@@ -6840,8 +6918,10 @@ $("tradeContact").onsubmit=action(event=>{
  form.reset();$("tradeAddress").open=false;refreshScanParties();renderTrade();status("تم حفظ الطرف.");
 });
 $("tradeDraft").elements.date.value=today;
+$("tradeDraft").elements.date.addEventListener("input",refreshTradeNumber);
 $("tradeDraft").onsubmit=action(event=>{
  const form=event.currentTarget,fields=hrFormValues(form),kind=tradeSide();
+ fields.number=tradeNumber(kind,fields.date);
  const due=kind==="sale"?fields.validUntil:fields.expectedDelivery;
  if(due&&(!dateValid(due)||due<fields.date))throw Error("راجع "+tradeDocumentLabels(kind,state.company).due+"، يجب أن يوافق تاريخ المستند أو يليه.");
  const {items,total:subtotal}=updateQuoteRows(true);
@@ -6859,8 +6939,8 @@ $("tradeDraft").onsubmit=action(event=>{
  if(editingOrder&&(!availableTradeDrafts(state,kind).includes(editingOrder)||editingOrder.kind!==kind))throw Error("المسودة غير متاحة للتعديل.");
  if(drafts.some(item=>item!==editingOrder&&item.kind===kind&&item.id===id))throw Error("المرجع مستخدم.");
  const draft={...editingOrder,...fields,kind,id,amount:total,status:"draft"};
- save({...state,tradeDrafts:editingOrder?drafts.map(item=>item===editingOrder?draft:item):[...drafts,draft]});
- resetTradeDraft();renderTrade();status("تم حفظ المسودة.");
+ save({...state,...documentSequenceUpdate(state,draft.number),tradeDrafts:editingOrder?drafts.map(item=>item===editingOrder?draft:item):[...drafts,draft]});
+ resetTradeDraft();renderTrade();status("تم حفظ المسودة. "+draft.number);
 });
 const vatCategories={auto:"حسب بيانات الفاتورة",standard:"خاضع للنسبة الأساسية",zero:"صفرية محلية",exempt:"معفى",outside:"غير خاضع",export:"تصدير",special:"مبيعات الرعاية الصحية أو التعليم المؤهلة",customs:"استيراد ضريبة مدفوعة للجمارك",reverse:"احتساب عكسي"};
 const vatBoxes=[

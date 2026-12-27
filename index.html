@@ -2236,6 +2236,7 @@ const invoiceNumberInput=field("number"),duplicateWarning=document.createElement
 duplicateWarning.id="supplierDuplicateWarning";
 duplicateWarning.hidden=true;
 duplicateWarning.setAttribute("role","alert");
+invoiceNumberInput.setAttribute("aria-label","رقم المستند");
 invoiceNumberInput.setAttribute("aria-describedby",duplicateWarning.id);
 invoiceNumberInput.after(duplicateWarning);
 // Use the newer company snapshot for warnings when another tab has posted first.

@@ -110,6 +110,60 @@ html[dir=ltr] #chart [aria-expanded=false] .chart-branch-arrow{transform:scaleX(
 .company-dialog [role="alert"]{color:#a01826}
 .language-entry{display:flex;align-items:center;justify-content:space-between;gap:12px}.language-choice{width:auto;min-height:36px;font-size:.85rem;padding:4px 8px}html[dir=ltr] th,html[dir=ltr] td,html[dir=ltr] .journal-toolbar button{text-align:left}@media print{.language-choice{display:none!important}}
 #invoiceLookupDialog{width:min(94vw,760px);max-height:85vh} @media print{body.print-posted-invoice main>section:not(#invoice),body.print-posted-invoice #invoice>:not(#postedInvoicePrint){display:none!important}body.print-posted-invoice #postedInvoicePrint{display:block!important}body.print-posted-invoice #invoice{border:0;padding:0}body.print-posted-invoice .scroll{overflow:visible}}
+.smart-top,.smart-grid,.tax-addresses{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));align-items:end}
+.smart-top{background:#edf6f2;border:1px solid #cddfd7;border-inline-start:4px solid #176449;padding:12px 14px;border-radius:9px;margin-block:0 14px}
+.smart-top label{color:#164e40;font-weight:bold}
+.smart-top label:first-child{grid-column:span 2}
+.smart-top :is(select,input),.smart-grid input,.smart-grid select,.tax-addresses input{width:100%;min-width:0}
+.smart-top span{color:#37594e;align-self:center;font-size:13px}
+.smart-grid:has(label:not([hidden])),#smartAddresses,#smartTotals{margin-block:12px;border:1px solid #d7e5df;background:#fbfdfc;border-radius:8px;padding:12px}
+#smartTotals{font-weight:bold;color:#155843;font-size:14px}
+#smartAddresses summary,#companyFiscal summary{color:#155843;cursor:pointer;font-weight:700}
+.tax-addresses{margin-block:8px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))}
+#companyFiscal{flex-basis:100%;padding:10px;border:1px solid #d7e5df;border-radius:9px}
+#invoiceFields input[readonly]{background:#f4f7f6;color:#215a4a}
+.smart-paper{box-sizing:border-box;direction:rtl;margin:auto;background:white;color:#162f2c;width:100%;max-width:820px;padding:22px 18px;font:14px/1.65 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
+.smart-paper .sp-head,.smart-paper .sp-meta,.smart-paper .sp-parties,.smart-paper .sp-footer{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.smart-paper .sp-head{border-bottom:3px solid #15604c;padding-bottom:12px}
+.smart-paper .sp-head img{width:64px;height:64px;object-fit:contain}
+.smart-paper .sp-head h2,.smart-paper h3,.smart-paper p{margin:0}
+.smart-paper .sp-head h2{font-size:20px;color:#175646}
+.smart-paper .sp-meta{padding:10px 0;font-weight:700;flex-wrap:wrap;gap:7px}
+.smart-paper .sp-parties{padding:12px;background:#eff6f3;margin-bottom:14px}
+.smart-paper .sp-parties>div{flex:1;min-width:0}
+.smart-paper strong{display:block;color:#175646}
+.smart-paper table{width:100%;table-layout:fixed;min-width:0;border-collapse:collapse;font-size:13px;margin-block:12px}
+.smart-paper :is(td,th){padding:7px;border:1px solid #c5d6d1;white-space:normal;text-align:right;min-width:0}
+.smart-paper th{background:#155b49;color:white}
+.smart-paper td:not(:first-child){direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.smart-paper .sp-money{width:min(100%,365px);margin-inline-start:auto}
+.smart-paper .sp-money td:first-child{width:62%}
+.smart-paper .sp-money tr:last-child{background:#e5f1ed;font-weight:bold}
+.smart-paper .sp-detail{white-space:pre-wrap;padding:10px;background:#f6f9f7;border-right:3px solid #256652;margin:8px 0}
+.smart-paper .sp-footer{align-items:center;padding-top:12px;border-top:1px solid #c6d7ce;font-size:12px}
+.smart-paper .sp-qr{background:white;padding:10px;min-width:148px;min-height:148px}
+.smart-paper .sp-qr img,.smart-paper .sp-qr canvas{width:128px;height:128px;image-rendering:pixelated}
+.smart-paper.receipt{width:min(100%,80mm);padding:3mm;font-size:12px}
+.smart-paper.receipt :is(.sp-head,.sp-meta,.sp-parties,.sp-footer){display:block;text-align:center}
+.smart-paper.receipt .sp-qr{margin:auto;width:148px}
+.smart-paper.receipt table{font-size:11px}
+.smart-paper.receipt :is(th,td){padding:4px}
+.smart-paper.receipt .sp-head h2{font-size:16px}
+#smartDialog{padding:0;max-width:min(96vw,860px);width:100%;max-height:92vh;border:none;border-radius:12px}
+#smartDialog::backdrop{background:#123f3460}
+#smartDialog .row{padding:8px 14px;background:#eef6f2;position:sticky;top:0}
+@media screen and (max-width:600px){.smart-top label:first-child{grid-column:auto}.smart-paper .sp-parties,.smart-paper .sp-head,.smart-paper .sp-footer{display:block}.smart-paper :is(th,td){padding:4px;font-size:11px}}
+@page smartA4{size:A4 portrait;margin:10mm}
+@page smartRoll{size:80mm 297mm;margin:2mm}
+@media print{
+ html:has(body.smart-print),body.smart-print{page:smartA4;margin:0!important;padding:0!important;background:white!important;min-height:0!important;overflow:visible!important}
+ html:has(body.smart-roll),body.smart-roll{page:smartRoll}
+ body.smart-print>:not(#smartDialog),body.smart-print #smartDialog .row{display:none!important}
+ body.smart-print #smartDialog{position:static!important;display:block!important;margin:0!important;padding:0!important;width:100%;max-width:none;max-height:none;height:auto;overflow:visible;border:0;box-shadow:none;page:inherit}
+ body.smart-print #smartDialog::backdrop{background:transparent}
+ body.smart-print .smart-paper{width:100%;padding:0;max-width:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .smart-paper :is(.sp-head,.sp-parties,.sp-money,.sp-footer,tr){break-inside:avoid}
+}
 </style>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#172e29;background:#f2f6f4;accent-color:#167357}
@@ -435,9 +489,34 @@ body.company-entry{display:block;background:#eaf2ed}
 <output id="scanStage" class="scan-stage" aria-live="polite"></output>
 <div class="scan-review"><form autocomplete="off" id="invoiceForm" class="invoice-manual">
 <h3>بيانات الفاتورة</h3>
+<div class="smart-top">
+ <label>قالب الفاتورة<select id="smartTemplate" name="template" required>
+  <option value="standard">فاتورة ضريبية قياسية · B2B</option>
+  <option value="simple">فاتورة ضريبية مبسطة · B2C</option>
+  <option value="certificate">مستخلص أعمال / مشاريع</option>
+  <option value="relief">فاتورة صفرية / معفاة / تصدير</option>
+  <option value="credit">إشعار دائن ضريبي</option>
+  <option value="debit">إشعار مدين ضريبي</option>
+ </select></label>
+ <label hidden>طبيعة الإشعار المدين<select id="debitPurpose" disabled><option value="return">مرتجع مشتريات / تخفيض للمورد</option><option value="increase">زيادة قيمة الفاتورة</option></select></label>
+ <label hidden>نوع المعاملة<select id="reliefMode" disabled><option value="zero">صفرية محلية 0%</option><option value="export">تصدير 0%</option><option value="exempt">معفاة</option></select></label>
+ <label hidden>مقاس الطباعة<select id="smartPaper" name="paper" disabled><option value="80">حراري 80 مم</option><option value="a4">A4</option></select></label>
+ <span id="smartHint"></span>
+</div>
 <p id="purchaseOrderHint" class="muted" hidden></p>
 <p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
+<div class="smart-grid" id="smartExtra">
+ <label hidden>الفاتورة الأصلية<select id="debitSource" disabled></select></label>
+ <label hidden><span id="reasonLabel">سبب التعديل</span><input name="reason" maxlength="350" disabled></label>
+ <label hidden>رقم المستخلص<input name="certificateNumber" placeholder="جاري 1 / ختامي" maxlength="80" disabled></label>
+ <label hidden>المشروع / الموقع<input name="projectName" maxlength="180" disabled></label>
+ <label hidden>الأعمال السابقة (ر.س)<input name="previousWork" type="number" value="0" min="0" step="0.01" disabled></label>
+ <label hidden>نسبة ضمان حسن التنفيذ %<input name="retentionPercent" type="number" min="0" max="100" step="0.01" value="0" disabled></label>
+ <label hidden>نسبة استرداد المقدمة %<input name="advancePercent" type="number" min="0" max="100" step="0.01" value="0" disabled></label>
+</div>
+<div id="smartTotals" aria-live="polite" hidden></div>
+<details id="smartAddresses"><summary>العنوان الوطني للمنشأة والطرف الآخر</summary><div id="addressBands"></div></details>
 <datalist id="purchaseCreditOriginals"></datalist>
 <p id="purchaseCreditStatus" class="muted" aria-live="polite" hidden></p>
 <p id="invoiceProgressNote" class="muted" hidden></p>
@@ -445,7 +524,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <details id="invoiceStockDetails" hidden><summary>بند مخزني مرتبط</summary><div class="grid"><label>الصنف<select id="invoiceStockItem"></select></label><label>المستودع<select id="invoiceWarehouse"></select></label><label>الكمية<input id="invoiceStockQuantity" type="number" min=".001" step=".001"></label><label>تكلفة البضاعة المباعة<select id="invoiceCogs"></select></label></div><p>استخدم هذا الربط لفاتورة تتعلق بصنف مخزني واحد.</p></details>
 <p id="scanChecks" role="status" hidden></p>
 <details id="scanItems" hidden><summary>بنود مقترحة من OCR</summary><div id="scanItemRows"></div></details>
-<div class="row invoice-actions"><button class="primary" type="submit" id="approveInvoice">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
+<div class="row invoice-actions"><button class="primary" type="submit" id="approveInvoice">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد المحاسبي</button><button type="button" id="smartPreview">معاينة وطباعة المستند</button></div>
 </form>
 <figure id="scanImage" hidden><img id="scanPreviewImage" alt="معاينة المستند الممسوح"><figcaption id="scanCaption"></figcaption><div class="row" id="scanPageNav" hidden><button id="scanPrevPage" type="button">الصفحة السابقة</button><button id="scanNextPage" type="button">الصفحة التالية</button></div></figure></div>
 <div id="invoicePreview"></div>
@@ -667,7 +746,7 @@ body.company-entry{display:block;background:#eaf2ed}
 </form></dialog>
 <section id="settings" hidden>
 <h2>المنشآت والفروع</h2>
-<form autocomplete="off" id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<form autocomplete="off" id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><details id="companyFiscal"><summary>عنوان الفوترة · القالب الافتراضي · بيانات التحويل البنكي</summary><div class="tax-addresses"><label>المدينة<input id="businesscity" maxlength="100"></label><label>الحي<input id="businessdistrict" maxlength="100"></label><label>الشارع<input id="businessstreet" maxlength="160"></label><label>رقم المبنى<input id="businessbuilding" maxlength="4"></label><label>الرمز البريدي<input id="businesspostal" maxlength="5"></label><label>الرقم الإضافي<input id="businessadditional" maxlength="4"></label><label>القالب الافتراضي<select name="invoiceDefault"><option value="">تلقائي حسب النشاط</option><option value="standard">قياسية</option><option value="simple">مبسطة</option><option value="certificate">مستخلص</option></select></label><label>البنك<input name="bankName" maxlength="120"></label><label>المستفيد<input name="beneficiary" maxlength="150"></label><label>IBAN<input dir="ltr" name="iban" maxlength="42"></label></div></details><button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
 <details><summary>دليل العملاء والموردين</summary><form autocomplete="off" id="scanPartyForm" class="row">
@@ -776,6 +855,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="row"><button class="primary" type="submit" form="auditFilters">بحث</button><button id="auditReset" type="button">إعادة تعيين الفلاتر</button><button id="auditExport" type="button">تصدير إلى Excel (CSV)</button><button id="auditPrint" type="button">طباعة</button><button id="auditToggleAll" type="button" aria-controls="auditResults" aria-expanded="false">توسيع الكل</button><span id="auditCount"></span></div><div id="auditResults"></div></section>
 <dialog id="auditJson" class="company-dialog" aria-labelledby="auditJsonTitle"><form autocomplete="off" method="dialog" class="row"><strong id="auditJsonTitle">بيانات السجل الأصلية</strong><button id="auditCopy" type="button">نسخ الكود</button><span id="auditCopyStatus" role="status"></span><button type="submit">إغلاق</button></form><pre id="auditJsonText" dir="ltr"></pre></dialog>
 </main>
+<dialog id="smartDialog" aria-labelledby="smartPreviewState"><div class="row"><strong id="smartPreviewState"></strong><button type="button" class="primary" id="smartPrint">طباعة / حفظ PDF</button><button id="smartClose" type="button">إغلاق</button></div><div id="smartPage"></div></dialog>
 <dialog id="quotationDialog" aria-labelledby="quoteTitle">
 <div class="quote-toolbar"><strong id="quoteTitle">معاينة عرض السعر</strong>
 <button class="primary" type="button" id="printQuotation">طباعة / حفظ PDF</button>
@@ -1444,7 +1524,7 @@ function validateProjectedBalances(data,entry){
 }
 const line=(code,signed)=>({code,debit:Math.max(0,signed),credit:Math.max(0,-signed)});
 // A preview only reads company data. Persist the high-water mark with the document.
-const documentPrefixes={sale:"INV",purchase:"PUR",quotation:"QT",purchaseOrder:"PO"};
+const documentPrefixes={sale:"INV",purchase:"PUR",quotation:"QT",purchaseOrder:"PO",certificate:"CERT",creditNote:"CRN",debitNote:"DBN"};
 function nextDocumentNumber(data,kind,date){
  if(!dateValid(date)||!Object.hasOwn(documentPrefixes,kind))return "";
  const group=documentPrefixes[kind]+"-"+date.slice(0,4)+"-";
@@ -1459,14 +1539,14 @@ function nextDocumentNumber(data,kind,date){
  if(kind==="quotation"||kind==="purchaseOrder"){
   for(const draft of data.tradeDrafts||[])if(draft.kind===(kind==="quotation"?"sale":"purchase"))include(draft.number);
  }else{
-  for(const entry of data.entries||[])if(entry.doc?.type===kind)include(entry.doc.number);
+  for(const entry of data.entries||[])if(entry.doc?.type&&smartSeries(entry.doc.type,entry.doc.template||(entry.doc.progress?"certificate":""))===kind)include(entry.doc.number);
   if(kind==="purchase")for(const bill of data.purchaseDrafts||[])include(bill.documentNumber);
  }
  if(!Number.isSafeInteger(last+1))throw Error("تجاوز عداد المستندات النطاق المسموح.");
  return group+String(last+1).padStart(4,"0");
 }
 function documentSequenceUpdate(data,number){
- const match=/^((?:INV|PUR|QT|PO)-\d{4}-)(\d{4,})$/.exec(number);
+ const match=/^((?:INV|PUR|QT|PO|CERT|CRN|DBN)-\d{4}-)(\d{4,})$/.exec(number);
  if(!match)return {};
  const [,group,serial]=match;
  return {documentSequences:{...data.documentSequences,[group]:Math.max(data.documentSequences?.[group]||0,Number(serial))}};
@@ -1480,12 +1560,12 @@ function refreshTradeNumber(){
  fields.number.value=tradeNumber(tradeSide(),fields.date.value);
 }
 function syncInvoiceNumber(){
- const type=field("type").value,automatic=type==="purchase"||type==="sale";
+ const type=field("type").value,automatic=Boolean(type);
  const number=field("number"),supplier=field("supplierNumber");
  if(number.readOnly!==automatic)number.value="";
  number.readOnly=automatic;
- if(automatic)number.value=nextDocumentNumber(state,type,field("date").value);
- supplier.disabled=supplier.closest("label").hidden=type!=="purchase";
+ if(automatic)number.value=nextDocumentNumber(state,smartNumberKind(),field("date").value);
+ supplier.disabled=supplier.closest("label").hidden=!type.startsWith("purchase");
  if(supplier.disabled)supplier.value="";
 }
 function billDocumentNumber(data,bill){
@@ -1563,6 +1643,7 @@ function assertSupplierUnique(data,doc,exclude){
  if(previous)throw Error(supplierDuplicateMessage(doc.supplierNumber??doc.number,previous));
 }
 function invoiceEntry(state,doc,scanId=null){
+ validateSmartTemplate(state,doc);
  if(supplierDocumentType(doc.type))assertSupplierUnique(state,doc,{scanId});
  if(doc.type==="saleCredit")state={...state,accounts:salesCreditChart(state.accounts)};
  const sale=["sale","saleCredit"].includes(doc.type);
@@ -1600,14 +1681,19 @@ function invoiceEntry(state,doc,scanId=null){
  const settlement=cash?doc.payment==="bank"?"bank":doc.payment==="pos"?"pos":"101":sale?"110":"201";
  const foreign=doc.invoiceCategory==="foreignReverse"?doc.supplierAccount:category==="reverse"&&!cash&&accountAvailable(state.accounts.find(account=>account.code==="210102"))?"210102":settlement;
  const retention=!sale&&doc.invoiceCategory==="progress"?amount(doc.retention||"0"):0;
+ const applied=doc.type==="purchase"&&doc.invoiceCategory==="progress"?vendorAdvanceApplication(state,doc):{net:0,vat:0};
+ const balance=gross-retention-applied.net-applied.vat;
+ if(balance<0)throw Error("الضمان والدفعة المستردة يتجاوزان المستحق.");
+ const linked=applied.source?{...doc,advanceAppliedNet:centsText(applied.net),advanceAppliedVat:centsText(applied.vat),advanceInvoiceNumber:applied.source.doc.number,advanceAccount:applied.source.doc.account}:doc;
  const lines=category==="reverse"?[
   line(operationalAccount(state.accounts,foreign),sign*(gross-vat)),
   line(doc.account,-sign*(gross-vat+(recoverable?0:vat))),
   line(operationalAccount(state.accounts,"210"),sign*vat)
- ]:[line(operationalAccount(state.accounts,settlement),sign*(gross-retention)),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
+ ]:[line(operationalAccount(state.accounts,settlement),sign*balance),line(doc.account,-sign*(gross-(taxLine?vat:applied.vat)))];
  if(retention)lines.push(line(doc.retentionAccount,sign*retention));
- if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
- return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash&&gross>retention?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc,signature});
+ if(applied.net)lines.push(line(applied.source.doc.account,-applied.net));
+ if(taxLine&&vat>applied.vat)lines.push(line(taxLine,-sign*(vat-applied.vat)));
+ return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash&&balance>0?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc:linked,signature});
 }
 function validSaudiVat(value){return /^3\d{13}3$/.test(String(value||""));}
 function decodeQr(encoded){
@@ -1787,6 +1873,412 @@ field("center").setAttribute("list","costCenterOptions");
 field("partyVat").inputMode="numeric";field("partyVat").pattern="3[0-9]{13}3";
 field("partyVat").addEventListener("input",()=>{field("partyVat").value=normalizeDigits(field("partyVat").value);});
 field("date").value=today;
+const templateNames={standard:"فاتورة ضريبية",simple:"فاتورة ضريبية مبسطة",certificate:"مستخلص أعمال",relief:"فاتورة صفرية / معفاة",credit:"إشعار دائن ضريبي",debit:"إشعار مدين ضريبي"};
+function defaultSmartTemplate(company,sale){
+ if(["standard","simple","certificate"].includes(company.invoiceDefault))return company.invoiceDefault;
+ const activity=companyActivity(company);
+ if(activity==="CONTRACTING")return "certificate";
+ if(sale&&(activity==="HOSPITALITY"||/مطعم|وجبات سريعة|مقهى|كافيه|restaurant|fast food|café/i.test(company.name+" "+(company.name_en||""))))return "simple";
+ return "standard";
+}
+function smartSeries(type,template){
+ if(template==="certificate")return "certificate";
+ if(template==="credit")return "creditNote";
+ if(template==="debit")return "debitNote";
+ return type;
+}
+function smartNumberKind(){
+ return smartSeries(field("type").value,$("smartTemplate").value);
+}
+function invoiceAddressFields(id){
+ return addressFields.map((key,i)=>'<label>'+["المدينة","الحي","الشارع","رقم المبنى","الرمز البريدي","الرقم الإضافي"][i]+'<input id="'+id+key+'" autocomplete="off" maxlength="'+[100,100,160,4,5,4][i]+'"'+(i>=3?' dir="ltr" inputmode="numeric" pattern="[0-9]{'+(i===4?5:4)+'}"':'')+'></label>').join("");
+}
+function addressValues(id){
+ return Object.fromEntries(addressFields.map(key=>[key,normalizeDigits($(id+key).value.trim())]));
+}
+function setSmartAddress(id,address){
+ for(const key of addressFields)$(id+key).value=address?.[key]||"";
+}
+function nationalAddressText(address={}){
+ return addressFields.map((key,i)=>address?.[key]&&["","","","مبنى ","الرمز البريدي ","رقم إضافي "][i]+address[key]).filter(Boolean).join("، ");
+}
+function completeAddress(address){
+ return addressFields.every((key,index)=>{
+  const value=String(address?.[key]??"").trim();
+  return index<3?Boolean(value):new RegExp("^[0-9]{"+(index===4?5:4)+"}$").test(value);
+ });
+}
+function smartContact(force=false){
+ const sale=field("type").value.startsWith("sale"),vat=field("partyVat").value.trim();
+ const record=vat?scanDirectoryParty(vat,sale):null;
+ const key=(sale?"S":"P")+vat;
+ if(force||$("addressBands").dataset.party!==key){
+  setSmartAddress("partner",record?.nationalAddress);
+  $("addressBands").dataset.party=key;
+ }
+ if(record&&!field("partyName").readOnly&&!field("partyName").value.trim())field("partyName").value=record.name;
+}
+function smartPanel(control,visible,required=visible){
+ control.closest("label").hidden=control.disabled=!visible;
+ control.required=Boolean(visible&&required);
+}
+function smartDebitSource(){
+ const selected=$("debitSource").value;
+ return state.entries.find(entry=>entry.doc?.type===field("type").value&&!entry.doc.debitIncrease&&String(entry.id)===selected);
+}
+function smartDebitLink(){
+ const source=smartDebitSource();
+ for(const name of ["partyName","partyVat"])field(name).readOnly=Boolean(source);
+ if(!source){field("partyName").value=field("partyVat").value="";return;}
+ const side=source.doc.type==="sale"?"buyer":"seller";
+ field("partyName").value=source.doc[side];
+ field("partyVat").value=source.doc[side+"Vat"]||"";
+ field("center").value=source.doc.center||"";
+ field("payment").value=source.doc.payment||"credit";
+ field("activity").value=invoiceSupplyCategory(source.doc,state.accounts);
+ invoiceAccounts();
+ field("account").value=source.doc.account;
+ smartContact(true);smartRules("base");
+}
+function smartProgressAmounts(){
+ const base=amount(field("base").value||"0");
+ for(const [key,value] of [["retentionPercent","retention"],["advancePercent","advance"]]){
+  const rate=amount(field(key).value||"0");
+  if(rate>10000)throw Error("النسبة لا تتجاوز 100%.");
+  const result=Math.round(base*rate/10000);
+  if(field(key).value!=="")field(value).value=centsText(result);
+ }
+ renderSalesAdvanceSources();
+ const advance=amount(field("advance").value||"0"),retention=amount(field("retention").value||"0");
+ const source=state.entries.find(item=>String(item.id)===field("advanceReference").value);
+ const balance=advance&&source?salesAdvanceRemaining(state,source):null;
+ const priorVat=balance?.net===advance?balance.vat:balance?Math.round(advance*balance.originalVat/balance.originalNet):Math.round(advance*.15);
+ const currentVat=amount(field("vat").value||"0")-priorVat;
+ const gross=amount(field("total").value||"0");
+ $("smartTotals").textContent="الأعمال التراكمية "+money(base+amount(field("previousWork").value||"0"))+" · استرداد المقدمة "+money(advance)+" · الضريبة الحالية "+money(currentVat)+" · الضمان "+money(retention)+" · صافي المستحق "+money(gross-retention-advance-priorVat);
+}
+function smartRules(basis){
+ const mode=$("smartTemplate").value,sale=field("type").value.startsWith("sale"),linked=linkedCreditMode();
+ const certificate=mode==="certificate",simple=mode==="simple",zero=mode==="relief",increase=mode==="debit"&&!linked;
+ const source=increase?smartDebitSource():null;
+ const payment=field("payment"),tax=field("vatCategory"),category=field("activity");
+ for(const choice of payment.options){
+  if(["credit","bank"].includes(choice.value)&&!linked)choice.disabled=simple||field("specialTreatment").value==="supplierAdvance"&&choice.value==="credit"||choice.value==="bank"&&!accountAvailable(state.accounts.find(item=>item.code===systemAccountCode(state.accounts,"bank")));
+ }
+ if((simple&&!["cash","pos"].includes(payment.value))||payment.selectedOptions[0]?.disabled)payment.value=simple?"cash":"credit";
+ if(simple)for(const choice of payment.options)if(!["cash","pos"].includes(choice.value))choice.disabled=true;
+ if(!linked){
+  const target=zero?$("reliefMode").value:source?invoiceVatCategory(source.doc,state.accounts):"standard";
+  if(field("specialTreatment").value!=="foreignReverse"||field("specialTreatment").disabled){
+   for(const choice of tax.options)choice.disabled=choice.value!==target;
+   tax.value=target;tax.disabled=true;
+   field("taxable").checked=!["outside","exempt"].includes(target);
+   field("taxable").disabled=true;
+   if(!sale){
+    field("recover").disabled=zero||target!=="standard";
+    if(field("recover").disabled)field("recover").checked=false;
+    else if(source)field("recover").checked=Boolean(source.doc.recover);
+   }
+  }
+  field("vat").readOnly=true;
+  for(const choice of category.options)choice.disabled=certificate?choice.value!=="progress":zero?choice.value!==category.value:increase&&source?choice.value!==category.value:["progress","nonTax","saleExport","saleExempt"].includes(choice.value);
+  if(basis)invoiceCategoryTaxAmounts(basis);
+  if(certificate){
+   for(const name of ["retention","advance"])field(name).readOnly=field(name+"Percent").value!=="";
+   field("advance").disabled=field("advance").closest("label").hidden=false;
+  }
+ }
+ field("specialTreatment").closest("label").hidden=linked||!["standard","simple"].includes(mode)||field("specialTreatment").disabled;
+ field("original").closest("label").hidden=!linked;
+ field("supplierNumber").closest("label").firstChild.textContent=linked?"رقم إشعار المورد":"رقم فاتورة المورد";
+ field("partyName").closest("label").firstChild.textContent=sale?"اسم العميل":"اسم المورد";
+ field("partyVat").closest("label").firstChild.textContent=sale?"الرقم الضريبي للعميل":"الرقم الضريبي للمورد";
+ field("advance").closest("label").firstChild.textContent=sale?"استرداد المقدمة قبل الضريبة":"الدفعات المقدمة";
+ field("partyName").required=!(simple&&sale);
+ field("partyVat").required=mode==="standard";
+ for(const key of addressFields)for(const side of ["issuer","partner"])$(side+key).required=mode==="standard";
+ field("center").required=certificate||invoiceCenterRequired(state,category.value,state.accounts.find(item=>item.code===field("account").value));
+ if(certificate)field("center").setAttribute("placeholder","رمز مركز تكلفة المشروع");else field("center").removeAttribute("placeholder");
+ field("base").closest("label").firstChild.textContent=certificate?"الأعمال الحالية قبل الضريبة":"المبلغ قبل الضريبة";
+ field("vat").closest("label").firstChild.textContent=certificate?"ضريبة الأعمال قبل تسوية المقدمة":"قيمة الضريبة";
+ $("smartTotals").hidden=!certificate;
+ if(certificate){
+  try{smartProgressAmounts();}catch(error){$("smartTotals").textContent=error.message;}
+ }
+ $("invoicePreview").replaceChildren();
+ syncInvoiceNumber();
+}
+function activateSmartTemplate(mode,reset=true){
+ const sale=field("type").value.startsWith("sale"),side=sale?"sale":"purchase";
+ const credit=mode==="credit",debit=mode==="debit",increase=debit&&(sale||$("debitPurpose").value==="increase");
+ const linked=credit||debit&&!increase;
+ const certificate=mode==="certificate",zero=mode==="relief";
+ const type=side+(linked?"Credit":"");
+ $("smartTemplate").value=mode;
+ $("smartTemplate").dataset.side=side;
+ smartPanel($("debitPurpose"),debit&&!sale);
+ smartPanel($("debitSource"),increase);
+ smartPanel($("reliefMode"),zero);
+ smartPanel($("smartPaper"),mode==="simple",false);
+ for(const key of ["certificateNumber","projectName","previousWork","retentionPercent","advancePercent"])smartPanel(field(key),certificate,["certificateNumber","projectName"].includes(key));
+ smartPanel(field("reason"),zero||credit||debit);
+ $("reasonLabel").textContent=zero?"سبب الإعفاء أو النسبة الصفرية":"سبب إصدار الإشعار";
+ if(increase){
+  $("debitSource").innerHTML=option("","اختر الفاتورة الأصلية")+state.entries.filter(entry=>entry.doc?.type===side&&!entry.doc.debitIncrease).map(entry=>option(entry.id,entry.doc.number+" · "+entry.doc[sale?"buyer":"seller"])).join("");
+ }
+ if(reset){
+  field("specialTreatment").value="normal";
+  for(const name of ["retention","advance","retentionPercent","advancePercent","previousWork"])field(name).value="0";
+  field("advanceReference").value="";
+  for(const key of ["advance","retention"])field(key).readOnly=false;
+  $("smartTemplate").dataset.manual="yes";
+  field("reason").value="";
+  field("payment").value=mode==="simple"?"cash":"credit";
+  field("recover").checked=!sale&&!zero;
+  if(field("type").value!==type){
+   field("type").value=type;
+   field("type").onchange();
+  }
+ }
+ if(!linked){
+  if(reset&&increase)field("partyName").value=field("partyVat").value="";
+  field("partyName").readOnly=field("partyVat").readOnly=false;
+  const category=field("activity");
+  for(const choice of category.options)choice.disabled=false;
+  const preferred=certificate?"progress":zero?sale?$("reliefMode").value==="exempt"?"saleExempt":"saleExport":"nonTax":sale?"sales":"admin";
+  if(certificate||zero||!category.value||["progress","nonTax","saleExport","saleExempt"].includes(category.value))category.value=preferred;
+  invoiceAccounts(true);
+ }
+ $("smartHint").textContent=({
+  standard:"15% · يتطلب رقمين ضريبيين وعنوانين وطنيين مكتملين.",
+  simple:"15% · سداد فوري نقدًا أو بنقاط البيع.",
+  certificate:"15% · الاستقطاع من المستحق والدفعات من الرصيد المرتبط.",
+  relief:"0% · حدد نوع المعاملة وسببها.",
+  credit:"تخفيض مبلغ الفاتورة والضريبة وفق الأصل.",
+  debit:increase?"زيادة على الفاتورة الأصلية بنفس المعاملة الضريبية.":"عكس المشتريات وتخفيض ضريبة المدخلات."
+ })[mode];
+ smartContact();
+ $("smartAddresses").open=mode==="standard"&&(!completeAddress(addressValues("partner"))||!completeAddress(addressValues("issuer")));
+ smartRules(!field("total").value||invoice.dataset.amountBasis==="base"?"base":"total");
+}
+function smartFromType(reset=false){
+ const side=field("type").value.startsWith("sale")?"sale":"purchase";
+ const mode=$("smartTemplate");
+ if(!reset&&mode.dataset.side===side&&linkedCreditMode()===(mode.value==="credit"||mode.value==="debit"&&side==="purchase"&&$("debitPurpose").value==="return")){
+  smartRules();return;
+ }
+ $("debitPurpose").value="return";
+ activateSmartTemplate(linkedCreditMode()?(side==="sale"?"credit":"debit"):defaultSmartTemplate(state.company,side==="sale"),false);
+}
+function smartImport(){
+ const category=field("activity").value;
+ if(linkedCreditMode()){smartRules();return;}
+ const sale=field("type").value==="sale";
+ const zero=["saleExport","saleExempt","nonTax"].includes(category)||field("base").value&&Number(field("vat").value)===0&&Number(field("base").value)>0;
+ if(zero)$("reliefMode").value=category==="saleExempt"?"exempt":"zero";
+ const mode=category==="progress"?"certificate":zero?"relief":$("smartTemplate").value==="simple"?"simple":"standard";
+ activateSmartTemplate(mode,false);
+ smartContact(true);
+}
+function initSmartInvoices(){
+ const companyForm=$("companyForm"),container=$("addressBands");
+ for(const [place,title] of [["issuer","المنشأة"],["partner","العميل / المورد"]]){
+  container.insertAdjacentHTML("beforeend","<strong>"+title+"</strong><div class='tax-addresses'>"+invoiceAddressFields(place)+"</div>");
+ }
+ for(const key of addressFields){
+  $("issuer"+key).value=state.company.nationalAddress?.[key]||"";
+  $("business"+key).value=state.company.nationalAddress?.[key]||"";
+ }
+ for(const key of ["bankName","iban","beneficiary","invoiceDefault"])companyForm.elements[key].value=state.company[key]||"";
+ field("type").closest("label").hidden=true;
+ $("smartTemplate").onchange=()=>activateSmartTemplate($("smartTemplate").value);
+ $("debitPurpose").onchange=()=>activateSmartTemplate("debit");
+ $("debitSource").onchange=smartDebitLink;
+ $("reliefMode").onchange=()=>activateSmartTemplate("relief",false);
+ invoice.addEventListener("change",event=>{
+  if(event.target===field("partyVat"))smartContact();
+  if(event.target===field("activity")||event.target===field("specialTreatment")||event.target===field("account"))smartRules(field("base").value?"base":"total");
+  if(event.target===field("advanceReference"))smartRules();
+  $("invoicePreview").replaceChildren();
+ });
+ invoice.addEventListener("input",event=>{
+  if(event.target===field("partyVat"))smartContact();
+  if($("smartTemplate").value==="certificate"){
+   if(event.target===field("retention"))field("retentionPercent").value="";
+   if(event.target===field("advance"))field("advancePercent").value="";
+   smartRules();
+  }
+ });
+ invoice.addEventListener("invalid",event=>{
+  const details=event.target.closest("details");
+  if(details)details.open=true;
+ },true);
+ $("smartHint").setAttribute("role","status");
+ field("advanceReference").addEventListener("input",()=>$("invoicePreview").replaceChildren());
+ smartFromType(true);
+}
+function smartTemplateData(doc){
+ const sale=doc.type.startsWith("sale"),template=$("smartTemplate").value;
+ doc.template=template;
+ doc.number=nextDocumentNumber(state,smartSeries(doc.type,template),doc.date);
+ doc.base=centsText(amount(doc.total)-amount(doc.vat||"0"));
+ if(!doc.description)doc.description=state.accounts.find(account=>account.code===doc.account)?.name||"";
+ doc.timestamp=doc.date+"T"+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",hourCycle:"h23",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())+"+03:00";
+ doc.issuer={name:state.company.name,vat:state.company.vat,registration:state.company.registration,bankName:state.company.bankName,beneficiary:state.company.beneficiary,iban:state.company.iban};
+ doc[sale?"sellerAddress":"buyerAddress"]=addressValues("issuer");
+ doc[sale?"buyerAddress":"sellerAddress"]=addressValues("partner");
+ if(template==="simple"&&sale&&!doc.buyer.trim())doc.buyer="عميل نقدي";
+ if(template==="certificate"){
+  doc.retentionPercent=field("retentionPercent").value;doc.advancePercent=field("advancePercent").value;
+  doc.previousWork=field("previousWork").value||"0";
+ }
+ if(template==="relief")doc.reliefMode=$("reliefMode").value;
+ if(template==="debit"&&!linkedCreditMode()){
+  const original=smartDebitSource();
+  if(!original)throw Error("اختر الفاتورة الأصلية للإشعار المدين.");
+  doc.debitIncrease=true;doc.originalEntryId=original.id;doc.original=original.doc.number;
+  doc.recover=Boolean(original.doc.recover);
+ }
+ if(doc.originalEntryId!=null){
+  const original=state.entries.find(entry=>entry.id===doc.originalEntryId)?.doc;
+  doc.originalDate=original?.date;doc.originalSupplierNumber=original?.supplierNumber||"";
+  doc.originalTemplate=original?.template||"";
+  if(original?.sellerVat===doc.sellerVat&&original.seller)doc.originalSeller=original.seller;
+  if(original?.reason&&original.template==="relief")doc.originalReason=original.reason;
+  for(const side of ["seller","buyer"])if(original?.[side+"Address"])doc[side+"Address"]=original[side+"Address"];
+ }
+ return doc;
+}
+function validateSmartTemplate(data,doc){
+ const mode=doc.template;
+ if(!mode)return;
+ const sale=doc.type.startsWith("sale"),reverse=doc.type.endsWith("Credit");
+ const gross=amount(doc.total),vat=amount(doc.vat||"0"),net=gross-vat;
+ if(!Object.hasOwn(templateNames,mode)||!["sale","purchase","saleCredit","purchaseCredit"].includes(doc.type))throw Error("راجع قالب المستند.");
+ if(!sale&&!doc.recover&&["standard","simple","certificate"].includes(mode)&&doc.vatCategory==="standard"&&vat===0)throw Error("راجع ضريبة المشتريات.");
+ if(mode==="simple"&&sale&&!validSaudiVat(doc.sellerVat))throw Error("أدخل الرقم الضريبي للمنشأة لإنشاء QR للفاتورة المبسطة.");
+ if((mode==="credit"||mode==="debit")){
+  const prior=data.entries.find(entry=>entry.id===doc.originalEntryId&&entry.doc?.number===doc.original);
+  if(!prior||prior.doc.type!==(sale?"sale":"purchase")||doc.date<prior.date)throw Error("حدد الفاتورة الأصلية من نفس الطرف وتحقق من تاريخ الإشعار.");
+  if(mode==="debit"&&sale&&!doc.debitIncrease)throw Error("الإشعار المدين للمبيعات يزيد رصيد العميل.");
+ }
+ if(mode==="standard"){
+  if(![doc.sellerVat,doc.buyerVat].every(validSaudiVat))throw Error("الفاتورة القياسية تتطلب رقمًا ضريبيًا سعوديًا صحيحًا من 15 رقمًا لكل طرف.");
+  if(!completeAddress(doc.sellerAddress)||!completeAddress(doc.buyerAddress))throw Error("أكمل العنوان الوطني للبائع والمشتري، بما فيه رقم المبنى والرمز البريدي والرقم الإضافي.");
+ }
+ if(mode==="simple"&&!["cash","pos"].includes(doc.payment))throw Error("اختر الصندوق أو نقاط البيع للفاتورة المبسطة.");
+ if(!doc.seller||!doc.buyer||!doc.issuer||!doc.timestamp)throw Error("راجع بيانات المستند والطرفين.");
+ if(["credit","debit","relief"].includes(mode)&&!doc.reason?.trim())throw Error(mode==="relief"?"حدد سبب المعاملة الصفرية أو المعفاة.":"أدخل سبب إصدار الإشعار.");
+ if(reverse!==((mode==="credit"||mode==="debit")&&!doc.debitIncrease))throw Error("اتجاه القيد لا يطابق الإشعار.");
+ if(mode==="relief"){
+  if(!["exempt","zero","export"].includes(doc.reliefMode)||doc.vatCategory!==doc.reliefMode||vat||doc.recover)throw Error("راجع سبب المعاملة الصفرية أو المعفاة وضريبتها.");
+  if(doc.invoiceCategory!==(sale?doc.reliefMode==="exempt"?"saleExempt":"saleExport":"nonTax"))throw Error("راجع حساب التوريد الصفري أو المعفى.");
+ }else if(!reverse){
+  if(doc.debitIncrease){
+   const original=data.entries.find(entry=>entry.id===doc.originalEntryId&&entry.doc?.type===doc.type&&!entry.doc.debitIncrease);
+   const side=sale?"buyer":"seller";
+   if(mode!=="debit"||!original||original.doc.number!==doc.original||doc.date<original.date||doc.account!==original.doc.account||doc[side]!==original.doc[side]||doc[side+"Vat"]!==(original.doc[side+"Vat"]||"")||doc.vatCategory!==invoiceVatCategory(original.doc,data.accounts))throw Error("طابق الطرف والحساب والمعاملة الضريبية والتاريخ مع الفاتورة الأصلية.");
+   if(doc.stockItem)throw Error("إشعار فرق السعر لا يغير الكمية المخزنية.");
+  }
+  if(doc.vatCategory==="standard"){
+   if(!doc.taxable||vat!==Math.round(net*15/100))throw Error("يجب أن تساوي الضريبة 15% من المبلغ قبل الضريبة.");
+  }else if(!doc.debitIncrease&&doc.invoiceCategory!=="foreignReverse")throw Error("اختر معاملة ضريبية مناسبة للقالب.");
+ }
+ if(mode==="certificate"){
+  if(doc.invoiceCategory!=="progress"||!doc.certificateNumber?.trim()||!doc.projectName?.trim()||!doc.center?.trim())throw Error("أكمل رقم المستخلص واسم المشروع ومركز التكلفة.");
+  amount(doc.previousWork||"0");
+  for(const [percent,key] of [["retentionPercent","retention"],["advancePercent","advance"]]){
+   if(doc[percent]==="")continue;
+   const rate=amount(doc[percent]||"0");
+   if(rate>10000||amount(doc[key]||"0")!==Math.round(net*rate/10000))throw Error("راجع نسبة استقطاع الضمان والدفعة المقدمة.");
+  }
+  if(!sale)vendorAdvanceApplication(data,doc);
+ }else if(!reverse&&doc.invoiceCategory==="progress")throw Error("اختر قالب مستخلص الأعمال.");
+ if(sale||validSaudiVat(doc.sellerVat))progressQr(doc,{gross,vat});
+}
+function smartInvoiceTotals(doc){
+ const gross=amount(doc.total),vat=amount(doc.vat||"0"),base=gross-vat;
+ const retention=amount(doc.retention||doc.creditRetention||"0");
+ const applied=amount(doc.advanceAppliedNet||doc.creditAdvanceNet||"0"),taxPaid=amount(doc.advanceAppliedVat||doc.creditAdvanceVat||"0");
+ return {gross,vat,base,retention,applied,taxPaid,net:base-applied,currentVat:vat-taxPaid,payable:gross-retention-applied-taxPaid};
+}
+function smartInvoiceHtml(doc,journal=""){
+ const sale=doc.type.startsWith("sale"),mode=doc.template,simple=mode==="simple",progress=mode==="certificate";
+ const brand=doc.issuer||{},values=smartInvoiceTotals(doc),receipt=simple&&doc.paper==="80";
+ const title=mode==="relief"?({exempt:"فاتورة معفاة",zero:"فاتورة بنسبة صفرية",export:"فاتورة تصدير"}[doc.vatCategory]):mode==="debit"&&doc.type==="purchaseCredit"?"إشعار مدين ضريبي · مرتجع مشتريات":templateNames[mode];
+ const row=(label,value)=>"<tr><td>"+esc(label)+"</td><td>"+money(value)+"</td></tr>";
+ const detail=(name,value)=>value?"<p>"+esc(name)+" · <bdi>"+esc(value)+"</bdi></p>":"";
+ function party(key,label){
+  const own=sale===(key==="seller");
+  return '<div><strong>'+label+'</strong><bdi>'+esc(doc[key])+'</bdi>'+detail("الرقم الضريبي",doc[key+"Vat"])+detail("العنوان الوطني",nationalAddressText(doc[key+"Address"]))+(own?detail("السجل التجاري",brand.registration):"")+'</div>';
+ }
+ const advance=values.applied||values.taxPaid;
+ const category={standard:"15%",zero:"0% · صفرية",export:"0% · تصدير",exempt:"معفاة",outside:"غير خاضعة",reverse:"احتساب عكسي",customs:"جمارك"}[doc.vatCategory]||"حسب الأصل";
+ const body=doc.description||accountName(doc.account);
+ const original=doc.original?'<div class="sp-detail">'+detail("مرجع الفاتورة الأصلية",doc.original)+detail("تاريخ الأصل",doc.originalDate)+detail("رقم فاتورة المورد الأصلية",doc.originalSupplierNumber)+detail("سبب الإشعار",doc.reason)+detail("سبب المعاملة الأصلية",doc.originalReason)+'</div>':"";
+ const certificate=progress?'<div class="sp-detail">'+detail("رقم المستخلص",doc.certificateNumber)+detail("المشروع",doc.projectName)+detail("استقطاع الضمان %",doc.retentionPercent)+detail("استرداد المقدمة %",doc.advancePercent)+detail("مركز التكلفة",doc.center)+detail("الأعمال السابقة",money(amount(doc.previousWork||"0")))+detail("الأعمال الحالية",money(values.base))+detail("الإجمالي التراكمي",money(amount(doc.previousWork||"0")+values.base))+detail("مرجع الدفعة",doc.advanceInvoiceNumber)+'</div>':"";
+ const logoData=brand.logo||state.company.logo;
+ const logo=logoData?.startsWith("data:image/")?'<img alt="" src="'+esc(logoData)+'">':"";
+ const bank=[detail("البنك",brand.bankName),detail("المستفيد",brand.beneficiary||brand.name),detail("IBAN",brand.iban)].join("");
+ const summary=row("المبلغ قبل الضريبة",values.base)+(advance?row("دفعة مقدمة قبل الضريبة",-values.applied)+row("الأساس بعد الاسترداد",values.net)+row("ضريبة الأعمال",values.vat)+row("ضريبة الدفعة السابقة",-values.taxPaid):"")
+  +row("ضريبة القيمة المضافة · "+category,values.currentVat)+row("الإجمالي شامل الضريبة",values.net+values.currentVat)
+  +(progress||values.retention?row("ضمان حسن التنفيذ"+(doc.retentionPercent?" "+doc.retentionPercent+"%":""),-values.retention):"")
+  +row(mode==="credit"||doc.type.endsWith("Credit")?"صافي التخفيض":mode==="debit"?"صافي الزيادة":"صافي المستحق (ر.س)",values.payable);
+ return `<article class="smart-paper${receipt?" receipt":""}" dir="rtl" lang="ar">
+ <div class="sp-head">${logo}<div><h2>${esc(title)}</h2><span>${esc(brand.name)}</span></div><div><bdi>${esc(doc.number)}</bdi>${detail("رقم القيد",journal)}</div></div>
+ <div class="sp-meta">${detail("تاريخ الإصدار",doc.date)}${detail("وقت الإصدار",doc.timestamp?.slice(11,19))}${detail("فاتورة المورد",doc.supplierNumber)}${detail("مرجع الطلب",doc.quotationNumber||doc.purchaseOrderNumber)}</div>
+ <div class="sp-parties">${party("seller","البائع")}${party("buyer","المشتري")}</div>${original}${certificate}
+ <table><thead><tr><th>البيان</th><th>قبل الضريبة</th><th>الضريبة</th><th>شامل الضريبة</th></tr></thead><tbody><tr><td dir="auto">${esc(body)}${doc.stockQuantity?" · "+esc(doc.stockItem)+" × "+esc(doc.stockQuantity):""}</td><td>${money(values.base)}</td><td>${money(values.vat)}</td><td>${money(values.gross)}</td></tr></tbody></table>
+ ${mode==="relief"?'<div class="sp-detail">'+detail("سبب المعاملة",doc.reason)+'</div>':""}
+ <table class="sp-money"><tbody>${summary}</tbody></table>
+ <div class="sp-footer"><div>${detail("التسوية",({credit:"آجل",cash:"الصندوق",pos:"مدى / نقاط البيع",bank:"تحويل بنكي"})[doc.payment])}${!simple?bank:""}${detail("العملة","SAR")}</div><div class="sp-qr" hidden></div></div>
+ </article>`;
+}
+let smartPreviewToken=0;
+async function previewSmartInvoice(entry,saved=false){
+ const dialog=$("smartDialog"),doc=entry.doc,token=++smartPreviewToken;
+ const target=$("smartPage"),button=$("smartPrint");
+ button.disabled=true;
+ $("smartPreviewState").textContent=saved?"نسخة مرحلة":"معاينة قبل الترحيل";
+ target.innerHTML=smartInvoiceHtml(doc,saved?invoiceJournalNumber(entry):"");
+ $("invoiceLookupDialog").close();
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ const qr=target.querySelector(".sp-qr"),values=smartInvoiceTotals(doc);
+ const sellerRegistered=validSaudiVat(doc.sellerVat);
+ if(sellerRegistered){
+  qr.hidden=false;
+  qr.textContent="جارٍ تجهيز QR…";
+  try{
+   const encoded=doc.importedQr||progressQr(doc,{gross:values.net+values.currentVat,vat:values.currentVat});
+   if(!window.QRCode)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+   if(token!==smartPreviewToken)return;
+   qr.replaceChildren();
+   new QRCode(qr,{text:encoded,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  }catch{
+   qr.textContent="تعذر إنشاء QR. تحقق من الاتصال وأعد المعاينة.";
+   return;
+  }
+ }
+ button.disabled=false;
+}
+function initSmartPrint(){
+ const dialog=$("smartDialog");
+ $("smartClose").onclick=()=>dialog.close();
+ $("smartPrint").onclick=()=>window.print();
+ dialog.onclose=()=>{smartPreviewToken++;document.body.classList.remove("smart-print","smart-roll");};
+ window.addEventListener("beforeprint",()=>{
+  if(!dialog.open)return;
+  document.body.classList.add("smart-print");
+  document.body.classList.toggle("smart-roll",Boolean(dialog.querySelector(".receipt")));
+ });
+ window.addEventListener("afterprint",()=>document.body.classList.remove("smart-print","smart-roll"));
+ $("smartPreview").onclick=action(()=>{
+  if(!checkSupplierDuplicate()||!invoice.reportValidity())return;
+  const doc=invoiceData(),entry=invoiceEntry(state,doc,scanSelected);
+  return previewSmartInvoice(entry);
+ });
+}
 const purchaseInvoiceCategories={inventory:"مشتريات مخزنية / مواد خام (جرد مستمر)",direct:"تكاليف تشغيل / مشاريع / مقاولات مباشرة",progress:"مقاولي باطن / خدمات خارجية",admin:"مصروفات عمومية وإدارية",asset:"شراء أصول ثابتة",nonTax:"مصروفات غير خاضعة للضريبة / معفاة"};
 const salesInvoiceCategories={sales:"إيرادات نشاط رئيسي خاضعة للضريبة (15%)",progress:"إيرادات مستخلصات / مشاريع / عقود",saleExport:"إيرادات صفرية / تصدير (0%)",saleExempt:"إيرادات معفاة من الضريبة"};
 const salesCreditCategories={saleReturn:"مرتجع أصناف / بضاعة",saleDiscount:"خصم مسموح به / تعديل سعر",saleAdjustment:"تعديل / إلغاء خدمة أو مستخلص"};
@@ -1929,11 +2421,30 @@ function salesCustomerMatches(first,second){
 function salesAdvanceSources(data,doc){
  return data.entries.filter(entry=>entry.doc?.type==="sale"&&entry.doc.invoiceCategory==="customerAdvance"&&salesCustomerMatches(entry.doc,doc)&&entry.date<=doc.date);
 }
+function vendorAdvanceSources(data,doc){
+ return data.entries.filter(entry=>{
+  const other=entry.doc;
+  if(other?.type!=="purchase"||other.invoiceCategory!=="supplierAdvance"||entry.date>doc.date)return false;
+  return doc.sellerVat?doc.sellerVat===other.sellerVat:doc.seller===other.seller;
+ });
+}
+function vendorAdvanceApplication(data,doc){
+ const net=amount(doc.advance||"0");
+ if(!net)return {net:0,vat:0};
+ const source=vendorAdvanceSources(data,doc).find(item=>String(item.id)===String(doc.advanceReference));
+ if(!source||!String(source.doc.account).startsWith("110405")||!accountAvailable(data.accounts.find(item=>item.code===source.doc.account)))throw Error("اختر دفعة مورد مرحلة من حساب 110405 لنفس المورد.");
+ const remaining=salesAdvanceRemaining(data,source);
+ if(net>remaining.net||net>amount(doc.total)-amount(doc.vat))throw Error("الاسترداد يتجاوز الدفعة المتاحة أو الأعمال الحالية.");
+ const vat=net===remaining.net?remaining.vat:Math.round(net*remaining.originalVat/remaining.originalNet);
+ if(vat>remaining.vat||vat>amount(doc.vat))throw Error("تجاوزت ضريبة المقدمة الرصيد المتاح.");
+ if(purchaseSourceTax(data,source).recover!==doc.recover)throw Error("طابق معالجة ضريبة المدخلات مع فاتورة السلفة.");
+ return {source,net,vat};
+}
 function salesAdvanceRemaining(data,source){
  const total=amount(source.doc.total),tax=amount(source.doc.vat||"0");
  const used=data.entries.filter(entry=>String(entry.doc?.advanceReference||"")===String(source.id)&&entry.doc?.advanceAppliedNet!==undefined);
- const restored=data.entries.filter(entry=>entry.doc?.type==="saleCredit"&&String(entry.doc.restoredAdvanceReference||"")===String(source.id));
- const canceled=data.entries.filter(entry=>entry.doc?.type==="saleCredit"&&entry.doc.originalEntryId===source.id);
+ const restored=data.entries.filter(entry=>entry.doc?.type===source.doc.type+"Credit"&&String(entry.doc.restoredAdvanceReference||"")===String(source.id));
+ const canceled=data.entries.filter(entry=>entry.doc?.type===source.doc.type+"Credit"&&entry.doc.originalEntryId===source.id);
  return {net:total-tax-used.reduce((sum,entry)=>sum+amount(entry.doc.advanceAppliedNet||"0"),0)+restored.reduce((sum,entry)=>sum+amount(entry.doc.creditAdvanceNet||"0"),0)-canceled.reduce((sum,entry)=>sum+amount(entry.doc.total)-amount(entry.doc.vat||"0"),0),vat:tax-used.reduce((sum,entry)=>sum+amount(entry.doc.advanceAppliedVat||"0"),0)+restored.reduce((sum,entry)=>sum+amount(entry.doc.creditAdvanceVat||"0"),0)-canceled.reduce((sum,entry)=>sum+amount(entry.doc.vat||"0"),0),originalNet:total-tax,originalVat:tax};
 }
 function salesAdvanceApplication(data,doc){
@@ -1949,12 +2460,12 @@ function salesAdvanceApplication(data,doc){
 }
 function renderSalesAdvanceSources(){
  const control=field("advanceReference"),selected=control.value;
- const visible=field("type").value==="sale"&&invoicePostingCategory()==="progress";
+ const sale=field("type").value==="sale",visible=!linkedCreditMode()&&invoicePostingCategory()==="progress";
  control.closest("label").hidden=control.disabled=!visible;
  control.required=visible&&Number(field("advance").value)>0;
  if(!visible){control.value="";return;}
- const doc={...invoiceParties("sale",state.company,field("partyName").value,field("partyVat").value),date:field("date").value};
- const sources=salesAdvanceSources(state,doc).filter(entry=>salesAdvanceRemaining(state,entry).net>0);
+ const doc={...invoiceParties(field("type").value,state.company,field("partyName").value,field("partyVat").value),date:field("date").value};
+ const sources=(sale?salesAdvanceSources:vendorAdvanceSources)(state,doc).filter(entry=>salesAdvanceRemaining(state,entry).net>0);
  control.innerHTML=option("","اختر فاتورة الدفعة المقدمة")+sources.map(entry=>option(entry.id,entry.doc.number+" · "+invoiceJournalNumber(entry)+" · "+money(salesAdvanceRemaining(state,entry).net))).join("");
  if(sources.some(entry=>String(entry.id)===selected))control.value=selected;
  const source=sources.find(entry=>String(entry.id)===control.value);
@@ -2190,6 +2701,7 @@ function validatePurchaseCredit(data,doc){
  if(doc.date<source.date)throw Error("تاريخ الإشعار لا يمكن أن يسبق تاريخ الفاتورة الأصلية.");
  if(doc.seller!==source.doc.seller||doc.sellerVat!==(source.doc.sellerVat||""))throw Error("بيانات المورد يجب أن تطابق الفاتورة الأصلية.");
  if(!Object.hasOwn(purchaseCreditCategories,doc.invoiceCategory)||!purchaseCreditAccounts(data,source,doc.invoiceCategory).some(account=>account.code===doc.account))throw Error("اختر التصنيف والحساب المناسبين للفاتورة الأصلية.");
+ if(source.doc.invoiceCategory==="supplierAdvance"&&amount(doc.total)>salesAdvanceRemaining(data,source).net+salesAdvanceRemaining(data,source).vat)throw Error("القيمة تتجاوز رصيد الدفعة غير المستخدم.");
  const originalTax=purchaseSourceTax(data,source),remaining=purchaseCreditRemaining(data,source);
  const gross=amount(doc.total),vat=amount(doc.vat||"0"),net=gross-vat;
  if(originalTax.tax==="customs")throw Error("تحتاج ضريبة الجمارك إلى تسوية مستقلة وفق مستندات الاستيراد.");
@@ -2224,11 +2736,18 @@ function purchaseCreditEntry(data,doc,signature){
  const retentionAccount=source.lines.find(item=>item.credit&&(item.code.startsWith("210104")||item.code===source.doc.retentionAccount||/محتجزات ضمان/.test(data.accounts.find(account=>account.code===item.code)?.name||"")));
  const creditedRetention=purchaseCreditHistory(data,source).reduce((sum,item)=>sum+amount(item.doc.creditRetention||"0"),0);
  const retention=retentionAccount?Math.min(reverse?net:gross,Math.max(0,originalRetention-creditedRetention),gross===remaining.gross?Math.max(0,originalRetention-creditedRetention):Math.round(originalRetention*gross/remaining.originalGross)):0;
- const lines=[line(settlement,(reverse?net:gross)-retention)];
+ const notes=purchaseCreditHistory(data,source);
+ const share=(value,key)=>Math.max(0,Math.min(value-notes.reduce((sum,item)=>sum+amount(item.doc[key]||"0"),0),gross===remaining.gross?value:Math.round(value*gross/remaining.originalGross)));
+ const advanceNet=share(amount(source.doc.advanceAppliedNet||"0"),"creditAdvanceNet");
+ const advanceVat=share(amount(source.doc.advanceAppliedVat||"0"),"creditAdvanceVat");
+ const payable=(reverse?net:gross)-retention-advanceNet-advanceVat;
+ if(payable<0)throw Error("راجع تسوية الدفعة والضمان قبل إصدار الإشعار.");
+ const lines=[line(settlement,payable)];
+ if(advanceNet)lines.push(line(source.doc.advanceAccount,advanceNet));
  if(retention)lines.push(line(retentionAccount.code,retention));
  if(reverse&&vat)lines.push(line(operationalAccount(data.accounts,"210"),vat));
- if(originalTax.recover&&vat)lines.push(line(operationalAccount(data.accounts,"130"),-vat));
- const cost=originalTax.recover?net:gross;
+ if(originalTax.recover&&vat)lines.push(line(operationalAccount(data.accounts,"130"),-(vat-advanceVat)));
+ const cost=originalTax.recover?net:gross-advanceVat;
  let varianceAccount="";
  if(doc.invoiceCategory==="purchaseReturn"){
   const inventory={warehouses:[],items:[],balances:{},moves:[],...data.inventory};
@@ -2243,8 +2762,8 @@ function purchaseCreditEntry(data,doc,signature){
    lines.push(line(varianceAccount,-difference));
   }
  }else lines.push(line(doc.account,-cost));
- const linked={...doc,creditRetention:centsText(retention),creditVarianceAccount:varianceAccount};
- return validateEntry(data,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number,kind:"invoice",flow:cash&&(reverse?net:gross)>retention?"operating":"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc:linked,signature});
+ const linked={...doc,creditAdvanceNet:centsText(advanceNet),creditAdvanceVat:centsText(advanceVat),restoredAdvanceReference:source.doc.advanceReference||"",creditRetention:centsText(retention),creditVarianceAccount:varianceAccount};
+ return validateEntry(data,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number,kind:"invoice",flow:cash&&payable>0?"operating":"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc:linked,signature});
 }
 function purchaseCreditTaxAmounts(sourceField){
  const source=linkedCreditSource(state,purchaseCreditOriginalId);
@@ -2416,6 +2935,7 @@ field("type").onchange=()=>{
  }
  syncInvoiceNumber();
  invoiceSale=sale;invoiceAccounts(true);applyCompany();checkScan();
+ smartFromType();
 };
 invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
 const invoiceNumberInput=field("number"),duplicateWarning=document.createElement("span");
@@ -2436,7 +2956,7 @@ window.addEventListener("storage",event=>{
  checkSupplierDuplicate();
 });
 function checkSupplierDuplicate(){
- const number=field("type").value==="purchase"?field("supplierNumber").value:invoiceNumberInput.value,type=field("type").value;
+ const number=field("type").value.startsWith("purchase")?field("supplierNumber").value:invoiceNumberInput.value,type=field("type").value;
  let warning="";
  if(supplierDocumentType(type)&&number.trim()){
   const supplier=invoiceParties(type,state.company,field("partyName").value,field("partyVat").value);
@@ -2511,12 +3031,23 @@ function copyPostedInvoiceToInput(entry){
  if(doc.type==="sale"&&doc.invoiceCategory==="progress"){renderSalesAdvanceSources();field("advanceReference").value=doc.advanceReference||"";renderSalesAdvanceSources();}
  setAnalyticButton(invoice.querySelector("[data-analytics]"),doc.analytics);
  $("invoicePreview").replaceChildren();
+ $("smartTemplate").value=doc.template|| (linkedCreditMode()?(sale?"credit":"debit"):doc.invoiceCategory==="progress"?"certificate":["exempt","export","zero"].includes(doc.vatCategory)?"relief":"standard");
+ $("smartTemplate").dataset.side=sale?"sale":"purchase";
+ $("debitPurpose").value=doc.debitIncrease?"increase":"return";
+ $("reliefMode").value=doc.reliefMode||"zero";
+ activateSmartTemplate($("smartTemplate").value,false);
+ if(doc.debitIncrease){$("debitSource").value=String(doc.originalEntryId);smartDebitLink();}
+ field("paper").value=doc.paper||"80";
+ for(const name of ["projectName","certificateNumber","previousWork","advancePercent","retentionPercent","reason"])field(name).value=doc[name]??"";
+ setSmartAddress("partner",doc[sale?"buyerAddress":"sellerAddress"]);
+ smartRules();
  checkScan();
  $("invoiceLookupDialog").close();
  field(sale?"partyName":"supplierNumber").focus();
  status("جهّزت نسخة للإدخال. أدخل رقمًا جديدًا قبل الترحيل.");
 }
 function printPostedInvoice(entry){
+ if(entry.doc?.template)return previewSmartInvoice(entry,true);
  const doc=entry.doc,source=doc.bill||doc.progress;
  const details=source?.items?.length?table(["الوصف","الكمية","سعر الوحدة"],source.items.map(item=>[item.description,item.quantity,item.rate])):"";
  $("postedInvoicePrint").innerHTML="<h2>"+esc(documentTypes[doc.type]||"فاتورة")+"</h2>"+table(["البيانات","القيمة"],postedInvoiceDetails(entry))+details;
@@ -2579,6 +3110,8 @@ function invoiceData(){
   if(!warehouse)throw Error("اختر مستودع الفاتورة.");
   doc.account=warehouse.account;
  }
+ smartTemplateData(doc);
+ validateSmartTemplate(state,doc);
  validateInvoiceClassification(state,doc);
  linkTradeDraft(doc);
  return doc;
@@ -2608,6 +3141,10 @@ function approveImportedInvoice(){
  open.onclick=()=>openPostedJournal(entry);
  $("invoicePosted").hidden=false;
  $("invoicePosted").append(uiText("تم اعتماد المستند وترحيل القيد."),open);
+ const print=document.createElement("button");
+ print.type="button";print.textContent="معاينة وطباعة المستند";
+ print.onclick=action(()=>previewSmartInvoice(state.entries.find(row=>row.id===entry.id),true));
+ $("invoicePosted").append(print);
 }
 invoice.onsubmit=action(()=>navigator.locks?navigator.locks.request(key,approveImportedInvoice):approveImportedInvoice());
 function invoiceImportValues(data,sale){
@@ -2627,6 +3164,7 @@ function applyQr(raw){
   else field(name).value=value;
  }
  $("invoicePreview").replaceChildren();
+ smartImport();
  if(linkedCreditMode()){renderPurchaseCreditForm();purchaseCreditTaxAmounts("total");}else syncInvoiceCategoryTax(sale,invoicePostingCategory(),false);
  syncInvoiceNumber();
  checkScan();
@@ -4713,6 +5251,8 @@ function readCompanyLogo(file){
 company.onsubmit=action(async()=>{
  const {name,name_en,vat,registration,logo,activity_type}=Object.fromEntries(new FormData(company));
  const fields={...state.company,name:name.trim(),name_en:name_en.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR",activity_type};
+ for(const name of ["bankName","iban","beneficiary","invoiceDefault"])fields[name]=company.elements[name].value.trim();
+ fields.nationalAddress=addressValues("business");
  if(!fields.name||!Object.hasOwn(companyActivities,activity_type))throw Error("أدخل اسم المنشأة وحدد النشاط.");
  if(logo?.size)fields.logo=await readCompanyLogo(logo);
  const shouldSeed=!state.entries.length&&(!state.accounts.length||companySnapshot===null);
@@ -4721,6 +5261,8 @@ company.onsubmit=action(async()=>{
  company.elements.logo.value="";
  renderCompanyNavigation();
  applyCompany();
+ setSmartAddress("issuer",fields.nationalAddress);
+ if(!field("total").value&&!linkedCreditMode())smartFromType(true);
  status("تم حفظ بيانات المنشأة.");
 });
 $("backup").onclick=()=>{
@@ -4741,7 +5283,7 @@ for(const [container,fields] of Object.entries(progressFields))$(container).inne
  return '<label>'+esc(label)+'<input name="'+name+'" '+attrs+(required?' required':'')+'></label>';
 }).join("");
 function progressNumber(data,date){
- return {number:nextDocumentNumber(data,"sale",date)};
+ return {number:nextDocumentNumber(data,"certificate",date)};
 }
 function refreshProgress(){
  const fields=progressForm.elements;
@@ -5636,6 +6178,7 @@ function resetInvoiceInput(){
  setAnalyticButton(invoice.querySelector("[data-analytics]"));
  $("invoiceCogs").value=systemAccountCode(state.accounts,"501");
  field("type").onchange();
+ smartFromType(true);
  invoiceBaseline=invoiceSnapshot();
  field("partyName").focus();
 }
@@ -5767,6 +6310,7 @@ function openScanDraft(draft){
   for(const [name,value] of Object.entries(values))if(value&&!field(name).value)field(name).value=value;
   checkSupplierDuplicate();
  }
+ smartImport();
  $("ocrText").value=draft.text;
  $("ocrBox").hidden=!draft.text;
  $("scanItems").hidden=!(draft.items||[]).length;
@@ -6763,6 +7307,7 @@ function convertTradeDraft(order){
  field("base").value=centsText(order.amount);
  invoice.dataset.amountBasis="base";
  invoiceCategoryTaxAmounts("base");
+ smartImport();
  checkScan();
  activeOrder=order;
  refreshScanInbox();
@@ -7004,13 +7549,13 @@ function vatReturnPlan(data,period){
    const sale=doc.type.startsWith("sale"),category=invoiceVatCategory(doc,data.accounts);
    if(category==="outside"){if(amount(doc.vat||"0"))issues.push("ضريبة في معاملة غير خاضعة: "+doc.number);continue;}
    const sign=doc.type.endsWith("Credit")?-1:1;
-   const appliedNet=doc.type==="sale"?amount(doc.advanceAppliedNet||"0"):doc.type==="saleCredit"?amount(doc.creditAdvanceNet||"0"):0,appliedVat=doc.type==="sale"?amount(doc.advanceAppliedVat||"0"):doc.type==="saleCredit"?amount(doc.creditAdvanceVat||"0"):0;
+   const appliedNet=!doc.type.endsWith("Credit")?amount(doc.advanceAppliedNet||"0"):doc.type.endsWith("Credit")?amount(doc.creditAdvanceNet||"0"):0,appliedVat=!doc.type.endsWith("Credit")?amount(doc.advanceAppliedVat||"0"):doc.type.endsWith("Credit")?amount(doc.creditAdvanceVat||"0"):0;
    const base=sign*(amount(doc.total||"0")-amount(doc.vat||"0")-appliedNet);
    const tax=sign*(amount(doc.vat||"0")-appliedVat),taxes=taxLines(entry,matching);
    const output=sale||category==="reverse"?tax:0;
    const input=!sale?(doc.recover===undefined?taxes.input:doc.recover?tax:0):0;
    if(["zero","exempt","export","special"].includes(category)&&tax)issues.push("راجع مبلغ الضريبة للمعاملة: "+doc.number);
-   add(vatBoxNumber(sale,category),base,sign<0,output,input,doc.number||invoiceJournalNumber(entry));
+   add(vatBoxNumber(sale,category),base,sign<0||doc.debitIncrease,output,input,doc.number||invoiceJournalNumber(entry));
   }else if(entry.journalDoc?.rows?.length){
    for(const [index,row] of entry.journalDoc.rows.entries()){
     if(!row.tax||row.tax==="none"||!reportCenterMatch(entry,row,period.center))continue;
@@ -7955,6 +8500,7 @@ $("auditExport").onclick=()=>{
  const download=document.createElement("a");download.href=url;download.download="audit-log.csv";download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 renderLocalProfiles();
+initSmartInvoices();initSmartPrint();
 showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();

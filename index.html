@@ -110,6 +110,60 @@ html[dir=ltr] #chart [aria-expanded=false] .chart-branch-arrow{transform:scaleX(
 .company-dialog [role="alert"]{color:#a01826}
 .language-entry{display:flex;align-items:center;justify-content:space-between;gap:12px}.language-choice{width:auto;min-height:36px;font-size:.85rem;padding:4px 8px}html[dir=ltr] th,html[dir=ltr] td,html[dir=ltr] .journal-toolbar button{text-align:left}@media print{.language-choice{display:none!important}}
 #invoiceLookupDialog{width:min(94vw,760px);max-height:85vh} @media print{body.print-posted-invoice main>section:not(#invoice),body.print-posted-invoice #invoice>:not(#postedInvoicePrint){display:none!important}body.print-posted-invoice #postedInvoicePrint{display:block!important}body.print-posted-invoice #invoice{border:0;padding:0}body.print-posted-invoice .scroll{overflow:visible}}
+.smart-top,.smart-grid,.tax-addresses{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));align-items:end}
+.smart-top{background:#edf6f2;border:1px solid #cddfd7;border-inline-start:4px solid #176449;padding:12px 14px;border-radius:9px;margin-block:0 14px}
+.smart-top label{color:#164e40;font-weight:bold}
+.smart-top label:first-child{grid-column:span 2}
+.smart-top :is(select,input),.smart-grid input,.smart-grid select,.tax-addresses input{width:100%;min-width:0}
+.smart-top span{color:#37594e;align-self:center;font-size:13px}
+.smart-grid:has(label:not([hidden])),#smartAddresses,#smartTotals{margin-block:12px;border:1px solid #d7e5df;background:#fbfdfc;border-radius:8px;padding:12px}
+#smartTotals{font-weight:bold;color:#155843;font-size:14px}
+#smartAddresses summary,#companyFiscal summary{color:#155843;cursor:pointer;font-weight:700}
+.tax-addresses{margin-block:8px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))}
+#companyFiscal{flex-basis:100%;padding:10px;border:1px solid #d7e5df;border-radius:9px}
+#invoiceFields input[readonly]{background:#f4f7f6;color:#215a4a}
+.smart-paper{box-sizing:border-box;direction:rtl;margin:auto;background:white;color:#162f2c;width:100%;max-width:820px;padding:22px 18px;font:14px/1.65 Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
+.smart-paper .sp-head,.smart-paper .sp-meta,.smart-paper .sp-parties,.smart-paper .sp-footer{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.smart-paper .sp-head{border-bottom:3px solid #15604c;padding-bottom:12px}
+.smart-paper .sp-head img{width:64px;height:64px;object-fit:contain}
+.smart-paper .sp-head h2,.smart-paper h3,.smart-paper p{margin:0}
+.smart-paper .sp-head h2{font-size:20px;color:#175646}
+.smart-paper .sp-meta{padding:10px 0;font-weight:700;flex-wrap:wrap;gap:7px}
+.smart-paper .sp-parties{padding:12px;background:#eff6f3;margin-bottom:14px}
+.smart-paper .sp-parties>div{flex:1;min-width:0}
+.smart-paper strong{display:block;color:#175646}
+.smart-paper table{width:100%;table-layout:fixed;min-width:0;border-collapse:collapse;font-size:13px;margin-block:12px}
+.smart-paper :is(td,th){padding:7px;border:1px solid #c5d6d1;white-space:normal;text-align:right;min-width:0}
+.smart-paper th{background:#155b49;color:white}
+.smart-paper td:not(:first-child){direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.smart-paper .sp-money{width:min(100%,365px);margin-inline-start:auto}
+.smart-paper .sp-money td:first-child{width:62%}
+.smart-paper .sp-money tr:last-child{background:#e5f1ed;font-weight:bold}
+.smart-paper .sp-detail{white-space:pre-wrap;padding:10px;background:#f6f9f7;border-right:3px solid #256652;margin:8px 0}
+.smart-paper .sp-footer{align-items:center;padding-top:12px;border-top:1px solid #c6d7ce;font-size:12px}
+.smart-paper .sp-qr{background:white;padding:10px;min-width:148px;min-height:148px}
+.smart-paper .sp-qr img,.smart-paper .sp-qr canvas{width:128px;height:128px;image-rendering:pixelated}
+.smart-paper.receipt{width:min(100%,80mm);padding:3mm;font-size:12px}
+.smart-paper.receipt :is(.sp-head,.sp-meta,.sp-parties,.sp-footer){display:block;text-align:center}
+.smart-paper.receipt .sp-qr{margin:auto;width:148px}
+.smart-paper.receipt table{font-size:11px}
+.smart-paper.receipt :is(th,td){padding:4px}
+.smart-paper.receipt .sp-head h2{font-size:16px}
+#smartDialog{padding:0;max-width:min(96vw,860px);width:100%;max-height:92vh;border:none;border-radius:12px}
+#smartDialog::backdrop{background:#123f3460}
+#smartDialog .row{padding:8px 14px;background:#eef6f2;position:sticky;top:0}
+@media screen and (max-width:600px){.smart-top label:first-child{grid-column:auto}.smart-paper .sp-parties,.smart-paper .sp-head,.smart-paper .sp-footer{display:block}.smart-paper :is(th,td){padding:4px;font-size:11px}}
+@page smartA4{size:A4 portrait;margin:10mm}
+@page smartRoll{size:80mm 297mm;margin:2mm}
+@media print{
+ html:has(body.smart-print),body.smart-print{page:smartA4;margin:0!important;padding:0!important;background:white!important;min-height:0!important;overflow:visible!important}
+ html:has(body.smart-roll),body.smart-roll{page:smartRoll}
+ body.smart-print>:not(#smartDialog),body.smart-print #smartDialog .row{display:none!important}
+ body.smart-print #smartDialog{position:static!important;display:block!important;margin:0!important;padding:0!important;width:100%;max-width:none;max-height:none;height:auto;overflow:visible;border:0;box-shadow:none;page:inherit}
+ body.smart-print #smartDialog::backdrop{background:transparent}
+ body.smart-print .smart-paper{width:100%;padding:0;max-width:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .smart-paper :is(.sp-head,.sp-parties,.sp-money,.sp-footer,tr){break-inside:avoid}
+}
 </style>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#172e29;background:#f2f6f4;accent-color:#167357}
@@ -324,6 +378,151 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
  #quotationPage .quote-items{font-size:11px}
  #quotationPage .quote-items :is(td,th){padding:6px 2px}
 }
+/* Quotation editor */
+#tradeDraft[data-side=sale]{border:1px solid #d2e4dd;background:white;padding:15px;border-radius:12px;gap:12px}
+#tradeDraft[data-side=sale]>label{flex:1 1 176px;min-width:0}
+#tradeDraft[data-side=sale]>label:has(:is([name="vat"],[name="memo"],[name="project"])){flex:1 1 30%}
+#tradeDraft[data-side=sale]>label :is(input,select),#saleOffer textarea{box-sizing:border-box;width:100%;min-width:0}
+#saleOffer>label{display:grid;gap:4px}
+#tradeDraft[data-side=sale] #quoteEditor{background:#fff;border-color:#cbded6}
+#salePricing:not([hidden]){display:grid;grid-template-columns:minmax(125px,1fr) 5fr;gap:14px;align-items:stretch;margin:12px 0}
+#salePricing label{min-width:0;align-self:center}
+#saleDiscount{width:100%;box-sizing:border-box}
+.sale-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #bfd4ce;border-radius:9px;overflow:hidden;background:#f3f8f6}
+.sale-totals>div{padding:9px 11px;line-height:1.5;font-size:.83rem;color:#37554e}
+.sale-totals>div+div{border-inline-start:1px solid #d6e4df}
+.sale-totals>div:last-child{background:#124f42;color:white}
+.sale-totals bdi{display:block;direction:ltr;text-align:end;font-size:1.25em;line-height:1.6;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#tradeDraft[dir=ltr] .sale-totals bdi,html[dir=ltr] .sale-totals bdi{text-align:start}
+#tradeDraft[data-side=sale] #quoteSummary{color:#9b332b}
+#quoteBeforeSave{color:#145949;border-color:#94b9ad}
+@media(max-width:820px){
+ #salePricing:not([hidden]){grid-template-columns:1fr}
+ .sale-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sale-totals>div:nth-child(n+3){border-top:1px solid #d6e4df}
+ #tradeDraft[data-side=sale]>label:has(:is([name=vat],[name=memo],[name=project])){flex-basis:100%}
+}
+@media print{#quoteBeforeSave{display:none!important}}
+/* Purchase order entry and print */
+.po-fields,#poContactFields{flex:1 1 100%;min-width:0;box-sizing:border-box;margin:6px 0;border:1px solid #c9ddd5;border-radius:9px;padding:10px 12px;background:white}
+.po-fields legend,#poContactFields legend,.po-fields summary{color:#12624c;font-weight:700}
+#poConditions summary{cursor:pointer}
+#poConditionsInputs{margin:0;padding:0;border:0;min-width:0}
+.po-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:9px;margin:6px 0}
+.po-form-grid label{min-width:0;display:grid;align-content:start;gap:3px}
+.po-form-grid :is(input,textarea,select){width:100%;min-width:0;box-sizing:border-box}
+#poScopeFields{padding-top:8px;border-top:1px solid #d7e4df}
+#quoteRows .quote-line:has([data-quote=itemCode]){grid-template-columns:2em 1.15fr 2.6fr 1fr 1fr 1.15fr 1.3fr auto}
+#quoteSummary{font-variant-numeric:tabular-nums}
+@media screen and (max-width:910px){#quoteRows .quote-line:has([data-quote=itemCode]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Printable purchase order cover and bill of quantities. */
+#quotationPage :is(.po-order,.po-boq){
+ --po-rule:1px solid #45494d;--po-band:#eceeef;--po-ink:#17191b;
+ background:white;color:var(--po-ink);font:13px/1.42 Arial,Tahoma,sans-serif;
+ text-align:start;overflow-wrap:anywhere;box-sizing:border-box;font-variant-numeric:tabular-nums
+}
+#quotationPage :is(.po-order,.po-boq)[lang=ar]{direction:rtl}
+#quotationPage :is(.po-order,.po-boq)[lang=en]{direction:ltr}
+.po-order .po-letterhead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 1px 14px;break-inside:avoid}
+.po-letterhead>div{flex:1;min-width:0;text-align:start}
+.po-letterhead strong{font-size:1.22em;display:block}
+#quotationPage .po-letterhead small{display:block;color:inherit;font-size:.85em;margin-top:4px}
+#quotationPage .po-letterhead img{width:74px;height:60px;object-fit:contain}
+.po-order .po-frame{border:var(--po-rule);padding:16px;display:flex;flex-direction:column;gap:12px}
+.po-order :is(.po-record,.po-brief,.po-conditions-grid){border:var(--po-rule);break-inside:avoid}
+#quotationPage .po-order h1,.po-order .po-strip{background:var(--po-band);border-bottom:var(--po-rule);color:inherit;text-align:center;margin:0;padding:3px 6px;font:700 1em/1.25 Arial,Tahoma,sans-serif}
+#quotationPage .po-order h1{font-size:1.62em;padding:4px}
+.po-order :is(.po-sides,.po-brief,.po-conditions-grid){display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr)}
+.po-order .po-sides{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);padding:5px 10px 10px;gap:2%}
+.po-order .po-sides h3{font-size:1.04em;text-decoration:underline;color:inherit;margin:0 0 3px}
+.po-order dl{padding:0;margin:0}
+.po-order .po-field{display:grid;grid-template-columns:minmax(0,30%) 1fr;align-items:baseline;gap:5px;padding:3px 0}
+.po-order .po-ref{align-self:center}
+.po-order .po-ref .po-field{grid-template-columns:minmax(0,44%) 1fr}
+.po-order .po-ref .po-field:first-child dd{font-weight:bold}
+.po-order .po-field dt{display:flex;justify-content:space-between;gap:3px;font-weight:600}
+.po-order .po-field dt:after{content:":"}
+.po-order .po-field dd{min-width:0;margin:0;white-space:pre-wrap}
+.po-order :is(.po-final,.po-box+.po-box){border-inline-start:var(--po-rule)}
+.po-order .po-brief{flex:1 0 auto}
+.po-order .po-work{display:flex;flex-direction:column;min-width:0}
+.po-work .po-statement{flex:1;display:grid;place-items:center;text-align:center;min-height:80px;padding:12px;font-size:1.25em;font-weight:bold;white-space:pre-wrap}
+.po-order :is(.po-in-words,.po-work dl,.po-final dl,.po-box dl,.po-note){padding:7px 10px}
+.po-order .po-in-words{line-height:1.55}
+.po-order .po-in-words b{font-size:.9em;display:block;text-decoration:underline}
+.po-order .po-work .po-field{padding:1px 0}
+.po-order .po-net{text-align:center;font-weight:bold;font-size:1.38em;padding:7px 4px;border-bottom:var(--po-rule)}
+#quotationPage .po-order .po-net small{display:inline;font-size:.7em;color:inherit}
+.po-order .po-final dl{font-size:.91em}
+.po-order .po-final .po-field{grid-template-columns:1fr auto;padding-block:1px}
+.po-order .po-note{border-top:var(--po-rule);font-size:.92em}
+.po-order .po-note>div{white-space:pre-wrap}
+.po-note b{display:block;text-decoration:underline}
+.po-note>div+div{margin-top:.4em}
+.po-order .po-conditions-grid{min-height:115px}
+.po-order .po-box:only-child{grid-column:1/-1}
+.po-order .po-box:first-child .po-field{grid-template-columns:36% 1fr}
+.po-order .po-box+.po-box .po-field{display:block}
+.po-order .po-box+.po-box dt{display:inline;margin-inline-end:5px}
+.po-order .po-box+.po-box dd{display:inline}
+.po-order .po-signatures{margin-top:auto;break-inside:avoid;border:var(--po-rule);grid-template-columns:1.3fr 1fr}
+.po-order .po-signatures>div+div{border-color:#45494d}
+.po-order .po-signatures strong{color:inherit}
+.po-order .po-signatures>div{display:flex;flex-direction:column;align-items:stretch}
+.po-order .po-signatures .po-space{color:#404346;border-color:#979b9e;margin-top:auto;padding-top:3px}
+.po-order .po-signatures bdi{padding-bottom:42px}
+#quotationPage .po-boq-ref{border-bottom:1.5px solid #333;text-align:center;font:700 1.12em/1.45 Arial,Tahoma,sans-serif}
+#quotationPage .po-boq-title{font-weight:bold;text-align:center;line-height:1.2;font-size:1.55em;margin:3px 0 6px}
+#quotationPage .po-boq table{margin:0;width:100%;table-layout:fixed;border:1.3px solid #333;border-collapse:collapse;font:inherit}
+#quotationPage .po-boq :is(td,th){padding:8px 4px;border:var(--po-rule);color:inherit;text-align:center;white-space:normal;vertical-align:middle;overflow-wrap:anywhere}
+#quotationPage .po-boq thead th{font-weight:700;font-size:.94em;background:var(--po-band);position:static}
+#quotationPage .po-boq tr{break-inside:avoid;background:white}
+#quotationPage .po-boq tbody td{border-top:0;border-bottom:0}
+#quotationPage .po-boq tbody td:nth-child(2){text-align:start;white-space:pre-wrap;padding-inline:9px}
+#quotationPage .po-boq tbody td:nth-child(2) div{text-align:start}
+#quotationPage .po-boq tbody small{display:block;font-size:.92em;color:#43494d;white-space:pre-wrap}
+#quotationPage .po-boq tbody td:nth-child(n+6),#quotationPage .po-boq tfoot :is(th,td){text-align:end;padding-inline:6px}
+#quotationPage .po-boq tbody td:last-child,#quotationPage .po-boq tfoot td{font-weight:700;font-size:1.06em}
+#quotationPage .po-boq tfoot{display:table-row-group;break-inside:avoid}
+#quotationPage .po-boq tfoot :is(th,td){background:white;font-size:1.04em;padding-block:4px}
+#quotationPage .po-boq tfoot tr:last-child :is(th,td){font-size:1.12em;border-top:1.5px solid #222}
+@media screen{
+ #quotationPage .po-order .po-frame{min-height:880px}
+ #quotationPage .po-boq{border-top:9px solid #ecf0ee;margin-top:27px;padding-top:22px;min-height:900px}
+}
+@media screen and (max-width:690px){
+ .po-order .po-frame{padding:8px;gap:9px}
+ .po-order :is(.po-sides,.po-brief,.po-conditions-grid,.po-signatures){grid-template-columns:1fr;gap:0}
+ .po-order .po-sides{gap:10px}
+ .po-order :is(.po-final,.po-box+.po-box){border-inline-start:none;border-top:var(--po-rule)}
+ .po-order .po-letterhead{flex-wrap:wrap}
+ #quotationPage .po-boq{overflow-x:auto;min-height:0}
+ #quotationPage .po-boq table{min-width:640px}
+}
+@page poArabic {size:A4 portrait;margin:10mm 10mm 12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font:9pt Arial;color:#333;direction:rtl}}
+@page poEnglish {size:A4 portrait;margin:10mm 10mm 12mm;@bottom-center{content:"Page " counter(page) " of " counter(pages);font:9pt Arial;color:#333;direction:ltr}}
+@media print{
+ html:has(body.print-quotation #quotationPage .po-order[lang=ar]),body.print-quotation:has(.po-order[lang=ar]),body.print-quotation:has(.po-order[lang=ar]) #quotationDialog{page:poArabic}
+ html:has(body.print-quotation #quotationPage .po-order[lang=en]),body.print-quotation:has(.po-order[lang=en]),body.print-quotation:has(.po-order[lang=en]) #quotationDialog{page:poEnglish}
+ #quotationPage .po-order{font:9.75pt/1.29 Arial,Tahoma,sans-serif}
+ #quotationPage .po-order .po-letterhead{min-height:18mm;padding:0 0 3mm}
+ #quotationPage .po-letterhead img{width:22mm;height:16mm}
+ #quotationPage .po-order .po-frame{min-height:248mm;border:.3mm solid #24282b;box-sizing:border-box;padding:5.5mm;gap:3mm}
+ #quotationPage .po-order .po-field{padding-block:.55mm}
+ #quotationPage .po-order .po-ref{font-size:.95em}
+ #quotationPage .po-order .po-sides{padding:1mm 2.5mm 2mm;min-height:51mm}
+ #quotationPage .po-order .po-work .po-field,#quotationPage .po-order .po-final .po-field{padding-block:.22mm}
+ #quotationPage .po-order .po-brief{min-height:65mm}
+ #quotationPage .po-order .po-conditions-grid{min-height:40mm}
+ #quotationPage .po-order .po-signatures>div{min-height:29mm;box-sizing:border-box;padding:2mm}
+ #quotationPage .po-order .po-signatures .po-space{margin-top:auto}
+ #quotationPage .po-order .po-signatures bdi{padding-bottom:7mm}
+ #quotationPage .po-boq{break-before:page;page-break-before:always;font:10.5pt/1.35 Arial,Tahoma,sans-serif}
+ #quotationPage .po-boq thead{display:table-header-group}
+ #quotationPage .po-boq :is(td,th){padding:2.3mm .9mm}
+ #quotationPage .po-boq tfoot :is(th,td){padding:1.1mm 2mm}
+ #quotationPage .po-boq+.po-terms{min-height:271mm}
+}
 @page quotation {size:A4 portrait;margin:10mm}
 @media print{
  html:has(body.print-quotation),body.print-quotation{margin:0!important;padding:0!important;min-height:0!important;overflow:visible!important;background:white;page:quotation}
@@ -341,6 +540,79 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
  #quotationPage .quote-items{width:100%}
 }
 @media print{.trade-actions,#tradeCancelEdit{display:none!important}}
+/* Purchase order terms: the same page is used in the editor, preview and print. */
+#poSettings{flex:1 1 100%;min-width:0;padding:12px;border:1px solid #ceded8;border-radius:9px}
+#poSettings summary,#poDisclosure summary{cursor:pointer;color:#165b4c;font-weight:700}
+#poSettings p,#poDisclosure p{font-size:13px;color:#526765;margin:8px 0}
+.po-language-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:14px}
+.po-language-fields fieldset{min-width:0;border:1px solid #d2e0db;border-radius:8px;background:#f8fbfa;padding:12px}
+.po-language-fields label{display:grid;gap:5px;margin-bottom:10px;min-width:0}
+.po-language-fields :is(textarea,input){width:100%;min-width:0;box-sizing:border-box}
+.po-language-fields textarea{resize:vertical;line-height:1.65;background:white;font-size:14px}
+#poSection{border:1px solid #d0e2db;border-radius:9px;padding:10px 14px;background:#fff;margin-top:12px}
+#poSection .po-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#poSection .po-controls label{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+#poSection select,#quotationDialog .quote-toolbar select{width:auto;min-width:0}
+#poDisclosure{flex:1 1 240px}
+#poLive{border-top:1px solid #d0e2db;padding-top:14px;margin-top:12px}
+#quotationDialog .quote-toolbar{flex-wrap:wrap}
+#poPrintLanguage{display:flex;gap:6px;align-items:center;font-size:13px}
+#quotationPage[lang=en]{direction:ltr}
+#quotationPage[lang=en] .quote-reference{margin-right:0;margin-left:auto;text-align:right}
+#quotationPage[lang=en] .quote-client{border-left:3px solid #18735d;border-right:none}
+#quotationPage[lang=en] .quote-totals{margin-inline-start:auto;margin-inline-end:0}
+#quotationPage[lang=en] .quote-items :is(td,th):nth-child(2),#quotationPage[lang=en] .quote-totals td:first-child{text-align:left}
+#quotationPage .po-terms,#poLive .po-terms{color:#1a3336;background:#fff;font:14px/1.62 Tahoma,Arial,sans-serif;overflow-wrap:anywhere;text-align:start;border:0;box-shadow:none;margin:0;padding:0;border-radius:0}
+.po-terms[lang=ar]{direction:rtl}
+.po-terms[lang=en]{direction:ltr}
+.po-terms .po-banner{display:flex;align-items:center;gap:12px;border-bottom:2px solid #14634e;padding-bottom:10px}
+.po-banner .po-brand{flex:1;min-width:0}
+.po-banner strong{display:block;font-size:16px;color:#124d40}
+.po-banner span{font-size:12px;color:#516763;display:block}
+.po-banner .po-id{flex:none;max-width:40%;text-align:end;font-weight:bold;font-variant-numeric:tabular-nums}
+#quotationPage .po-banner img,#poLive .po-banner img{height:48px;width:56px;object-fit:contain}
+.po-terms .po-title{margin:12px 0;color:#134f43;font-weight:700;font-size:19px;text-align:center;line-height:1.35}
+.po-clauses{column-count:2;column-gap:26px;column-rule:1px solid #d4e0dd;white-space:pre-wrap}
+.po-clauses .po-heading{color:#135d4c;font-size:1.1em;font-weight:700;break-after:avoid;break-inside:avoid;margin-bottom:.2em}
+.po-clauses .po-clause{margin:0 0 .55em;orphans:2;widows:2}
+.po-clause>bdi{font-weight:bold;color:#135d4c}
+.po-terms .po-end{margin-top:auto;break-inside:avoid;padding-top:14px}
+.po-signatures{display:grid;grid-template-columns:1fr 1fr;border:1px solid #95b2a8}
+.po-signatures>div{padding:9px 12px;min-width:0}
+.po-signatures>div+div{border-inline-start:1px solid #95b2a8}
+.po-signatures strong{display:block;color:#154e42;margin-bottom:3px}
+.po-signatures .po-space{margin-top:22px;border-top:1px solid #a6b8b2;padding-top:3px;color:#475d59;font-size:.9em}
+.po-terms .po-official{text-align:center;font-size:.9em;line-height:1.4;margin-top:9px;color:#375952}
+@media screen{
+ #quotationPage .po-terms{margin-top:26px;border-top:8px solid #eff5f2;padding-top:22px}
+ #poLive .po-terms{max-width:900px;margin:auto}
+}
+@media screen and (max-width:700px){
+ .po-language-fields,.po-signatures{grid-template-columns:1fr}
+ .po-terms .po-clauses{column-count:1}
+ .po-signatures>div+div{border-inline-start:none;border-top:1px solid #95b2a8}
+ .po-terms .po-banner{flex-wrap:wrap}
+ #quotationDialog .quote-toolbar{padding:8px}
+ #quotationDialog .quote-toolbar strong{flex-basis:100%}
+}
+@media print{
+ #quotationPage .po-terms{page-break-before:always;break-before:page;display:flex;flex-direction:column;min-height:274mm;font:10pt/1.42 Arial,Tahoma,sans-serif}
+ #quotationPage .po-terms[lang=en]{font:9.25pt/1.24 Arial,sans-serif}
+ #quotationPage .po-terms .po-banner{padding-bottom:2mm;gap:3mm;break-inside:avoid}
+ #quotationPage .po-banner strong{font-size:12pt}
+ #quotationPage .po-banner span{font-size:9pt}
+ #quotationPage .po-banner img{width:15mm;height:13mm}
+ #quotationPage .po-title{margin:2.5mm 0;font-size:14pt;break-after:avoid}
+ #quotationPage .po-clauses{column-gap:7mm}
+ #quotationPage .po-clause{margin-bottom:1.3mm}
+ #quotationPage .po-terms[lang=en] .po-clause{margin-bottom:1mm}
+ #quotationPage .po-clause bdi:not([dir]){font-weight:inherit;color:inherit}
+ #quotationPage .po-end{padding-top:3mm}
+ #quotationPage .po-signatures>div{padding:2mm 3mm}
+ #quotationPage .po-space{margin-top:8mm}
+ #quotationPage .po-official{margin-top:2mm;font-size:8.5pt}
+}
+#poDisclosure{margin-top:8px;font-size:13px}
 </style>
 <style>
 body.company-entry{display:block;background:#eaf2ed}
@@ -435,9 +707,34 @@ body.company-entry{display:block;background:#eaf2ed}
 <output id="scanStage" class="scan-stage" aria-live="polite"></output>
 <div class="scan-review"><form autocomplete="off" id="invoiceForm" class="invoice-manual">
 <h3>بيانات الفاتورة</h3>
+<div class="smart-top">
+ <label>قالب الفاتورة<select id="smartTemplate" name="template" required>
+  <option value="standard">فاتورة ضريبية قياسية · B2B</option>
+  <option value="simple">فاتورة ضريبية مبسطة · B2C</option>
+  <option value="certificate">مستخلص أعمال / مشاريع</option>
+  <option value="relief">فاتورة صفرية / معفاة / تصدير</option>
+  <option value="credit">إشعار دائن ضريبي</option>
+  <option value="debit">إشعار مدين ضريبي</option>
+ </select></label>
+ <label hidden>طبيعة الإشعار المدين<select id="debitPurpose" disabled><option value="return">مرتجع مشتريات / تخفيض للمورد</option><option value="increase">زيادة قيمة الفاتورة</option></select></label>
+ <label hidden>نوع المعاملة<select id="reliefMode" disabled><option value="zero">صفرية محلية 0%</option><option value="export">تصدير 0%</option><option value="exempt">معفاة</option></select></label>
+ <label hidden>مقاس الطباعة<select id="smartPaper" name="paper" disabled><option value="80">حراري 80 مم</option><option value="a4">A4</option></select></label>
+ <span id="smartHint"></span>
+</div>
 <p id="purchaseOrderHint" class="muted" hidden></p>
 <p id="invoiceCompanyHint" class="muted"></p>
 <div class="grid" id="invoiceFields"></div>
+<div class="smart-grid" id="smartExtra">
+ <label hidden>الفاتورة الأصلية<select id="debitSource" disabled></select></label>
+ <label hidden><span id="reasonLabel">سبب التعديل</span><input name="reason" maxlength="350" disabled></label>
+ <label hidden>رقم المستخلص<input name="certificateNumber" placeholder="جاري 1 / ختامي" maxlength="80" disabled></label>
+ <label hidden>المشروع / الموقع<input name="projectName" maxlength="180" disabled></label>
+ <label hidden>الأعمال السابقة (ر.س)<input name="previousWork" type="number" value="0" min="0" step="0.01" disabled></label>
+ <label hidden>نسبة ضمان حسن التنفيذ %<input name="retentionPercent" type="number" min="0" max="100" step="0.01" value="0" disabled></label>
+ <label hidden>نسبة استرداد المقدمة %<input name="advancePercent" type="number" min="0" max="100" step="0.01" value="0" disabled></label>
+</div>
+<div id="smartTotals" aria-live="polite" hidden></div>
+<details id="smartAddresses"><summary>العنوان الوطني للمنشأة والطرف الآخر</summary><div id="addressBands"></div></details>
 <datalist id="purchaseCreditOriginals"></datalist>
 <p id="purchaseCreditStatus" class="muted" aria-live="polite" hidden></p>
 <p id="invoiceProgressNote" class="muted" hidden></p>
@@ -445,7 +742,7 @@ body.company-entry{display:block;background:#eaf2ed}
 <details id="invoiceStockDetails" hidden><summary>بند مخزني مرتبط</summary><div class="grid"><label>الصنف<select id="invoiceStockItem"></select></label><label>المستودع<select id="invoiceWarehouse"></select></label><label>الكمية<input id="invoiceStockQuantity" type="number" min=".001" step=".001"></label><label>تكلفة البضاعة المباعة<select id="invoiceCogs"></select></label></div><p>استخدم هذا الربط لفاتورة تتعلق بصنف مخزني واحد.</p></details>
 <p id="scanChecks" role="status" hidden></p>
 <details id="scanItems" hidden><summary>بنود مقترحة من OCR</summary><div id="scanItemRows"></div></details>
-<div class="row invoice-actions"><button class="primary" type="submit" id="approveInvoice">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد</button></div>
+<div class="row invoice-actions"><button class="primary" type="submit" id="approveInvoice">اعتماد وترحيل</button><button type="button" id="preview">معاينة القيد المحاسبي</button><button type="button" id="smartPreview">معاينة وطباعة المستند</button></div>
 </form>
 <figure id="scanImage" hidden><img id="scanPreviewImage" alt="معاينة المستند الممسوح"><figcaption id="scanCaption"></figcaption><div class="row" id="scanPageNav" hidden><button id="scanPrevPage" type="button">الصفحة السابقة</button><button id="scanNextPage" type="button">الصفحة التالية</button></div></figure></div>
 <div id="invoicePreview"></div>
@@ -667,7 +964,27 @@ body.company-entry{display:block;background:#eaf2ed}
 </form></dialog>
 <section id="settings" hidden>
 <h2>المنشآت والفروع</h2>
-<form autocomplete="off" id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="primary">حفظ بيانات المنشأة</button></form>
+<form autocomplete="off" id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><details id="companyFiscal"><summary>عنوان الفوترة · القالب الافتراضي · بيانات التحويل البنكي</summary><div class="tax-addresses"><label>المدينة<input id="businesscity" maxlength="100"></label><label>الحي<input id="businessdistrict" maxlength="100"></label><label>الشارع<input id="businessstreet" maxlength="160"></label><label>رقم المبنى<input id="businessbuilding" maxlength="4"></label><label>الرمز البريدي<input id="businesspostal" maxlength="5"></label><label>الرقم الإضافي<input id="businessadditional" maxlength="4"></label><label>القالب الافتراضي<select name="invoiceDefault"><option value="">تلقائي حسب النشاط</option><option value="standard">قياسية</option><option value="simple">مبسطة</option><option value="certificate">مستخلص</option></select></label><label>البنك<input name="bankName" maxlength="120"></label><label>المستفيد<input name="beneficiary" maxlength="150"></label><label>IBAN<input dir="ltr" name="iban" maxlength="42"></label></div></details>
+<details id="poSettings">
+ <summary>إعدادات المشتريات · الشروط والأحكام العامة</summary>
+ <p>استخدم <bdi dir="ltr">{{company_name_ar}}</bdi> للاسم العربي و<bdi dir="ltr">{{company_name_en}}</bdi> للاسم الإنجليزي. اكتب عنوان كل قسم في سطر مستقل ورقّم بنوده مثل 1.1.</p>
+ <div class="po-language-fields">
+  <fieldset><legend>العربية</legend>
+   <label>اسم المعتمد بالعربية<input name="poSignerAr" maxlength="110"></label>
+   <label>صفة المعتمد بالعربية<input name="poRoleAr" maxlength="110"></label>
+   <label>نص الشروط بالعربية<textarea name="poTextAr" rows="12" lang="ar" style="direction:rtl"></textarea></label>
+   <button type="button" id="poResetAr">استعادة النص العربي الافتراضي</button>
+ </fieldset>
+  <fieldset><legend>English</legend>
+   <label>اسم المعتمد بالإنجليزية<input name="poSignerEn" maxlength="110" lang="en" dir="ltr"></label>
+   <label>صفة المعتمد بالإنجليزية<input name="poRoleEn" maxlength="110" lang="en" dir="ltr"></label>
+   <label>نص الشروط بالإنجليزية<textarea name="poTextEn" rows="12" lang="en" dir="ltr"></textarea></label>
+   <button type="button" id="poResetEn">استعادة النص الإنجليزي الافتراضي</button>
+  </fieldset>
+ </div>
+ <p>تُطبق الشروط عند المعاينة والطباعة لجميع أوامر شراء هذه المنشأة. اضغط «حفظ بيانات المنشأة» لاعتماد التعديلات.</p>
+</details>
+<button class="primary">حفظ بيانات المنشأة</button></form>
 <p>يستخدم هذا الإصدار مساحات شركات محلية على المتصفح. بيانات الشركة النشطة فقط تدخل في النسخة الاحتياطية.</p><button id="backup">تنزيل نسخة الشركة النشطة</button>
 <h3>حالة الوصول والربط</h3>
 <details><summary>دليل العملاء والموردين</summary><form autocomplete="off" id="scanPartyForm" class="row">
@@ -720,6 +1037,15 @@ body.company-entry{display:block;background:#eaf2ed}
 <label>الرمز البريدي<input name="postal" dir="ltr" inputmode="numeric" maxlength="5" pattern="[0-9]{5}"></label>
 <label>الرقم الإضافي<input name="additional" dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label>
 <label>رقم التواصل<input name="phone" type="tel" dir="ltr" maxlength="32"></label>
+<fieldset id="poContactFields">
+ <legend>بيانات التواصل للفوترة</legend>
+ <div class="po-form-grid">
+  <label hidden>كود العميل<input name="customerCode" dir="ltr" maxlength="55" disabled></label>
+  <label>كود المورّد<input name="supplierCode" dir="ltr" maxlength="55"></label>
+  <label>الشخص المسؤول<input name="attention" maxlength="125"></label>
+  <label>البريد الإلكتروني<input name="email" type="email" maxlength="180" dir="ltr"></label>
+ </div>
+</fieldset>
 </div></details>
 <button class="primary">حفظ الطرف</button></form><div id="tradeContacts"></div>
 <h3 id="tradeDraftTitle"></h3>
@@ -731,12 +1057,78 @@ body.company-entry{display:block;background:#eaf2ed}
  <label>الطرف<select name="vat" required></select></label>
  <label>اسم المشروع / الموقع<input name="project" list="costCenterOptions" maxlength="180" placeholder="اختر مركز تكلفة أو اكتب اسمًا"></label>
  <label>البيان العام (اختياري)<input name="memo" maxlength="400"></label>
+<fieldset id="saleOffer" class="po-fields" hidden disabled>
+ <legend>بيانات العرض</legend>
+ <div class="po-form-grid">
+  <label>لغة العرض<select name="quoteLanguage"><option value="ar">العربية</option><option value="en">English</option></select></label>
+  <label>الإصدار<input name="quoteRevision" maxlength="20" dir="ltr" value="00"></label>
+  <label>مرجع طلب العميل<input name="requestRef" maxlength="90"></label>
+  <label>عناية<input name="quoteAttention" maxlength="130"></label>
+ </div>
+ <label>نطاق العرض<textarea name="quoteScope" rows="2" maxlength="2200" placeholder="الأعمال أو التوريدات المشمولة في العرض"></textarea></label>
+</fieldset>
+<fieldset class="po-fields" id="poReferences" hidden disabled>
+ <legend>مراجع أمر الشراء والتوجيه المحاسبي</legend>
+ <div class="po-form-grid">
+  <label>رقم الإصدار<input name="revision" dir="ltr" value="00" maxlength="20"></label>
+  <label>مرجع عرض السعر<input name="quotationRef" maxlength="80"></label>
+  <label>تاريخ عرض السعر<input name="quotationDate" type="date"></label>
+  <label><span id="poRoutingTitle">مركز التكلفة</span><input name="poRouting" maxlength="100"></label>
+  <label>طريقة عرض البنود<select id="poMode" name="poMode"><option value="auto">تلقائي حسب النشاط</option><option value="items">أصناف وكميات</option><option value="scope">نطاق عمل ودفعات</option></select></label>
+  <label>إجمالي الخصومات (ر.س)<input name="poDiscount" id="poDiscount" type="number" min="0" step="0.01" placeholder="0.00" dir="ltr"></label>
+ </div>
+ <div class="po-form-grid" id="poScopeFields" hidden>
+  <label>نطاق العمل<textarea rows="2" name="poScope" maxlength="2400"></textarea></label>
+  <label>المراجع الفنية<textarea rows="2" name="technicalRefs" maxlength="900"></textarea></label>
+  <label>جوال مسؤول الموقع<input type="tel" name="siteMobile" maxlength="36" dir="ltr"></label>
+ </div>
+</fieldset>
  <fieldset id="quoteEditor">
   <legend>بنود عرض السعر</legend>
   <div id="quoteRows"></div>
   <div class="row"><button type="button" id="addQuoteItem">+ إضافة بند</button><output id="quoteSummary" aria-live="polite"></output></div>
+  <div id="salePricing" hidden>
+   <label>الخصم (ر.س)<input type="number" name="saleDiscount" id="saleDiscount" dir="ltr" step="0.01" min="0" placeholder="0.00" disabled></label>
+   <div class="sale-totals" aria-live="polite">
+    <div>إجمالي البنود<bdi id="saleSubtotal"></bdi></div>
+    <div>الصافي قبل الضريبة<bdi id="saleBase"></bdi></div>
+    <div>ضريبة القيمة المضافة 15%<bdi id="saleTax"></bdi></div>
+    <div>الإجمالي شامل الضريبة<bdi id="saleGross"></bdi></div>
+   </div>
+  </div>
   <label><span id="tradeTermsLabel">الشروط والأحكام / شروط الدفع</span><textarea name="terms" rows="3" maxlength="4000" placeholder="مدة التوريد، الدفعة المقدمة، صلاحية العرض…"></textarea></label>
+  <fieldset id="saleConditions" class="po-fields" hidden disabled>
+   <legend>الدفع والتسليم والضمان</legend>
+   <div class="po-form-grid">
+    <label>شروط الدفع<input name="paymentTerms" maxlength="380"></label>
+    <label>مدة التنفيذ / التوريد<input name="deliveryPeriod" maxlength="180"></label>
+    <label>موقع التسليم<input name="deliverySite" maxlength="180"></label>
+    <label>الضمان<input name="warranty" maxlength="270"></label>
+   </div>
+  </fieldset>
+  <details id="poConditions" class="po-fields" hidden>
+   <summary>الشروط الخاصة والتسليم</summary>
+   <fieldset id="poConditionsInputs" disabled>
+    <div class="po-form-grid">
+     <label>شروط الدفع<textarea name="paymentTerms" rows="2" maxlength="650"></textarea></label>
+     <label>مدة التسليم<input name="deliveryPeriod" maxlength="150"></label>
+     <label>غرامة التأخير<input name="delayPenalty" maxlength="190"></label>
+     <label>الضمان<input name="warranty" maxlength="200"></label>
+     <label>موقع التسليم<input name="deliverySite" maxlength="180"></label>
+     <label>عنوان التسليم<textarea name="deliveryAddress" rows="2" maxlength="500"></textarea></label>
+     <label>شروط الشحن والتفريغ<textarea name="shippingTerms" rows="2" maxlength="650"></textarea></label>
+    </div>
+   </fieldset>
+  </details>
+  <div id="poSection" hidden>
+   <div class="po-controls">
+    <strong>الشروط والأحكام العامة</strong>
+    <label>لغة الطباعة<select name="poLanguage" id="poLanguage" disabled><option value="ar">العربية</option><option value="en">English</option></select></label>
+   </div>
+   <details id="poDisclosure"><summary>عرض صفحة الشروط والتوقيعات</summary><div id="poLive" hidden></div></details>
+  </div>
  </fieldset>
+ <button type="button" id="quoteBeforeSave" hidden>معاينة عرض السعر</button>
  <button class="primary">حفظ المسودة</button><button type="button" id="tradeCancelEdit" hidden>إلغاء التعديل</button>
 </form><label id="quoteTargetLabel" hidden>التحويل إلى<select id="quoteTarget"><option value="sales">فاتورة مبيعات</option><option value="progress">مستخلص أعمال</option></select></label><div id="tradeDrafts"></div>
 <h3 id="tradeReportTitle">كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
@@ -776,8 +1168,10 @@ body.company-entry{display:block;background:#eaf2ed}
 <div class="row"><button class="primary" type="submit" form="auditFilters">بحث</button><button id="auditReset" type="button">إعادة تعيين الفلاتر</button><button id="auditExport" type="button">تصدير إلى Excel (CSV)</button><button id="auditPrint" type="button">طباعة</button><button id="auditToggleAll" type="button" aria-controls="auditResults" aria-expanded="false">توسيع الكل</button><span id="auditCount"></span></div><div id="auditResults"></div></section>
 <dialog id="auditJson" class="company-dialog" aria-labelledby="auditJsonTitle"><form autocomplete="off" method="dialog" class="row"><strong id="auditJsonTitle">بيانات السجل الأصلية</strong><button id="auditCopy" type="button">نسخ الكود</button><span id="auditCopyStatus" role="status"></span><button type="submit">إغلاق</button></form><pre id="auditJsonText" dir="ltr"></pre></dialog>
 </main>
+<dialog id="smartDialog" aria-labelledby="smartPreviewState"><div class="row"><strong id="smartPreviewState"></strong><button type="button" class="primary" id="smartPrint">طباعة / حفظ PDF</button><button id="smartClose" type="button">إغلاق</button></div><div id="smartPage"></div></dialog>
 <dialog id="quotationDialog" aria-labelledby="quoteTitle">
 <div class="quote-toolbar"><strong id="quoteTitle">معاينة عرض السعر</strong>
+<label id="poPrintLanguage">لغة الطباعة<select id="poPreviewLanguage"><option value="ar">العربية</option><option value="en">English</option></select></label>
 <button class="primary" type="button" id="printQuotation">طباعة / حفظ PDF</button>
 <button type="button" id="closeQuotation">إغلاق</button></div>
 <article id="quotationPage" dir="rtl" lang="ar"></article></dialog>
@@ -1444,7 +1838,7 @@ function validateProjectedBalances(data,entry){
 }
 const line=(code,signed)=>({code,debit:Math.max(0,signed),credit:Math.max(0,-signed)});
 // A preview only reads company data. Persist the high-water mark with the document.
-const documentPrefixes={sale:"INV",purchase:"PUR",quotation:"QT",purchaseOrder:"PO"};
+const documentPrefixes={sale:"INV",purchase:"PUR",quotation:"QT",purchaseOrder:"PO",certificate:"CERT",creditNote:"CRN",debitNote:"DBN"};
 function nextDocumentNumber(data,kind,date){
  if(!dateValid(date)||!Object.hasOwn(documentPrefixes,kind))return "";
  const group=documentPrefixes[kind]+"-"+date.slice(0,4)+"-";
@@ -1459,14 +1853,14 @@ function nextDocumentNumber(data,kind,date){
  if(kind==="quotation"||kind==="purchaseOrder"){
   for(const draft of data.tradeDrafts||[])if(draft.kind===(kind==="quotation"?"sale":"purchase"))include(draft.number);
  }else{
-  for(const entry of data.entries||[])if(entry.doc?.type===kind)include(entry.doc.number);
+  for(const entry of data.entries||[])if(entry.doc?.type&&smartSeries(entry.doc.type,entry.doc.template||(entry.doc.progress?"certificate":""))===kind)include(entry.doc.number);
   if(kind==="purchase")for(const bill of data.purchaseDrafts||[])include(bill.documentNumber);
  }
  if(!Number.isSafeInteger(last+1))throw Error("تجاوز عداد المستندات النطاق المسموح.");
  return group+String(last+1).padStart(4,"0");
 }
 function documentSequenceUpdate(data,number){
- const match=/^((?:INV|PUR|QT|PO)-\d{4}-)(\d{4,})$/.exec(number);
+ const match=/^((?:INV|PUR|QT|PO|CERT|CRN|DBN)-\d{4}-)(\d{4,})$/.exec(number);
  if(!match)return {};
  const [,group,serial]=match;
  return {documentSequences:{...data.documentSequences,[group]:Math.max(data.documentSequences?.[group]||0,Number(serial))}};
@@ -1478,14 +1872,15 @@ function tradeNumber(kind,date){
 function refreshTradeNumber(){
  const fields=$("tradeDraft").elements;
  fields.number.value=tradeNumber(tradeSide(),fields.date.value);
+ if($("poDisclosure").open)renderPoSection();
 }
 function syncInvoiceNumber(){
- const type=field("type").value,automatic=type==="purchase"||type==="sale";
+ const type=field("type").value,automatic=Boolean(type);
  const number=field("number"),supplier=field("supplierNumber");
  if(number.readOnly!==automatic)number.value="";
  number.readOnly=automatic;
- if(automatic)number.value=nextDocumentNumber(state,type,field("date").value);
- supplier.disabled=supplier.closest("label").hidden=type!=="purchase";
+ if(automatic)number.value=nextDocumentNumber(state,smartNumberKind(),field("date").value);
+ supplier.disabled=supplier.closest("label").hidden=!type.startsWith("purchase");
  if(supplier.disabled)supplier.value="";
 }
 function billDocumentNumber(data,bill){
@@ -1563,6 +1958,7 @@ function assertSupplierUnique(data,doc,exclude){
  if(previous)throw Error(supplierDuplicateMessage(doc.supplierNumber??doc.number,previous));
 }
 function invoiceEntry(state,doc,scanId=null){
+ validateSmartTemplate(state,doc);
  if(supplierDocumentType(doc.type))assertSupplierUnique(state,doc,{scanId});
  if(doc.type==="saleCredit")state={...state,accounts:salesCreditChart(state.accounts)};
  const sale=["sale","saleCredit"].includes(doc.type);
@@ -1600,14 +1996,19 @@ function invoiceEntry(state,doc,scanId=null){
  const settlement=cash?doc.payment==="bank"?"bank":doc.payment==="pos"?"pos":"101":sale?"110":"201";
  const foreign=doc.invoiceCategory==="foreignReverse"?doc.supplierAccount:category==="reverse"&&!cash&&accountAvailable(state.accounts.find(account=>account.code==="210102"))?"210102":settlement;
  const retention=!sale&&doc.invoiceCategory==="progress"?amount(doc.retention||"0"):0;
+ const applied=doc.type==="purchase"&&doc.invoiceCategory==="progress"?vendorAdvanceApplication(state,doc):{net:0,vat:0};
+ const balance=gross-retention-applied.net-applied.vat;
+ if(balance<0)throw Error("الضمان والدفعة المستردة يتجاوزان المستحق.");
+ const linked=applied.source?{...doc,advanceAppliedNet:centsText(applied.net),advanceAppliedVat:centsText(applied.vat),advanceInvoiceNumber:applied.source.doc.number,advanceAccount:applied.source.doc.account}:doc;
  const lines=category==="reverse"?[
   line(operationalAccount(state.accounts,foreign),sign*(gross-vat)),
   line(doc.account,-sign*(gross-vat+(recoverable?0:vat))),
   line(operationalAccount(state.accounts,"210"),sign*vat)
- ]:[line(operationalAccount(state.accounts,settlement),sign*(gross-retention)),line(doc.account,-sign*(gross-(taxLine?vat:0)))];
+ ]:[line(operationalAccount(state.accounts,settlement),sign*balance),line(doc.account,-sign*(gross-(taxLine?vat:applied.vat)))];
  if(retention)lines.push(line(doc.retentionAccount,sign*retention));
- if(taxLine&&vat)lines.push(line(taxLine,-sign*vat));
- return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash&&gross>retention?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc,signature});
+ if(applied.net)lines.push(line(applied.source.doc.account,-applied.net));
+ if(taxLine&&vat>applied.vat)lines.push(line(taxLine,-sign*(vat-applied.vat)));
+ return validateEntry(state,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number.trim(),kind:"invoice",flow:cash&&balance>0?(selected.group==="fixedAsset"?"investing":"operating"):"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc:linked,signature});
 }
 function validSaudiVat(value){return /^3\d{13}3$/.test(String(value||""));}
 function decodeQr(encoded){
@@ -1787,6 +2188,412 @@ field("center").setAttribute("list","costCenterOptions");
 field("partyVat").inputMode="numeric";field("partyVat").pattern="3[0-9]{13}3";
 field("partyVat").addEventListener("input",()=>{field("partyVat").value=normalizeDigits(field("partyVat").value);});
 field("date").value=today;
+const templateNames={standard:"فاتورة ضريبية",simple:"فاتورة ضريبية مبسطة",certificate:"مستخلص أعمال",relief:"فاتورة صفرية / معفاة",credit:"إشعار دائن ضريبي",debit:"إشعار مدين ضريبي"};
+function defaultSmartTemplate(company,sale){
+ if(["standard","simple","certificate"].includes(company.invoiceDefault))return company.invoiceDefault;
+ const activity=companyActivity(company);
+ if(activity==="CONTRACTING")return "certificate";
+ if(sale&&(activity==="HOSPITALITY"||/مطعم|وجبات سريعة|مقهى|كافيه|restaurant|fast food|café/i.test(company.name+" "+(company.name_en||""))))return "simple";
+ return "standard";
+}
+function smartSeries(type,template){
+ if(template==="certificate")return "certificate";
+ if(template==="credit")return "creditNote";
+ if(template==="debit")return "debitNote";
+ return type;
+}
+function smartNumberKind(){
+ return smartSeries(field("type").value,$("smartTemplate").value);
+}
+function invoiceAddressFields(id){
+ return addressFields.map((key,i)=>'<label>'+["المدينة","الحي","الشارع","رقم المبنى","الرمز البريدي","الرقم الإضافي"][i]+'<input id="'+id+key+'" autocomplete="off" maxlength="'+[100,100,160,4,5,4][i]+'"'+(i>=3?' dir="ltr" inputmode="numeric" pattern="[0-9]{'+(i===4?5:4)+'}"':'')+'></label>').join("");
+}
+function addressValues(id){
+ return Object.fromEntries(addressFields.map(key=>[key,normalizeDigits($(id+key).value.trim())]));
+}
+function setSmartAddress(id,address){
+ for(const key of addressFields)$(id+key).value=address?.[key]||"";
+}
+function nationalAddressText(address={}){
+ return addressFields.map((key,i)=>address?.[key]&&["","","","مبنى ","الرمز البريدي ","رقم إضافي "][i]+address[key]).filter(Boolean).join("، ");
+}
+function completeAddress(address){
+ return addressFields.every((key,index)=>{
+  const value=String(address?.[key]??"").trim();
+  return index<3?Boolean(value):new RegExp("^[0-9]{"+(index===4?5:4)+"}$").test(value);
+ });
+}
+function smartContact(force=false){
+ const sale=field("type").value.startsWith("sale"),vat=field("partyVat").value.trim();
+ const record=vat?scanDirectoryParty(vat,sale):null;
+ const key=(sale?"S":"P")+vat;
+ if(force||$("addressBands").dataset.party!==key){
+  setSmartAddress("partner",record?.nationalAddress);
+  $("addressBands").dataset.party=key;
+ }
+ if(record&&!field("partyName").readOnly&&!field("partyName").value.trim())field("partyName").value=record.name;
+}
+function smartPanel(control,visible,required=visible){
+ control.closest("label").hidden=control.disabled=!visible;
+ control.required=Boolean(visible&&required);
+}
+function smartDebitSource(){
+ const selected=$("debitSource").value;
+ return state.entries.find(entry=>entry.doc?.type===field("type").value&&!entry.doc.debitIncrease&&String(entry.id)===selected);
+}
+function smartDebitLink(){
+ const source=smartDebitSource();
+ for(const name of ["partyName","partyVat"])field(name).readOnly=Boolean(source);
+ if(!source){field("partyName").value=field("partyVat").value="";return;}
+ const side=source.doc.type==="sale"?"buyer":"seller";
+ field("partyName").value=source.doc[side];
+ field("partyVat").value=source.doc[side+"Vat"]||"";
+ field("center").value=source.doc.center||"";
+ field("payment").value=source.doc.payment||"credit";
+ field("activity").value=invoiceSupplyCategory(source.doc,state.accounts);
+ invoiceAccounts();
+ field("account").value=source.doc.account;
+ smartContact(true);smartRules("base");
+}
+function smartProgressAmounts(){
+ const base=amount(field("base").value||"0");
+ for(const [key,value] of [["retentionPercent","retention"],["advancePercent","advance"]]){
+  const rate=amount(field(key).value||"0");
+  if(rate>10000)throw Error("النسبة لا تتجاوز 100%.");
+  const result=Math.round(base*rate/10000);
+  if(field(key).value!=="")field(value).value=centsText(result);
+ }
+ renderSalesAdvanceSources();
+ const advance=amount(field("advance").value||"0"),retention=amount(field("retention").value||"0");
+ const source=state.entries.find(item=>String(item.id)===field("advanceReference").value);
+ const balance=advance&&source?salesAdvanceRemaining(state,source):null;
+ const priorVat=balance?.net===advance?balance.vat:balance?Math.round(advance*balance.originalVat/balance.originalNet):Math.round(advance*.15);
+ const currentVat=amount(field("vat").value||"0")-priorVat;
+ const gross=amount(field("total").value||"0");
+ $("smartTotals").textContent="الأعمال التراكمية "+money(base+amount(field("previousWork").value||"0"))+" · استرداد المقدمة "+money(advance)+" · الضريبة الحالية "+money(currentVat)+" · الضمان "+money(retention)+" · صافي المستحق "+money(gross-retention-advance-priorVat);
+}
+function smartRules(basis){
+ const mode=$("smartTemplate").value,sale=field("type").value.startsWith("sale"),linked=linkedCreditMode();
+ const certificate=mode==="certificate",simple=mode==="simple",zero=mode==="relief",increase=mode==="debit"&&!linked;
+ const source=increase?smartDebitSource():null;
+ const payment=field("payment"),tax=field("vatCategory"),category=field("activity");
+ for(const choice of payment.options){
+  if(["credit","bank"].includes(choice.value)&&!linked)choice.disabled=simple||field("specialTreatment").value==="supplierAdvance"&&choice.value==="credit"||choice.value==="bank"&&!accountAvailable(state.accounts.find(item=>item.code===systemAccountCode(state.accounts,"bank")));
+ }
+ if((simple&&!["cash","pos"].includes(payment.value))||payment.selectedOptions[0]?.disabled)payment.value=simple?"cash":"credit";
+ if(simple)for(const choice of payment.options)if(!["cash","pos"].includes(choice.value))choice.disabled=true;
+ if(!linked){
+  const target=zero?$("reliefMode").value:source?invoiceVatCategory(source.doc,state.accounts):"standard";
+  if(field("specialTreatment").value!=="foreignReverse"||field("specialTreatment").disabled){
+   for(const choice of tax.options)choice.disabled=choice.value!==target;
+   tax.value=target;tax.disabled=true;
+   field("taxable").checked=!["outside","exempt"].includes(target);
+   field("taxable").disabled=true;
+   if(!sale){
+    field("recover").disabled=zero||target!=="standard";
+    if(field("recover").disabled)field("recover").checked=false;
+    else if(source)field("recover").checked=Boolean(source.doc.recover);
+   }
+  }
+  field("vat").readOnly=true;
+  for(const choice of category.options)choice.disabled=certificate?choice.value!=="progress":zero?choice.value!==category.value:increase&&source?choice.value!==category.value:["progress","nonTax","saleExport","saleExempt"].includes(choice.value);
+  if(basis)invoiceCategoryTaxAmounts(basis);
+  if(certificate){
+   for(const name of ["retention","advance"])field(name).readOnly=field(name+"Percent").value!=="";
+   field("advance").disabled=field("advance").closest("label").hidden=false;
+  }
+ }
+ field("specialTreatment").closest("label").hidden=linked||!["standard","simple"].includes(mode)||field("specialTreatment").disabled;
+ field("original").closest("label").hidden=!linked;
+ field("supplierNumber").closest("label").firstChild.textContent=linked?"رقم إشعار المورد":"رقم فاتورة المورد";
+ field("partyName").closest("label").firstChild.textContent=sale?"اسم العميل":"اسم المورد";
+ field("partyVat").closest("label").firstChild.textContent=sale?"الرقم الضريبي للعميل":"الرقم الضريبي للمورد";
+ field("advance").closest("label").firstChild.textContent=sale?"استرداد المقدمة قبل الضريبة":"الدفعات المقدمة";
+ field("partyName").required=!(simple&&sale);
+ field("partyVat").required=mode==="standard";
+ for(const key of addressFields)for(const side of ["issuer","partner"])$(side+key).required=mode==="standard";
+ field("center").required=certificate||invoiceCenterRequired(state,category.value,state.accounts.find(item=>item.code===field("account").value));
+ if(certificate)field("center").setAttribute("placeholder","رمز مركز تكلفة المشروع");else field("center").removeAttribute("placeholder");
+ field("base").closest("label").firstChild.textContent=certificate?"الأعمال الحالية قبل الضريبة":"المبلغ قبل الضريبة";
+ field("vat").closest("label").firstChild.textContent=certificate?"ضريبة الأعمال قبل تسوية المقدمة":"قيمة الضريبة";
+ $("smartTotals").hidden=!certificate;
+ if(certificate){
+  try{smartProgressAmounts();}catch(error){$("smartTotals").textContent=error.message;}
+ }
+ $("invoicePreview").replaceChildren();
+ syncInvoiceNumber();
+}
+function activateSmartTemplate(mode,reset=true){
+ const sale=field("type").value.startsWith("sale"),side=sale?"sale":"purchase";
+ const credit=mode==="credit",debit=mode==="debit",increase=debit&&(sale||$("debitPurpose").value==="increase");
+ const linked=credit||debit&&!increase;
+ const certificate=mode==="certificate",zero=mode==="relief";
+ const type=side+(linked?"Credit":"");
+ $("smartTemplate").value=mode;
+ $("smartTemplate").dataset.side=side;
+ smartPanel($("debitPurpose"),debit&&!sale);
+ smartPanel($("debitSource"),increase);
+ smartPanel($("reliefMode"),zero);
+ smartPanel($("smartPaper"),mode==="simple",false);
+ for(const key of ["certificateNumber","projectName","previousWork","retentionPercent","advancePercent"])smartPanel(field(key),certificate,["certificateNumber","projectName"].includes(key));
+ smartPanel(field("reason"),zero||credit||debit);
+ $("reasonLabel").textContent=zero?"سبب الإعفاء أو النسبة الصفرية":"سبب إصدار الإشعار";
+ if(increase){
+  $("debitSource").innerHTML=option("","اختر الفاتورة الأصلية")+state.entries.filter(entry=>entry.doc?.type===side&&!entry.doc.debitIncrease).map(entry=>option(entry.id,entry.doc.number+" · "+entry.doc[sale?"buyer":"seller"])).join("");
+ }
+ if(reset){
+  field("specialTreatment").value="normal";
+  for(const name of ["retention","advance","retentionPercent","advancePercent","previousWork"])field(name).value="0";
+  field("advanceReference").value="";
+  for(const key of ["advance","retention"])field(key).readOnly=false;
+  $("smartTemplate").dataset.manual="yes";
+  field("reason").value="";
+  field("payment").value=mode==="simple"?"cash":"credit";
+  field("recover").checked=!sale&&!zero;
+  if(field("type").value!==type){
+   field("type").value=type;
+   field("type").onchange();
+  }
+ }
+ if(!linked){
+  if(reset&&increase)field("partyName").value=field("partyVat").value="";
+  field("partyName").readOnly=field("partyVat").readOnly=false;
+  const category=field("activity");
+  for(const choice of category.options)choice.disabled=false;
+  const preferred=certificate?"progress":zero?sale?$("reliefMode").value==="exempt"?"saleExempt":"saleExport":"nonTax":sale?"sales":"admin";
+  if(certificate||zero||!category.value||["progress","nonTax","saleExport","saleExempt"].includes(category.value))category.value=preferred;
+  invoiceAccounts(true);
+ }
+ $("smartHint").textContent=({
+  standard:"15% · يتطلب رقمين ضريبيين وعنوانين وطنيين مكتملين.",
+  simple:"15% · سداد فوري نقدًا أو بنقاط البيع.",
+  certificate:"15% · الاستقطاع من المستحق والدفعات من الرصيد المرتبط.",
+  relief:"0% · حدد نوع المعاملة وسببها.",
+  credit:"تخفيض مبلغ الفاتورة والضريبة وفق الأصل.",
+  debit:increase?"زيادة على الفاتورة الأصلية بنفس المعاملة الضريبية.":"عكس المشتريات وتخفيض ضريبة المدخلات."
+ })[mode];
+ smartContact();
+ $("smartAddresses").open=mode==="standard"&&(!completeAddress(addressValues("partner"))||!completeAddress(addressValues("issuer")));
+ smartRules(!field("total").value||invoice.dataset.amountBasis==="base"?"base":"total");
+}
+function smartFromType(reset=false){
+ const side=field("type").value.startsWith("sale")?"sale":"purchase";
+ const mode=$("smartTemplate");
+ if(!reset&&mode.dataset.side===side&&linkedCreditMode()===(mode.value==="credit"||mode.value==="debit"&&side==="purchase"&&$("debitPurpose").value==="return")){
+  smartRules();return;
+ }
+ $("debitPurpose").value="return";
+ activateSmartTemplate(linkedCreditMode()?(side==="sale"?"credit":"debit"):defaultSmartTemplate(state.company,side==="sale"),false);
+}
+function smartImport(){
+ const category=field("activity").value;
+ if(linkedCreditMode()){smartRules();return;}
+ const sale=field("type").value==="sale";
+ const zero=["saleExport","saleExempt","nonTax"].includes(category)||field("base").value&&Number(field("vat").value)===0&&Number(field("base").value)>0;
+ if(zero)$("reliefMode").value=category==="saleExempt"?"exempt":"zero";
+ const mode=category==="progress"?"certificate":zero?"relief":$("smartTemplate").value==="simple"?"simple":"standard";
+ activateSmartTemplate(mode,false);
+ smartContact(true);
+}
+function initSmartInvoices(){
+ const companyForm=$("companyForm"),container=$("addressBands");
+ for(const [place,title] of [["issuer","المنشأة"],["partner","العميل / المورد"]]){
+  container.insertAdjacentHTML("beforeend","<strong>"+title+"</strong><div class='tax-addresses'>"+invoiceAddressFields(place)+"</div>");
+ }
+ for(const key of addressFields){
+  $("issuer"+key).value=state.company.nationalAddress?.[key]||"";
+  $("business"+key).value=state.company.nationalAddress?.[key]||"";
+ }
+ for(const key of ["bankName","iban","beneficiary","invoiceDefault"])companyForm.elements[key].value=state.company[key]||"";
+ field("type").closest("label").hidden=true;
+ $("smartTemplate").onchange=()=>activateSmartTemplate($("smartTemplate").value);
+ $("debitPurpose").onchange=()=>activateSmartTemplate("debit");
+ $("debitSource").onchange=smartDebitLink;
+ $("reliefMode").onchange=()=>activateSmartTemplate("relief",false);
+ invoice.addEventListener("change",event=>{
+  if(event.target===field("partyVat"))smartContact();
+  if(event.target===field("activity")||event.target===field("specialTreatment")||event.target===field("account"))smartRules(field("base").value?"base":"total");
+  if(event.target===field("advanceReference"))smartRules();
+  $("invoicePreview").replaceChildren();
+ });
+ invoice.addEventListener("input",event=>{
+  if(event.target===field("partyVat"))smartContact();
+  if($("smartTemplate").value==="certificate"){
+   if(event.target===field("retention"))field("retentionPercent").value="";
+   if(event.target===field("advance"))field("advancePercent").value="";
+   smartRules();
+  }
+ });
+ invoice.addEventListener("invalid",event=>{
+  const details=event.target.closest("details");
+  if(details)details.open=true;
+ },true);
+ $("smartHint").setAttribute("role","status");
+ field("advanceReference").addEventListener("input",()=>$("invoicePreview").replaceChildren());
+ smartFromType(true);
+}
+function smartTemplateData(doc){
+ const sale=doc.type.startsWith("sale"),template=$("smartTemplate").value;
+ doc.template=template;
+ doc.number=nextDocumentNumber(state,smartSeries(doc.type,template),doc.date);
+ doc.base=centsText(amount(doc.total)-amount(doc.vat||"0"));
+ if(!doc.description)doc.description=state.accounts.find(account=>account.code===doc.account)?.name||"";
+ doc.timestamp=doc.date+"T"+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",hourCycle:"h23",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())+"+03:00";
+ doc.issuer={name:state.company.name,vat:state.company.vat,registration:state.company.registration,bankName:state.company.bankName,beneficiary:state.company.beneficiary,iban:state.company.iban};
+ doc[sale?"sellerAddress":"buyerAddress"]=addressValues("issuer");
+ doc[sale?"buyerAddress":"sellerAddress"]=addressValues("partner");
+ if(template==="simple"&&sale&&!doc.buyer.trim())doc.buyer="عميل نقدي";
+ if(template==="certificate"){
+  doc.retentionPercent=field("retentionPercent").value;doc.advancePercent=field("advancePercent").value;
+  doc.previousWork=field("previousWork").value||"0";
+ }
+ if(template==="relief")doc.reliefMode=$("reliefMode").value;
+ if(template==="debit"&&!linkedCreditMode()){
+  const original=smartDebitSource();
+  if(!original)throw Error("اختر الفاتورة الأصلية للإشعار المدين.");
+  doc.debitIncrease=true;doc.originalEntryId=original.id;doc.original=original.doc.number;
+  doc.recover=Boolean(original.doc.recover);
+ }
+ if(doc.originalEntryId!=null){
+  const original=state.entries.find(entry=>entry.id===doc.originalEntryId)?.doc;
+  doc.originalDate=original?.date;doc.originalSupplierNumber=original?.supplierNumber||"";
+  doc.originalTemplate=original?.template||"";
+  if(original?.sellerVat===doc.sellerVat&&original.seller)doc.originalSeller=original.seller;
+  if(original?.reason&&original.template==="relief")doc.originalReason=original.reason;
+  for(const side of ["seller","buyer"])if(original?.[side+"Address"])doc[side+"Address"]=original[side+"Address"];
+ }
+ return doc;
+}
+function validateSmartTemplate(data,doc){
+ const mode=doc.template;
+ if(!mode)return;
+ const sale=doc.type.startsWith("sale"),reverse=doc.type.endsWith("Credit");
+ const gross=amount(doc.total),vat=amount(doc.vat||"0"),net=gross-vat;
+ if(!Object.hasOwn(templateNames,mode)||!["sale","purchase","saleCredit","purchaseCredit"].includes(doc.type))throw Error("راجع قالب المستند.");
+ if(!sale&&!doc.recover&&["standard","simple","certificate"].includes(mode)&&doc.vatCategory==="standard"&&vat===0)throw Error("راجع ضريبة المشتريات.");
+ if(mode==="simple"&&sale&&!validSaudiVat(doc.sellerVat))throw Error("أدخل الرقم الضريبي للمنشأة لإنشاء QR للفاتورة المبسطة.");
+ if((mode==="credit"||mode==="debit")){
+  const prior=data.entries.find(entry=>entry.id===doc.originalEntryId&&entry.doc?.number===doc.original);
+  if(!prior||prior.doc.type!==(sale?"sale":"purchase")||doc.date<prior.date)throw Error("حدد الفاتورة الأصلية من نفس الطرف وتحقق من تاريخ الإشعار.");
+  if(mode==="debit"&&sale&&!doc.debitIncrease)throw Error("الإشعار المدين للمبيعات يزيد رصيد العميل.");
+ }
+ if(mode==="standard"){
+  if(![doc.sellerVat,doc.buyerVat].every(validSaudiVat))throw Error("الفاتورة القياسية تتطلب رقمًا ضريبيًا سعوديًا صحيحًا من 15 رقمًا لكل طرف.");
+  if(!completeAddress(doc.sellerAddress)||!completeAddress(doc.buyerAddress))throw Error("أكمل العنوان الوطني للبائع والمشتري، بما فيه رقم المبنى والرمز البريدي والرقم الإضافي.");
+ }
+ if(mode==="simple"&&!["cash","pos"].includes(doc.payment))throw Error("اختر الصندوق أو نقاط البيع للفاتورة المبسطة.");
+ if(!doc.seller||!doc.buyer||!doc.issuer||!doc.timestamp)throw Error("راجع بيانات المستند والطرفين.");
+ if(["credit","debit","relief"].includes(mode)&&!doc.reason?.trim())throw Error(mode==="relief"?"حدد سبب المعاملة الصفرية أو المعفاة.":"أدخل سبب إصدار الإشعار.");
+ if(reverse!==((mode==="credit"||mode==="debit")&&!doc.debitIncrease))throw Error("اتجاه القيد لا يطابق الإشعار.");
+ if(mode==="relief"){
+  if(!["exempt","zero","export"].includes(doc.reliefMode)||doc.vatCategory!==doc.reliefMode||vat||doc.recover)throw Error("راجع سبب المعاملة الصفرية أو المعفاة وضريبتها.");
+  if(doc.invoiceCategory!==(sale?doc.reliefMode==="exempt"?"saleExempt":"saleExport":"nonTax"))throw Error("راجع حساب التوريد الصفري أو المعفى.");
+ }else if(!reverse){
+  if(doc.debitIncrease){
+   const original=data.entries.find(entry=>entry.id===doc.originalEntryId&&entry.doc?.type===doc.type&&!entry.doc.debitIncrease);
+   const side=sale?"buyer":"seller";
+   if(mode!=="debit"||!original||original.doc.number!==doc.original||doc.date<original.date||doc.account!==original.doc.account||doc[side]!==original.doc[side]||doc[side+"Vat"]!==(original.doc[side+"Vat"]||"")||doc.vatCategory!==invoiceVatCategory(original.doc,data.accounts))throw Error("طابق الطرف والحساب والمعاملة الضريبية والتاريخ مع الفاتورة الأصلية.");
+   if(doc.stockItem)throw Error("إشعار فرق السعر لا يغير الكمية المخزنية.");
+  }
+  if(doc.vatCategory==="standard"){
+   if(!doc.taxable||vat!==Math.round(net*15/100))throw Error("يجب أن تساوي الضريبة 15% من المبلغ قبل الضريبة.");
+  }else if(!doc.debitIncrease&&doc.invoiceCategory!=="foreignReverse")throw Error("اختر معاملة ضريبية مناسبة للقالب.");
+ }
+ if(mode==="certificate"){
+  if(doc.invoiceCategory!=="progress"||!doc.certificateNumber?.trim()||!doc.projectName?.trim()||!doc.center?.trim())throw Error("أكمل رقم المستخلص واسم المشروع ومركز التكلفة.");
+  amount(doc.previousWork||"0");
+  for(const [percent,key] of [["retentionPercent","retention"],["advancePercent","advance"]]){
+   if(doc[percent]==="")continue;
+   const rate=amount(doc[percent]||"0");
+   if(rate>10000||amount(doc[key]||"0")!==Math.round(net*rate/10000))throw Error("راجع نسبة استقطاع الضمان والدفعة المقدمة.");
+  }
+  if(!sale)vendorAdvanceApplication(data,doc);
+ }else if(!reverse&&doc.invoiceCategory==="progress")throw Error("اختر قالب مستخلص الأعمال.");
+ if(sale||validSaudiVat(doc.sellerVat))progressQr(doc,{gross,vat});
+}
+function smartInvoiceTotals(doc){
+ const gross=amount(doc.total),vat=amount(doc.vat||"0"),base=gross-vat;
+ const retention=amount(doc.retention||doc.creditRetention||"0");
+ const applied=amount(doc.advanceAppliedNet||doc.creditAdvanceNet||"0"),taxPaid=amount(doc.advanceAppliedVat||doc.creditAdvanceVat||"0");
+ return {gross,vat,base,retention,applied,taxPaid,net:base-applied,currentVat:vat-taxPaid,payable:gross-retention-applied-taxPaid};
+}
+function smartInvoiceHtml(doc,journal=""){
+ const sale=doc.type.startsWith("sale"),mode=doc.template,simple=mode==="simple",progress=mode==="certificate";
+ const brand=doc.issuer||{},values=smartInvoiceTotals(doc),receipt=simple&&doc.paper==="80";
+ const title=mode==="relief"?({exempt:"فاتورة معفاة",zero:"فاتورة بنسبة صفرية",export:"فاتورة تصدير"}[doc.vatCategory]):mode==="debit"&&doc.type==="purchaseCredit"?"إشعار مدين ضريبي · مرتجع مشتريات":templateNames[mode];
+ const row=(label,value)=>"<tr><td>"+esc(label)+"</td><td>"+money(value)+"</td></tr>";
+ const detail=(name,value)=>value?"<p>"+esc(name)+" · <bdi>"+esc(value)+"</bdi></p>":"";
+ function party(key,label){
+  const own=sale===(key==="seller");
+  return '<div><strong>'+label+'</strong><bdi>'+esc(doc[key])+'</bdi>'+detail("الرقم الضريبي",doc[key+"Vat"])+detail("العنوان الوطني",nationalAddressText(doc[key+"Address"]))+(own?detail("السجل التجاري",brand.registration):"")+'</div>';
+ }
+ const advance=values.applied||values.taxPaid;
+ const category={standard:"15%",zero:"0% · صفرية",export:"0% · تصدير",exempt:"معفاة",outside:"غير خاضعة",reverse:"احتساب عكسي",customs:"جمارك"}[doc.vatCategory]||"حسب الأصل";
+ const body=doc.description||accountName(doc.account);
+ const original=doc.original?'<div class="sp-detail">'+detail("مرجع الفاتورة الأصلية",doc.original)+detail("تاريخ الأصل",doc.originalDate)+detail("رقم فاتورة المورد الأصلية",doc.originalSupplierNumber)+detail("سبب الإشعار",doc.reason)+detail("سبب المعاملة الأصلية",doc.originalReason)+'</div>':"";
+ const certificate=progress?'<div class="sp-detail">'+detail("رقم المستخلص",doc.certificateNumber)+detail("المشروع",doc.projectName)+detail("استقطاع الضمان %",doc.retentionPercent)+detail("استرداد المقدمة %",doc.advancePercent)+detail("مركز التكلفة",doc.center)+detail("الأعمال السابقة",money(amount(doc.previousWork||"0")))+detail("الأعمال الحالية",money(values.base))+detail("الإجمالي التراكمي",money(amount(doc.previousWork||"0")+values.base))+detail("مرجع الدفعة",doc.advanceInvoiceNumber)+'</div>':"";
+ const logoData=brand.logo||state.company.logo;
+ const logo=logoData?.startsWith("data:image/")?'<img alt="" src="'+esc(logoData)+'">':"";
+ const bank=[detail("البنك",brand.bankName),detail("المستفيد",brand.beneficiary||brand.name),detail("IBAN",brand.iban)].join("");
+ const summary=row("المبلغ قبل الضريبة",values.base)+(advance?row("دفعة مقدمة قبل الضريبة",-values.applied)+row("الأساس بعد الاسترداد",values.net)+row("ضريبة الأعمال",values.vat)+row("ضريبة الدفعة السابقة",-values.taxPaid):"")
+  +row("ضريبة القيمة المضافة · "+category,values.currentVat)+row("الإجمالي شامل الضريبة",values.net+values.currentVat)
+  +(progress||values.retention?row("ضمان حسن التنفيذ"+(doc.retentionPercent?" "+doc.retentionPercent+"%":""),-values.retention):"")
+  +row(mode==="credit"||doc.type.endsWith("Credit")?"صافي التخفيض":mode==="debit"?"صافي الزيادة":"صافي المستحق (ر.س)",values.payable);
+ return `<article class="smart-paper${receipt?" receipt":""}" dir="rtl" lang="ar">
+ <div class="sp-head">${logo}<div><h2>${esc(title)}</h2><span>${esc(brand.name)}</span></div><div><bdi>${esc(doc.number)}</bdi>${detail("رقم القيد",journal)}</div></div>
+ <div class="sp-meta">${detail("تاريخ الإصدار",doc.date)}${detail("وقت الإصدار",doc.timestamp?.slice(11,19))}${detail("فاتورة المورد",doc.supplierNumber)}${detail("مرجع الطلب",doc.quotationNumber||doc.purchaseOrderNumber)}</div>
+ <div class="sp-parties">${party("seller","البائع")}${party("buyer","المشتري")}</div>${original}${certificate}
+ <table><thead><tr><th>البيان</th><th>قبل الضريبة</th><th>الضريبة</th><th>شامل الضريبة</th></tr></thead><tbody><tr><td dir="auto">${esc(body)}${doc.stockQuantity?" · "+esc(doc.stockItem)+" × "+esc(doc.stockQuantity):""}</td><td>${money(values.base)}</td><td>${money(values.vat)}</td><td>${money(values.gross)}</td></tr></tbody></table>
+ ${mode==="relief"?'<div class="sp-detail">'+detail("سبب المعاملة",doc.reason)+'</div>':""}
+ <table class="sp-money"><tbody>${summary}</tbody></table>
+ <div class="sp-footer"><div>${detail("التسوية",({credit:"آجل",cash:"الصندوق",pos:"مدى / نقاط البيع",bank:"تحويل بنكي"})[doc.payment])}${!simple?bank:""}${detail("العملة","SAR")}</div><div class="sp-qr" hidden></div></div>
+ </article>`;
+}
+let smartPreviewToken=0;
+async function previewSmartInvoice(entry,saved=false){
+ const dialog=$("smartDialog"),doc=entry.doc,token=++smartPreviewToken;
+ const target=$("smartPage"),button=$("smartPrint");
+ button.disabled=true;
+ $("smartPreviewState").textContent=saved?"نسخة مرحلة":"معاينة قبل الترحيل";
+ target.innerHTML=smartInvoiceHtml(doc,saved?invoiceJournalNumber(entry):"");
+ $("invoiceLookupDialog").close();
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ const qr=target.querySelector(".sp-qr"),values=smartInvoiceTotals(doc);
+ const sellerRegistered=validSaudiVat(doc.sellerVat);
+ if(sellerRegistered){
+  qr.hidden=false;
+  qr.textContent="جارٍ تجهيز QR…";
+  try{
+   const encoded=doc.importedQr||progressQr(doc,{gross:values.net+values.currentVat,vat:values.currentVat});
+   if(!window.QRCode)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+   if(token!==smartPreviewToken)return;
+   qr.replaceChildren();
+   new QRCode(qr,{text:encoded,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  }catch{
+   qr.textContent="تعذر إنشاء QR. تحقق من الاتصال وأعد المعاينة.";
+   return;
+  }
+ }
+ button.disabled=false;
+}
+function initSmartPrint(){
+ const dialog=$("smartDialog");
+ $("smartClose").onclick=()=>dialog.close();
+ $("smartPrint").onclick=()=>window.print();
+ dialog.onclose=()=>{smartPreviewToken++;document.body.classList.remove("smart-print","smart-roll");};
+ window.addEventListener("beforeprint",()=>{
+  if(!dialog.open)return;
+  document.body.classList.add("smart-print");
+  document.body.classList.toggle("smart-roll",Boolean(dialog.querySelector(".receipt")));
+ });
+ window.addEventListener("afterprint",()=>document.body.classList.remove("smart-print","smart-roll"));
+ $("smartPreview").onclick=action(()=>{
+  if(!checkSupplierDuplicate()||!invoice.reportValidity())return;
+  const doc=invoiceData(),entry=invoiceEntry(state,doc,scanSelected);
+  return previewSmartInvoice(entry);
+ });
+}
 const purchaseInvoiceCategories={inventory:"مشتريات مخزنية / مواد خام (جرد مستمر)",direct:"تكاليف تشغيل / مشاريع / مقاولات مباشرة",progress:"مقاولي باطن / خدمات خارجية",admin:"مصروفات عمومية وإدارية",asset:"شراء أصول ثابتة",nonTax:"مصروفات غير خاضعة للضريبة / معفاة"};
 const salesInvoiceCategories={sales:"إيرادات نشاط رئيسي خاضعة للضريبة (15%)",progress:"إيرادات مستخلصات / مشاريع / عقود",saleExport:"إيرادات صفرية / تصدير (0%)",saleExempt:"إيرادات معفاة من الضريبة"};
 const salesCreditCategories={saleReturn:"مرتجع أصناف / بضاعة",saleDiscount:"خصم مسموح به / تعديل سعر",saleAdjustment:"تعديل / إلغاء خدمة أو مستخلص"};
@@ -1929,11 +2736,30 @@ function salesCustomerMatches(first,second){
 function salesAdvanceSources(data,doc){
  return data.entries.filter(entry=>entry.doc?.type==="sale"&&entry.doc.invoiceCategory==="customerAdvance"&&salesCustomerMatches(entry.doc,doc)&&entry.date<=doc.date);
 }
+function vendorAdvanceSources(data,doc){
+ return data.entries.filter(entry=>{
+  const other=entry.doc;
+  if(other?.type!=="purchase"||other.invoiceCategory!=="supplierAdvance"||entry.date>doc.date)return false;
+  return doc.sellerVat?doc.sellerVat===other.sellerVat:doc.seller===other.seller;
+ });
+}
+function vendorAdvanceApplication(data,doc){
+ const net=amount(doc.advance||"0");
+ if(!net)return {net:0,vat:0};
+ const source=vendorAdvanceSources(data,doc).find(item=>String(item.id)===String(doc.advanceReference));
+ if(!source||!String(source.doc.account).startsWith("110405")||!accountAvailable(data.accounts.find(item=>item.code===source.doc.account)))throw Error("اختر دفعة مورد مرحلة من حساب 110405 لنفس المورد.");
+ const remaining=salesAdvanceRemaining(data,source);
+ if(net>remaining.net||net>amount(doc.total)-amount(doc.vat))throw Error("الاسترداد يتجاوز الدفعة المتاحة أو الأعمال الحالية.");
+ const vat=net===remaining.net?remaining.vat:Math.round(net*remaining.originalVat/remaining.originalNet);
+ if(vat>remaining.vat||vat>amount(doc.vat))throw Error("تجاوزت ضريبة المقدمة الرصيد المتاح.");
+ if(purchaseSourceTax(data,source).recover!==doc.recover)throw Error("طابق معالجة ضريبة المدخلات مع فاتورة السلفة.");
+ return {source,net,vat};
+}
 function salesAdvanceRemaining(data,source){
  const total=amount(source.doc.total),tax=amount(source.doc.vat||"0");
  const used=data.entries.filter(entry=>String(entry.doc?.advanceReference||"")===String(source.id)&&entry.doc?.advanceAppliedNet!==undefined);
- const restored=data.entries.filter(entry=>entry.doc?.type==="saleCredit"&&String(entry.doc.restoredAdvanceReference||"")===String(source.id));
- const canceled=data.entries.filter(entry=>entry.doc?.type==="saleCredit"&&entry.doc.originalEntryId===source.id);
+ const restored=data.entries.filter(entry=>entry.doc?.type===source.doc.type+"Credit"&&String(entry.doc.restoredAdvanceReference||"")===String(source.id));
+ const canceled=data.entries.filter(entry=>entry.doc?.type===source.doc.type+"Credit"&&entry.doc.originalEntryId===source.id);
  return {net:total-tax-used.reduce((sum,entry)=>sum+amount(entry.doc.advanceAppliedNet||"0"),0)+restored.reduce((sum,entry)=>sum+amount(entry.doc.creditAdvanceNet||"0"),0)-canceled.reduce((sum,entry)=>sum+amount(entry.doc.total)-amount(entry.doc.vat||"0"),0),vat:tax-used.reduce((sum,entry)=>sum+amount(entry.doc.advanceAppliedVat||"0"),0)+restored.reduce((sum,entry)=>sum+amount(entry.doc.creditAdvanceVat||"0"),0)-canceled.reduce((sum,entry)=>sum+amount(entry.doc.vat||"0"),0),originalNet:total-tax,originalVat:tax};
 }
 function salesAdvanceApplication(data,doc){
@@ -1949,12 +2775,12 @@ function salesAdvanceApplication(data,doc){
 }
 function renderSalesAdvanceSources(){
  const control=field("advanceReference"),selected=control.value;
- const visible=field("type").value==="sale"&&invoicePostingCategory()==="progress";
+ const sale=field("type").value==="sale",visible=!linkedCreditMode()&&invoicePostingCategory()==="progress";
  control.closest("label").hidden=control.disabled=!visible;
  control.required=visible&&Number(field("advance").value)>0;
  if(!visible){control.value="";return;}
- const doc={...invoiceParties("sale",state.company,field("partyName").value,field("partyVat").value),date:field("date").value};
- const sources=salesAdvanceSources(state,doc).filter(entry=>salesAdvanceRemaining(state,entry).net>0);
+ const doc={...invoiceParties(field("type").value,state.company,field("partyName").value,field("partyVat").value),date:field("date").value};
+ const sources=(sale?salesAdvanceSources:vendorAdvanceSources)(state,doc).filter(entry=>salesAdvanceRemaining(state,entry).net>0);
  control.innerHTML=option("","اختر فاتورة الدفعة المقدمة")+sources.map(entry=>option(entry.id,entry.doc.number+" · "+invoiceJournalNumber(entry)+" · "+money(salesAdvanceRemaining(state,entry).net))).join("");
  if(sources.some(entry=>String(entry.id)===selected))control.value=selected;
  const source=sources.find(entry=>String(entry.id)===control.value);
@@ -2190,6 +3016,7 @@ function validatePurchaseCredit(data,doc){
  if(doc.date<source.date)throw Error("تاريخ الإشعار لا يمكن أن يسبق تاريخ الفاتورة الأصلية.");
  if(doc.seller!==source.doc.seller||doc.sellerVat!==(source.doc.sellerVat||""))throw Error("بيانات المورد يجب أن تطابق الفاتورة الأصلية.");
  if(!Object.hasOwn(purchaseCreditCategories,doc.invoiceCategory)||!purchaseCreditAccounts(data,source,doc.invoiceCategory).some(account=>account.code===doc.account))throw Error("اختر التصنيف والحساب المناسبين للفاتورة الأصلية.");
+ if(source.doc.invoiceCategory==="supplierAdvance"&&amount(doc.total)>salesAdvanceRemaining(data,source).net+salesAdvanceRemaining(data,source).vat)throw Error("القيمة تتجاوز رصيد الدفعة غير المستخدم.");
  const originalTax=purchaseSourceTax(data,source),remaining=purchaseCreditRemaining(data,source);
  const gross=amount(doc.total),vat=amount(doc.vat||"0"),net=gross-vat;
  if(originalTax.tax==="customs")throw Error("تحتاج ضريبة الجمارك إلى تسوية مستقلة وفق مستندات الاستيراد.");
@@ -2224,11 +3051,18 @@ function purchaseCreditEntry(data,doc,signature){
  const retentionAccount=source.lines.find(item=>item.credit&&(item.code.startsWith("210104")||item.code===source.doc.retentionAccount||/محتجزات ضمان/.test(data.accounts.find(account=>account.code===item.code)?.name||"")));
  const creditedRetention=purchaseCreditHistory(data,source).reduce((sum,item)=>sum+amount(item.doc.creditRetention||"0"),0);
  const retention=retentionAccount?Math.min(reverse?net:gross,Math.max(0,originalRetention-creditedRetention),gross===remaining.gross?Math.max(0,originalRetention-creditedRetention):Math.round(originalRetention*gross/remaining.originalGross)):0;
- const lines=[line(settlement,(reverse?net:gross)-retention)];
+ const notes=purchaseCreditHistory(data,source);
+ const share=(value,key)=>Math.max(0,Math.min(value-notes.reduce((sum,item)=>sum+amount(item.doc[key]||"0"),0),gross===remaining.gross?value:Math.round(value*gross/remaining.originalGross)));
+ const advanceNet=share(amount(source.doc.advanceAppliedNet||"0"),"creditAdvanceNet");
+ const advanceVat=share(amount(source.doc.advanceAppliedVat||"0"),"creditAdvanceVat");
+ const payable=(reverse?net:gross)-retention-advanceNet-advanceVat;
+ if(payable<0)throw Error("راجع تسوية الدفعة والضمان قبل إصدار الإشعار.");
+ const lines=[line(settlement,payable)];
+ if(advanceNet)lines.push(line(source.doc.advanceAccount,advanceNet));
  if(retention)lines.push(line(retentionAccount.code,retention));
  if(reverse&&vat)lines.push(line(operationalAccount(data.accounts,"210"),vat));
- if(originalTax.recover&&vat)lines.push(line(operationalAccount(data.accounts,"130"),-vat));
- const cost=originalTax.recover?net:gross;
+ if(originalTax.recover&&vat)lines.push(line(operationalAccount(data.accounts,"130"),-(vat-advanceVat)));
+ const cost=originalTax.recover?net:gross-advanceVat;
  let varianceAccount="";
  if(doc.invoiceCategory==="purchaseReturn"){
   const inventory={warehouses:[],items:[],balances:{},moves:[],...data.inventory};
@@ -2243,8 +3077,8 @@ function purchaseCreditEntry(data,doc,signature){
    lines.push(line(varianceAccount,-difference));
   }
  }else lines.push(line(doc.account,-cost));
- const linked={...doc,creditRetention:centsText(retention),creditVarianceAccount:varianceAccount};
- return validateEntry(data,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number,kind:"invoice",flow:cash&&(reverse?net:gross)>retention?"operating":"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc:linked,signature});
+ const linked={...doc,creditAdvanceNet:centsText(advanceNet),creditAdvanceVat:centsText(advanceVat),restoredAdvanceReference:source.doc.advanceReference||"",creditRetention:centsText(retention),creditVarianceAccount:varianceAccount};
+ return validateEntry(data,{date:doc.date,memo:doc.description?.trim()||documentTypes[doc.type]+" "+doc.number,kind:"invoice",flow:cash&&payable>0?"operating":"",lines:lines.filter(item=>item.debit||item.credit).map(item=>({...item,center:doc.center||"",analytics:doc.analytics})),doc:linked,signature});
 }
 function purchaseCreditTaxAmounts(sourceField){
  const source=linkedCreditSource(state,purchaseCreditOriginalId);
@@ -2416,6 +3250,7 @@ field("type").onchange=()=>{
  }
  syncInvoiceNumber();
  invoiceSale=sale;invoiceAccounts(true);applyCompany();checkScan();
+ smartFromType();
 };
 invoice.addEventListener("input",()=>$("invoicePreview").replaceChildren());
 const invoiceNumberInput=field("number"),duplicateWarning=document.createElement("span");
@@ -2436,7 +3271,7 @@ window.addEventListener("storage",event=>{
  checkSupplierDuplicate();
 });
 function checkSupplierDuplicate(){
- const number=field("type").value==="purchase"?field("supplierNumber").value:invoiceNumberInput.value,type=field("type").value;
+ const number=field("type").value.startsWith("purchase")?field("supplierNumber").value:invoiceNumberInput.value,type=field("type").value;
  let warning="";
  if(supplierDocumentType(type)&&number.trim()){
   const supplier=invoiceParties(type,state.company,field("partyName").value,field("partyVat").value);
@@ -2511,12 +3346,23 @@ function copyPostedInvoiceToInput(entry){
  if(doc.type==="sale"&&doc.invoiceCategory==="progress"){renderSalesAdvanceSources();field("advanceReference").value=doc.advanceReference||"";renderSalesAdvanceSources();}
  setAnalyticButton(invoice.querySelector("[data-analytics]"),doc.analytics);
  $("invoicePreview").replaceChildren();
+ $("smartTemplate").value=doc.template|| (linkedCreditMode()?(sale?"credit":"debit"):doc.invoiceCategory==="progress"?"certificate":["exempt","export","zero"].includes(doc.vatCategory)?"relief":"standard");
+ $("smartTemplate").dataset.side=sale?"sale":"purchase";
+ $("debitPurpose").value=doc.debitIncrease?"increase":"return";
+ $("reliefMode").value=doc.reliefMode||"zero";
+ activateSmartTemplate($("smartTemplate").value,false);
+ if(doc.debitIncrease){$("debitSource").value=String(doc.originalEntryId);smartDebitLink();}
+ field("paper").value=doc.paper||"80";
+ for(const name of ["projectName","certificateNumber","previousWork","advancePercent","retentionPercent","reason"])field(name).value=doc[name]??"";
+ setSmartAddress("partner",doc[sale?"buyerAddress":"sellerAddress"]);
+ smartRules();
  checkScan();
  $("invoiceLookupDialog").close();
  field(sale?"partyName":"supplierNumber").focus();
  status("جهّزت نسخة للإدخال. أدخل رقمًا جديدًا قبل الترحيل.");
 }
 function printPostedInvoice(entry){
+ if(entry.doc?.template)return previewSmartInvoice(entry,true);
  const doc=entry.doc,source=doc.bill||doc.progress;
  const details=source?.items?.length?table(["الوصف","الكمية","سعر الوحدة"],source.items.map(item=>[item.description,item.quantity,item.rate])):"";
  $("postedInvoicePrint").innerHTML="<h2>"+esc(documentTypes[doc.type]||"فاتورة")+"</h2>"+table(["البيانات","القيمة"],postedInvoiceDetails(entry))+details;
@@ -2579,6 +3425,8 @@ function invoiceData(){
   if(!warehouse)throw Error("اختر مستودع الفاتورة.");
   doc.account=warehouse.account;
  }
+ smartTemplateData(doc);
+ validateSmartTemplate(state,doc);
  validateInvoiceClassification(state,doc);
  linkTradeDraft(doc);
  return doc;
@@ -2608,6 +3456,10 @@ function approveImportedInvoice(){
  open.onclick=()=>openPostedJournal(entry);
  $("invoicePosted").hidden=false;
  $("invoicePosted").append(uiText("تم اعتماد المستند وترحيل القيد."),open);
+ const print=document.createElement("button");
+ print.type="button";print.textContent="معاينة وطباعة المستند";
+ print.onclick=action(()=>previewSmartInvoice(state.entries.find(row=>row.id===entry.id),true));
+ $("invoicePosted").append(print);
 }
 invoice.onsubmit=action(()=>navigator.locks?navigator.locks.request(key,approveImportedInvoice):approveImportedInvoice());
 function invoiceImportValues(data,sale){
@@ -2627,6 +3479,7 @@ function applyQr(raw){
   else field(name).value=value;
  }
  $("invoicePreview").replaceChildren();
+ smartImport();
  if(linkedCreditMode()){renderPurchaseCreditForm();purchaseCreditTaxAmounts("total");}else syncInvoiceCategoryTax(sale,invoicePostingCategory(),false);
  syncInvoiceNumber();
  checkScan();
@@ -4713,6 +5566,9 @@ function readCompanyLogo(file){
 company.onsubmit=action(async()=>{
  const {name,name_en,vat,registration,logo,activity_type}=Object.fromEntries(new FormData(company));
  const fields={...state.company,name:name.trim(),name_en:name_en.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR",activity_type};
+ for(const name of ["bankName","iban","beneficiary","invoiceDefault"])fields[name]=company.elements[name].value.trim();
+ fields.nationalAddress=addressValues("business");
+ fields.purchaseTerms=readPurchaseSettings(company);
  if(!fields.name||!Object.hasOwn(companyActivities,activity_type))throw Error("أدخل اسم المنشأة وحدد النشاط.");
  if(logo?.size)fields.logo=await readCompanyLogo(logo);
  const shouldSeed=!state.entries.length&&(!state.accounts.length||companySnapshot===null);
@@ -4721,6 +5577,9 @@ company.onsubmit=action(async()=>{
  company.elements.logo.value="";
  renderCompanyNavigation();
  applyCompany();
+ renderPoSection();
+ setSmartAddress("issuer",fields.nationalAddress);
+ if(!field("total").value&&!linkedCreditMode())smartFromType(true);
  status("تم حفظ بيانات المنشأة.");
 });
 $("backup").onclick=()=>{
@@ -4741,7 +5600,7 @@ for(const [container,fields] of Object.entries(progressFields))$(container).inne
  return '<label>'+esc(label)+'<input name="'+name+'" '+attrs+(required?' required':'')+'></label>';
 }).join("");
 function progressNumber(data,date){
- return {number:nextDocumentNumber(data,"sale",date)};
+ return {number:nextDocumentNumber(data,"certificate",date)};
 }
 function refreshProgress(){
  const fields=progressForm.elements;
@@ -5636,6 +6495,7 @@ function resetInvoiceInput(){
  setAnalyticButton(invoice.querySelector("[data-analytics]"));
  $("invoiceCogs").value=systemAccountCode(state.accounts,"501");
  field("type").onchange();
+ smartFromType(true);
  invoiceBaseline=invoiceSnapshot();
  field("partyName").focus();
 }
@@ -5767,6 +6627,7 @@ function openScanDraft(draft){
   for(const [name,value] of Object.entries(values))if(value&&!field(name).value)field(name).value=value;
   checkSupplierDuplicate();
  }
+ smartImport();
  $("ocrText").value=draft.text;
  $("ocrBox").hidden=!draft.text;
  $("scanItems").hidden=!(draft.items||[]).length;
@@ -6485,6 +7346,96 @@ $("hrPay").onclick=action(()=>{
 });
 function tradeSide(){return invoiceModule==="sales"?"sale":"purchase";}
 function tradeContacts(){return (state.scanParties||[]).filter(item=>item.kind===tradeSide());}
+// Use the same routing labels in the editor and on both language versions of the order.
+function purchaseLayout(record,mode,english=false){
+ const activity=companyActivity(record),label=(ar,en)=>english?en:ar;
+ const service=activity==="SERVICE",construction=activity==="CONTRACTING";
+ let location=label("مركز التكلفة","Cost center"),code=label("الموقع","Location");
+ if(construction){
+  location=label("اسم المشروع","Project name");code=label("رمز التكلفة","Cost code");
+ }else if(["COMMERCIAL","INDUSTRIAL","HOSPITALITY"].includes(activity)){
+  location=label("المستودع / الفرع المستلم","Receiving warehouse / branch");code=label("خط الإنتاج","Production line");
+ }
+ return {location,code,scope:mode==="scope"||mode!=="items"&&(construction||service)};
+}
+function setupSaleOffer(draft){
+ const sale=tradeSide()==="sale",form=$("tradeDraft");
+ form.dataset.side=tradeSide();
+ for(const id of ["saleOffer","saleConditions"]){
+  const section=$(id);
+  section.disabled=section.hidden=!sale;
+  if(sale&&draft)for(const control of section.elements){
+   if(control.name)control.value=draft[control.name]??control.defaultValue??"";
+  }
+ }
+ $("salePricing").hidden=$("saleDiscount").disabled=$("quoteBeforeSave").hidden=!sale;
+ $("tradeContact").elements.customerCode.closest("label").hidden=$("tradeContact").elements.customerCode.disabled=!sale;
+ if(!sale)return;
+ if(draft){
+  form.elements.quoteLanguage.value=poLanguageFor(draft.quoteLanguage||document.documentElement.lang);
+  $("saleDiscount").value=draft.saleDiscount||"";
+ }
+ $("quoteEditor").querySelector("legend").textContent=uiText("بنود عرض السعر");
+ $("tradeTermsLabel").textContent=uiText("شروط العرض وملاحظاته");
+}
+$("saleDiscount").oninput=()=>updateQuoteRows();
+function showSaleTotals(subtotal,base,vat,gross,problem){
+ for(const [id,value] of [["saleSubtotal",subtotal],["saleBase",base],["saleTax",vat],["saleGross",gross]]){
+  $(id).textContent=problem?"—":money(value);
+ }
+}
+
+function setupPoEditor(order){
+ const form=$("tradeDraft"),purchase=tradeSide()==="purchase";
+ setupSaleOffer(order);
+ const code=$("tradeContact").elements.supplierCode;
+ code.closest("label").hidden=code.disabled=!purchase;
+ for(const id of ["poReferences","poConditions"])$(id).hidden=!purchase;
+ for(const id of ["poReferences","poConditionsInputs"])$(id).disabled=!purchase;
+ if(order){
+  for(const id of ["poReferences","poConditionsInputs"]){
+   for(const field of $(id).elements)if(field.name)field.value=order[field.name]??field.defaultValue??"";
+  }
+  if(!form.elements.poMode.value)form.elements.poMode.value="auto";
+  $("poConditions").open=Array.from($("poConditionsInputs").elements).some(field=>field.value);
+ }
+ const layout=purchaseLayout(state.company,$("poMode").value,document.documentElement.lang==="en");
+ $("poScopeFields").hidden=!layout.scope;
+ $("poScopeFields").querySelectorAll("input,textarea").forEach(field=>field.disabled=!layout.scope);
+ if(purchase){
+  $("poRoutingTitle").textContent=layout.code;
+  form.elements.project.closest("label").firstChild.textContent=layout.location;
+  form.elements.project.placeholder=layout.location;
+  for(const control of $("quoteRows").querySelectorAll('[data-quote="itemCode"]')){
+   control.closest("label").firstChild.textContent=uiText(layout.scope?"مرجع البند":"كود الصنف");
+  }
+  $("tradeTermsLabel").textContent=uiText("ملاحظات التنفيذ");
+  $("quoteEditor").querySelector("legend").textContent=uiText(layout.scope?"بنود الأعمال / الدفعات":"الأصناف والكميات");
+ }
+}
+$("poMode").onchange=()=>setupPoEditor();
+$("poDiscount").oninput=()=>updateQuoteRows();
+function poDiscountBase(subtotal,discount){
+ if(!Number.isSafeInteger(discount)||discount<0||discount>=subtotal)throw Error("يجب أن يكون الخصم أقل من إجمالي البنود.");
+ return subtotal-discount;
+}
+function purchaseAmounts(order){
+ const items=quoteItems(order),discount=amount((order.kind==="sale"?order.saleDiscount:order.poDiscount)||"0");
+ const subtotal=items.reduce((sum,item)=>sum+item.amount,0);
+ if(!Number.isSafeInteger(subtotal)||subtotal>1e12)throw Error("راجع إجمالي البنود.");
+ const base=poDiscountBase(subtotal,discount),totals=quoteTotals(base);
+ // Round cumulative shares to halalas. Differences telescope to the exact order totals.
+ let running=0,priorNet=0,priorVat=0;
+ const rows=items.map(item=>{
+  running+=item.amount;
+  const net=Number((BigInt(running)*BigInt(base)+BigInt(Math.floor(subtotal/2)))/BigInt(subtotal));
+  const vat=quoteTotals(net).vat;
+  const result={...item,vat:vat-priorVat,gross:net-priorNet+vat-priorVat};
+  priorNet=net;priorVat=vat;
+  return result;
+ });
+ return {...totals,subtotal,discount,rows};
+}
 function quoteItems(quote){
  if(quote.items?.length)return quote.items.map(item=>({...item,quantity:item.quantity||1,unit:item.unit||"-",rate:item.rate??item.amount}));
  return [{description:quote.memo,unit:"-",quantity:1,rate:quote.amount,amount:quote.amount}];
@@ -6502,6 +7453,7 @@ function addQuoteLine(item={}){
  const row=document.createElement("div");
  row.className="quote-line";
  row.innerHTML=`<span></span>
+  <label>${uiText(tradeSide()==="purchase"&&purchaseLayout(state.company,$("poMode").value).scope?"مرجع البند":"كود الصنف")}<input data-quote="itemCode" maxlength="72" dir="ltr"></label>
   <label>البيان / الوصف<input required maxlength="400" data-quote="description"></label>
   <label>الوحدة<input maxlength="30" placeholder="عدد" data-quote="unit"></label>
   <label>الكمية<input type="number" min="0.0001" step="0.0001" required data-quote="quantity"></label>
@@ -6540,10 +7492,19 @@ function updateQuoteRows(validate=false){
   }
  });
  if(!rows.length||total>1e12)problem=Error("راجع إجمالي البنود.");
- const {vat,total:gross}=quoteTotals(total);
- $("quoteSummary").value=problem?"أكمل بيانات البنود":"قبل الضريبة "+money(total)+"  ·  ضريبة 15% "+money(vat)+"  ·  الإجمالي "+money(gross)+" ر.س";
+ const purchase=tradeSide()==="purchase",discount=$(purchase?"poDiscount":"saleDiscount").value;
+ let base=total;
+ if(discount&&!problem){
+  try{base=poDiscountBase(total,amount(discount));}
+  catch(error){problem=error;}
+ }
+ const {vat,total:gross}=quoteTotals(base);
+ if(!purchase)showSaleTotals(total,base,vat,gross,problem);
+ const untouched=!validate&&!discount&&rows.length===1&&!rows[0].querySelector('[data-quote="rate"]').value;
+ $("quoteSummary").hidden=!purchase&&(!problem||untouched);
+ $("quoteSummary").value=problem?problem.message:(discount?"الخصم "+money(total-base)+"  ·  ":"")+"قبل الضريبة "+money(base)+"  ·  ضريبة 15% "+money(vat)+"  ·  الإجمالي "+money(gross)+" ر.س";
  if(validate&&problem)throw problem;
- return {items,total};
+ return {items,total:base};
 }
 function fillQuoteRows(order){
  $("quoteRows").replaceChildren();
@@ -6566,6 +7527,180 @@ function quoteTotals(base){
  const vat=Math.round(base*15/100);
  return {base,vat,total:base+vat};
 }
+const defaultArabicPurchaseTerms=`1. أحكام عامة
+1.1 يشير مصطلح "التوريد" أو "المورّد" أو "التوريدات" إلى جميع الطلبات المقدمة من قِبل {{company_name_ar}} سواءً لشراء مواد، أو استئجار بضائع، أو تقديم خدمات.
+1.2 يُلغي أحدث إصدار مُعتمد من أمر الشراء جميع الإصدارات السابقة ما لم يُذكر خلاف ذلك.
+1.3 تُطبّق هذه الشروط والأحكام العامة اعتباراً من وقت قبول أمر الشراء.
+
+2. تقديم الطلبات
+2.1 يلتزم المورّد بإشعار الشركة باستلام وقبول أمر الشراء هذا خلال سبعة (7) أيام من تاريخ الاستلام، وإلا ستعتبر {{company_name_ar}} أن أمر الشراء هذا قد قُبل من قِبل المورّد.
+2.2 قبل استلام {{company_name_ar}} لإشعار القبول من المورّد، يحق لـ {{company_name_ar}} — بموجب إشعار خطي إلى المورّد — إلغاء الطلب بأثر فوري ودون أي تكلفة تتحملها الشركة.
+
+3. الأسعار والدفع والفوترة
+3.1 أسعار هذا الطلب ثابتة ولا يمكن تغييرها.
+3.2 يخضع مبلغ أمر الشراء هذا للتغيير في حال حدوث أي تعديلات؛ ويتم تأكيد التغيير في الأسعار — إن وُجد — بموجب تعديل على أمر الشراء قبل إصدار الفاتورة.
+3.3 تُوجّه جميع الفواتير الأصلية مباشرة إلى {{company_name_ar}}، وإلا فلن تُسدد المستحقات وسيتحمل المورّد مسؤولية التأخير في الدفع.
+3.4 يجب على المورّد توضيح رقم أمر الشراء وتاريخه بشكل واضح على الفواتير وإشعارات التسليم أو أي مستندات أخرى ذات صلة.
+
+4. التسليم
+4.1 في حال عدم جاهزية المواد أو الخدمات في أو قبل التاريخ المحدد في أمر الشراء هذا، يحق لـ {{company_name_ar}} إلغاء أمر الشراء.
+4.2 في حال التسليم المبكر، يجب على المورّد إبلاغ {{company_name_ar}} بموجب إشعار خطي مسبق.
+4.3 يتخذ المورّد جميع الخطوات اللازمة لتجنب أو الحد من أي تأخير.
+
+5. القبول
+5.1 في حال عدم مطابقة التوريد للطلب، تحتفظ {{company_name_ar}} بالحق في رفض تسلم المنتجات، كلياً أو جزئياً، وذلك بموجب إشعار يُوجّه إلى المورّد بشأن عدم المطابقة.
+5.2 يلتزم المورّد، وعلى نفقته الخاصة وخلال سبعة (7) أيام من تاريخ إشعار الرفض الصادر عن {{company_name_ar}}، باسترداد أي منتجات مرفوضة.
+5.3 لا يحق للمورّد المطالبة بأي مقابل مالي عن أي منتج أو خدمة مرفوضة.
+
+6. السرية
+6.1 تُعدّ أي مخططات أو رسومات أو مستندات أو معلومات أخرى تقدمها {{company_name_ar}} ملكاً لها، ولا يجوز الإفصاح عنها لأطراف ثالثة أو استخدامها لأي غرض آخر غير تنفيذ أمر الشراء هذا.
+6.2 يلتزم المورّد بالحفاظ على السرية التامة فيما يتعلق بكل ما يخص أمر الشراء هذا، بما في ذلك الأسعار المذكورة فيه.
+
+7. القوة القاهرة
+7.1 تشمل القوة القاهرة — على سبيل المثال لا الحصر — الأحداث أو الظروف الاستثنائية التي تخرج عن سيطرة الأطراف، طالما استمرت الحالات التالية: (أ) الحرب، أو الأعمال العدائية (سواء أُعلنت الحرب أم لم تُعلن)، أو الغزو، أو أعمال الأعداء الأجانب داخل المملكة. (ب) التمرد، أو الإرهاب، أو الثورة، أو العصيان، أو الاستيلاء العسكري أو غير المشروع على السلطة، أو الحرب الأهلية داخل المملكة. (ج) أعمال الشغب، أو الاضطرابات، أو الفوضى، أو الإضراب، أو الإغلاق من قِبل أشخاص غير موظفي المورّد أو موظفي المقاولين من الباطن. (د) الكوارث الطبيعية مثل الزلازل، أو الأعاصير، أو التيفون، أو النشاط البركاني.
+
+8. إنهاء العقد
+8.1 يحق لـ {{company_name_ar}} إنهاء الاتفاقية كلياً أو جزئياً بموجب إشعار خطي إلى المورّد، وبأثر فوري، للأسباب التالية: (أ) إذا أخفق المورّد في الوفاء بالتزاماته تجاه {{company_name_ar}} أو فشل في تنفيذها في الوقت المحدد أو بشكل كامل أو بالصورة المناسبة. (ب) إذا أُعلن إفلاس المورّد، أو تقدم بطلب لوقف المدفوعات، أو تمت تصفية أعماله، أو بدا أنه معسر مالياً. (ج) إذا استمرت حالة القوة القاهرة لأكثر من شهر (1) واحد.
+
+9. الفحص والمعاينة
+9.1 يحق لـ {{company_name_ar}} الترتيب لإجراء أي فحوصات على المنتجات أو الخدمات المزمع تسليمها، ويجوز لها لهذا الغرض دخول المقرات التي تُصنّع فيها المنتجات أو تُقدّم فيها الخدمات بعد تقديم إشعار خطي مسبق خلال مدة معقولة.`;
+const defaultEnglishPurchaseTerms=`1. General:
+1.1 The term "supply", "supplier" or "supplies" refer to all orders placed by {{company_name_en}} whether purchase of materials, rental of goods or services.
+1.2 The latest released purchase order revision shall supersede all previous revisions unless otherwise noted.
+1.3 These general terms and conditions shall apply at the time of acceptance of purchase order.
+
+2. Ordering:
+2.1 Supplier shall acknowledge receipt and acceptance of this purchase order within seven days of receipt, otherwise, {{company_name_en}} will consider that this purchase order is accepted by supplier.
+2.2 Prior to {{company_name_en}} receiving acknowledgement of order from supplier, {{company_name_en}} may, upon a written notice to the supplier, cancel the order with immediate effect and at no cost to {{company_name_en}}.
+
+3. Prices, Payment and Invoicing:
+3.1 The prices of this order are fixed and cannot change.
+3.2 This purchase order amount is subject to change in case of any variation. Change in prices, if any, will be confirmed by a revision to the purchase order prior to invoicing.
+3.3 All original invoices shall be addressed directly to {{company_name_en}}, if not the payment will not be paid and supplier will be responsible for delay in payment.
+3.4 Supplier shall indicate clearly our purchase order number and purchase order date on invoices, delivery notes or any other related documents.
+
+4. Delivery:
+4.1 In case the materials/services is not ready on or before date specified in this purchase order, {{company_name_en}} will have the right to cancel this purchase order.
+4.2 For early delivery supplier shall inform {{company_name_en}} with prior written notice.
+4.3 The supplier shall take all necessary steps to avoid or limit any delays.
+
+5. Acceptance:
+5.1 In the event of non-conformity with the order, {{company_name_en}} reserve the right to reject delivery of products, in whole or in parts, upon a notice to the supplier of such non-conformity.
+5.2 The supplier shall at his own expenses, and within seven days of {{company_name_en}} notice of rejection, to collect any rejected products by {{company_name_en}}.
+5.3 The supplier may not charge for any rejected product or services.
+
+6. Confidentiality:
+6.1 Any plans, drawings, documents or any other information provided by {{company_name_en}}, are the property of {{company_name_en}} and may not be communicated to third parties nor used for any purpose other than for the performance of this purchase order.
+6.2 The Supplier shall observe secrecy with regard to everything relating to this purchase order including the prices stated in this order.
+
+7. Force Majeure:
+7.1 Force Majeure may include, but is not limited to, exceptional events or circumstances of the kind listed below, so long as following conditions: (a) war, hostilities (whether war be declared or not), invasion or acts of foreign enemies within the Kingdom. (b) rebellion, terrorism, revolution, insurrection, military or usurped power, or civil war, than the Kingdom. (c) riot, commotion, disorder, strike or lockout by persons other than the Supplier's personnel and other employees of the supplier/contractor/subcontractors. (d) natural catastrophes such as earthquake, hurricane, typhoon or volcanic activity.
+
+8. Termination:
+8.1 {{company_name_en}} may terminate the Agreement in whole or in part by written notice to the supplier, with immediate effect, for cause: a) If the Supplier fails to meet its obligations to {{company_name_en}} or fails to meet them in good time, completely or in an appropriate fashion; b) If the Supplier is declared bankrupt, applies for the suspension of payments, is wound up or otherwise appears to be insolvent; c) If the force majeure remains in existence for longer than 1 (one) month;
+
+9. Inspection:
+9.1 {{company_name_en}} may arrange for the performance of any checks on the products or services to be delivered, and may for this purpose enter the premises where the products are being manufactured or the services are being rendered upon reasonable prior notification in writing.`;
+const purchaseSettingNames=["poTextAr","poTextEn","poSignerAr","poRoleAr","poSignerEn","poRoleEn"];
+function purchaseSettings(record){
+ const saved=record.purchaseTerms||{};
+ return {...saved,poTextAr:String(saved.poTextAr||"").trim()||defaultArabicPurchaseTerms,poTextEn:String(saved.poTextEn||"").trim()||defaultEnglishPurchaseTerms};
+}
+function readPurchaseSettings(form){
+ const fields=Object.fromEntries(purchaseSettingNames.map(key=>[key,form.elements[key].value.trim()]));
+ for(const key of ["poTextAr","poTextEn"]){
+  if(fields[key])continue;
+  $("poSettings").open=true;
+  form.elements[key].focus();
+  throw Error("أدخل نص الشروط باللغتين أو استعد القالب الافتراضي.");
+ }
+ // Only persist overrides so new companies and standard orders share the defaults.
+ if(fields.poTextAr===defaultArabicPurchaseTerms)delete fields.poTextAr;
+ if(fields.poTextEn===defaultEnglishPurchaseTerms)delete fields.poTextEn;
+ return fields;
+}
+function poCompanyName(record,lang){
+ const ar=record.name_ar||record.name,en=record.name_en;
+ return (lang==="en"?en||ar:ar||en)|| (lang==="en"?"The Company":"المنشأة");
+}
+function poTextHtml(text,record){
+ // Treat all clauses and substitutions as plain text, including in imported backups.
+ const pattern=/\{\{\s*company(?:_name_|\.name_)(ar|en)\s*\}\}/g;
+ return text.split(pattern).map((value,index)=>index%2?"<bdi>"+esc(poCompanyName(record,value))+"</bdi>":esc(value)).join("");
+}
+function poClauses(text,record){
+ return text.split(/\r?\n/).map(row=>row.trim()).filter(Boolean).map(row=>{
+  const clause=/^(\d+(?:\.\d+)+)\s+(.+)$/.exec(row);
+  if(clause)return '<div class="po-clause"><bdi dir="ltr">'+clause[1]+'</bdi> '+poTextHtml(clause[2],record)+'</div>';
+  const heading=/^\d+[.)]\s+/.test(row);
+  return '<div class="'+(heading?"po-heading":"po-clause")+'">'+poTextHtml(row,record)+'</div>';
+ }).join("");
+}
+function poLogo(record){
+ return /^data:image\/(png|jpeg|webp);base64,/i.test(record.logo||"")?'<img alt="" src="'+esc(record.logo)+'">':"";
+}
+function poAddress(address={},english=false){
+ const prefixes=english?["","","","Building ","Postal code ","Additional no. "]:["","","","مبنى ","الرمز البريدي ","الرقم الإضافي "];
+ return addressFields.map((key,i)=>address?.[key]&&prefixes[i]+address[key]).filter(Boolean).join(english?", ":"، ");
+}
+function poIdentity(record,english){
+ const registration=record.registration||record.cr_no||record.cr,vat=record.vat||record.vat_no;
+ return [registration&&(english?"CR ":"س.ت ")+registration,vat&&(english?"VAT No. ":"الرقم الضريبي ")+vat].filter(Boolean).join(" · ");
+}
+function poSignatures(record,lang,sale=false){
+ const settings=purchaseSettings(record),en=lang==="en",name=poCompanyName(record,lang);
+ const signer=(en?settings.poSignerEn:settings.poSignerAr)||settings.poSignerAr;
+ const role=(en?settings.poRoleEn:settings.poRoleAr)||settings.poRoleAr;
+ return `<div class="po-signatures">
+    <div><strong>${en?"First party · Company approval":"الطرف الأول · اعتماد الشركة"}</strong>
+     <bdi>${esc([signer,role].filter(Boolean).join(" · ")||name)}</bdi>
+     <div class="po-space">${en?"Authorized signature and company stamp":"توقيع المعتمد وختم الشركة"}</div></div>
+    <div><strong>${sale?(en?"Second party · Customer acceptance":"الطرف الثاني · موافقة العميل"):en?"Second party · Supplier acceptance and acknowledgement":"الطرف الثاني · قبول وإقرار المورّد"}</strong>
+     <div class="po-space">${sale?(en?"Customer signature and stamp":"توقيع العميل وختمه"):en?"Supplier signature and stamp":"توقيع المورد وختمه"}</div></div>
+   </div>`;
+}
+function purchaseTermsPage(record,lang,number){
+ const settings=purchaseSettings(record),en=lang==="en",text=en?settings.poTextEn:settings.poTextAr;
+ const name=poCompanyName(record,lang),title=en?"General Terms and Conditions":"الشروط والأحكام العامة";
+ const address=poAddress(record.nationalAddress,en);
+ const official=[name,poIdentity(record,en),address,record.phone].filter(Boolean).map(value=>"<bdi>"+esc(value)+"</bdi>").join(" · ");
+ return `<section class="po-terms" dir="${en?"ltr":"rtl"}" lang="${lang}" aria-label="${title}">
+  <div class="po-banner">${poLogo(record)}<div class="po-brand"><strong><bdi>${esc(name)}</bdi></strong></div>
+   <div class="po-id"><span>${en?"Purchase Order":"أمر شراء"}</span><bdi dir="ltr">${esc(number)}</bdi></div></div>
+  <div class="po-title" role="heading" aria-level="2">${title}</div>
+  <div class="po-clauses">${poClauses(text,record)}</div>
+  <div class="po-end">
+   ${poSignatures(record,lang)}
+   <div class="po-official">${official}</div>
+  </div>
+ </section>`;
+}
+function poLanguageFor(requested){
+ return (requested||document.documentElement.lang)==="en"?"en":"ar";
+}
+function renderPoSection(requested=$("poLanguage").value){
+ const purchase=tradeSide()==="purchase",language=$("poLanguage");
+ $("poSection").hidden=!purchase;
+ language.disabled=!purchase;
+ const preview=$("poLive");
+ preview.hidden=!purchase||!$("poDisclosure").open;
+ if(!purchase){preview.replaceChildren();return;}
+ language.value=poLanguageFor(requested);
+ if(!preview.hidden)preview.innerHTML=purchaseTermsPage(state.company,language.value,$("tradeDraft").elements.number.value);
+}
+$("poDisclosure").ontoggle=()=>renderPoSection();
+$("poLanguage").onchange=()=>renderPoSection();
+function initPurchaseSettings(){
+ const settings=purchaseSettings(state.company);
+ for(const key of purchaseSettingNames)company.elements[key].value=settings[key]||"";
+ for(const [suffix,template] of [["Ar",defaultArabicPurchaseTerms],["En",defaultEnglishPurchaseTerms]]){
+  $("poReset"+suffix).onclick=()=>{
+   const field=company.elements["poText"+suffix];
+   if(field.value!==template&&confirmLocalized("استعادة النص الافتراضي لهذه اللغة بدلًا من النص الحالي؟"))field.value=template;
+  };
+ }
+}
+initPurchaseSettings();
 function tradeDocumentLabels(kind,company){
  const activity=companyActivity(company);
  const project=activity==="CONTRACTING"?"المشروع":(["COMMERCIAL","INDUSTRIAL"].includes(activity)?"المستودع / الفرع":"اسم المشروع / الموقع");
@@ -6582,40 +7717,125 @@ function tradeDocumentLabels(kind,company){
   signatures:["اعتماد المنشأة","موافقة العميل والختم"]
  };
 }
-function tradeDocumentHtml(quote,customer,company){
- const labels=tradeDocumentLabels(quote.kind,company);
- const due=quote.kind==="purchase"?quote.expectedDelivery:quote.validUntil;
- const project=quote.project||quote.center;
- const {base,vat,total}=quoteTotals(quote.amount),address=customer.nationalAddress||{};
- const issuer=company.name||"شركة المفاهيم المتقدمة للمقاولات";
- const logo=company.logo?.startsWith("data:image/")?'<img alt="" src="'+esc(company.logo)+'">':"";
- const location=[address.city,address.district,address.street,address.building&&"مبنى "+address.building,address.postal&&"الرمز البريدي "+address.postal,address.additional&&"الرقم الإضافي "+address.additional].filter(Boolean).join("، ");
- const phone=customer.phone||(customer.mobile||customer.contactPhone);
- const identity=[company.registration&&"س.ت "+company.registration,company.vat&&"الرقم الضريبي "+company.vat].filter(Boolean).join(" · ");
- const lines=quoteItems(quote).map((item,index)=>`<tr class="quote-item">
-  <td>${index+1}</td><td><div>${esc(item.description)}</div>${item.notes?"<small>"+esc(item.notes)+"</small>":""}</td>
-  <td>${esc(item.unit)}</td><td><bdi>${esc(item.quantity)}</bdi></td>
-  <td>${money(item.rate)}</td><td>${money(item.amount)}</td></tr>`).join("");
- return `<div class="quote-head">${logo}<div><h2>${esc(issuer)}</h2><small>${esc(company.name_en)}</small><div>${esc(identity)}</div></div>
- <div class="quote-reference"><h1>${labels.title}</h1><small lang="en">${labels.english}</small><bdi>${esc(quote.number)}</bdi></div></div>
- <div class="quote-meta"><div>${labels.date} <bdi>${esc(quote.date)}</bdi></div><div>${labels.due} <bdi>${esc(due||"—")}</bdi></div>
- ${project?"<div>"+labels.project+" <b>"+esc(project)+"</b></div>":""}</div>
- <div class="quote-client"><small>${labels.party}</small><strong>${esc(customer.name)}</strong>الرقم الضريبي <bdi>${esc(customer.vat||quote.vat)}</bdi>
- ${location?"<div>العنوان الوطني · "+esc(location)+"</div>":""}
- ${phone?'<div>رقم التواصل <bdi dir="ltr">'+esc(phone)+'</bdi></div>':""}</div>
- <table class="quote-items" dir="rtl"><colgroup><col style="width:5%"><col style="width:35%"><col style="width:10%"><col style="width:10%"><col style="width:19%"><col style="width:21%"></colgroup>
- <thead><tr><th>م</th><th>البيان / الوصف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة (ر.س)</th><th>المبلغ قبل الضريبة (ر.س)</th></tr></thead>
- <tbody>${lines}</tbody></table>
- <table class="quote-totals"><tbody><tr><td>المبلغ الأساسي</td><td>${money(base)}</td></tr><tr><td>ضريبة القيمة المضافة 15%</td><td>${money(vat)}</td></tr><tr><td>الإجمالي شامل الضريبة</td><td>${money(total)}</td></tr></tbody></table>
- <div class="quote-terms"><strong>${labels.terms}</strong><div>${esc(quote.terms||quote.notes||"—")}</div></div>
- <div class="quote-sign">${labels.signatures.map(label=>"<div>"+label+"</div>").join("")}</div>
- <div class="quote-foot"><small>${esc(issuer)} · جميع المبالغ بالريال السعودي</small></div>`;
+function tradeDocumentHtml(order,supplier,company,lang="ar"){
+ const sale=order.kind==="sale";
+ const en=lang==="en",t=(ar,english)=>en?english:ar;
+ const layout=purchaseLayout(company,sale?"auto":order.poMode,en);
+ const {subtotal,discount,vat,total,rows}=purchaseAmounts(order);
+ const issuer=poCompanyName(company,lang),dir=en?"ltr":"rtl";
+ const nameAr=company.name_ar||company.name,nameEn=company.name_en;
+ const brand=(name,direction,detail)=>`<div dir="${direction}"><strong>${esc(name)}</strong>${detail?"<small>"+esc(detail)+"</small>":""}</div>`;
+ const line=(label,value,ltr=false)=>value?`<div class="po-field"><dt>${label}</dt><dd><bdi${ltr?' dir="ltr"':''}>${esc(value)}</bdi></dd></div>`:"";
+ const panel=(title,body)=>body?`<div class="po-box"><div class="po-strip">${title}</div><dl>${body}</dl></div>`:"";
+ const link=order.project||order.center,costCode=!sale&&order.poRouting||(link!==order.center?order.center:"");
+ const supplierData=
+  line(t("الاسم","Name"),en&&supplier.name_en?supplier.name_en:supplier.name)+
+  line(t("العنوان","Address"),poAddress(supplier.nationalAddress,en)||supplier.address)+
+  line(t("عناية","Attention"),sale?order.quoteAttention||supplier.attention:supplier.attention)+
+  line(t("الجوال / الهاتف","Mobile / Tel."),supplier.phone||supplier.mobile||supplier.contactPhone,true)+
+  line(t("البريد الإلكتروني","Email"),supplier.email,true)+
+  (sale?line(t("كود العميل","Customer code"),supplier.customerCode):line(t("كود المورد","Supplier code"),supplier.supplierCode||supplier.code))+
+  line(layout.location,link);
+ const references=sale?
+  line(t("رقم العرض","Quotation no."),order.number,true)+line(t("الإصدار","Revision"),order.quoteRevision||"00",true)+
+  line(t("تاريخ العرض","Quotation date"),order.date,true)+line(t("صالح حتى","Valid until"),order.validUntil,true)+
+  line(t("مرجع طلب العميل","Customer request"),order.requestRef)+line(t("الرقم الضريبي للعميل","Customer VAT no."),supplier.vat||order.vat,true):
+  line(t("رقم أمر الشراء","P.O. Number"),order.number,true)+line(t("الإصدار","Revision"),order.revision||"00",true)+
+  line(t("تاريخ الأمر","P.O. Date"),order.date,true)+line(t("مرجع عرض السعر","Quotation ref."),order.quotationRef)+
+  line(t("تاريخ العرض","Quotation date"),order.quotationDate,true)+line(layout.code,costCode)+
+  line(t("الرقم الضريبي للمورد","Supplier VAT no."),supplier.vat||order.vat,true);
+ const scope=(sale?order.quoteScope:layout.scope&&order.poScope)||order.memo||rows[0]?.description;
+ const scopeInfo=sale?line(t("الهاتف","Phone"),company.phone,true)+line(t("البريد الإلكتروني","Email"),company.email,true):layout.scope?line(t("المراجع الفنية","References"),order.technicalRefs)+line(t("جوال الموقع","Site contact MOB"),order.siteMobile,true):"";
+ const execution=order.terms||order.notes;
+ const notes=sale?[order.memo!==scope&&order.memo].filter(Boolean):[order.memo!==scope&&order.memo,en&&execution==="يُرجى إرفاق سند التسليم عند التوريد."?"Please attach the delivery note upon delivery.":execution].filter(Boolean);
+ const acknowledgement=sale?t("يُرجى توقيع العرض وختمه وإعادته إلى ","Please sign, stamp and return this quotation to "):t("يلتزم المورّد بإشعار واستلام وقبول أمر الشراء هذا عبر التوقيع والختم على جميع صفحات أمر الشراء وإعادته إلى ","The supplier shall acknowledge receipt and acceptance of this purchase order by signing and stamping all pages and returning them to ");
+ const currency=t("ر.س","SAR");
+ const summary=[line(t("قبل الضريبة","Subtotal"),money(subtotal),true),line(t("الخصومات","Discounts"),money(discount),true),line(t("الضريبة 15%","VAT 15%"),money(vat),true)].join("");
+ const specific=sale?panel(t("الشروط التجارية","Commercial Terms"),
+  line(t("شروط الدفع","Payment terms"),order.paymentTerms)+line(t("الضمان","Warranty"),order.warranty)+
+  line(t("شروط العرض","Offer conditions"),execution)):panel(t("الشروط الخاصة","Specific Terms and Conditions"),
+  line(t("شروط الدفع","Payment terms"),order.paymentTerms)+line(t("تاريخ التسليم","Delivery date"),order.expectedDelivery,true)+
+  line(t("مدة التسليم","Delivery period"),order.deliveryPeriod)+line(t("غرامة التأخير","Delay penalty"),order.delayPenalty)+line(t("الضمان","Warranty"),order.warranty));
+ const delivery=sale?panel(t("التنفيذ والتسليم","Execution and Delivery"),
+  line(t("المدة","Lead time"),order.deliveryPeriod)+line(t("مكان التسليم","Delivery site"),order.deliverySite)):
+  panel(t("شروط التسليم","Delivery Terms"),
+  line(t("الموقع","Location"),order.deliverySite)+line(t("العنوان","Address"),order.deliveryAddress)+line(t("الشحن والتفريغ","Shipping and unloading"),order.shippingTerms));
+ return `<div class="po-order" lang="${lang}" dir="${dir}">
+  <div class="po-letterhead" dir="ltr">
+   ${brand(nameEn||(!nameAr?issuer:""),"ltr",poIdentity(company,true))}
+   ${poLogo(company)}
+   ${brand(nameAr||(!nameEn?issuer:""),"rtl",poIdentity(company,false))}
+  </div>
+  <div class="po-frame">
+   <div class="po-record">
+    <h1>${sale?t("عرض سعر","Quotation"):t("أمر شراء","Purchase Order")}</h1>
+    <div class="po-sides">
+     <div><h3>${sale?t("مقدّم إلى العميل","Prepared for"):t("الشراء من","Purchase From")}:</h3><dl>${supplierData}</dl></div>
+     <dl class="po-ref">${references}</dl>
+    </div>
+   </div>
+   <div class="po-brief">
+    <div class="po-work">
+     <div class="po-strip">${sale?t("موضوع العرض ونطاقه","Quotation scope"):layout.scope?t("نطاق العمل","Scope of Work"):t("نطاق التوريد","Scope of Supply")}</div>
+     <div class="po-statement" dir="auto">${esc(scope)}</div>
+     <div class="po-in-words"><b>${t("المبلغ كتابةً","Amount in words")} · ${currency}</b> ${esc(progressWords(total,!en))}</div>
+     ${scopeInfo?"<dl>"+scopeInfo+"</dl>":""}
+    </div>
+    <div class="po-final">
+     <div class="po-strip">${sale?t("إجمالي عرض السعر","Quotation total"):t("القيمة الإجمالية للأمر","Total PO Amount")}</div>
+     <div class="po-net"><bdi dir="ltr">${money(total)}</bdi> <small>${currency}</small></div>
+     <dl>${summary}</dl>
+     <div class="po-note"><b>${sale?t("ملاحظات العرض","Offer notes"):t("ملاحظات التنفيذ","Notes")}:</b>
+      ${notes.map(note=>'<div dir="auto">'+esc(note)+'</div>').join("")}
+      <div>${acknowledgement}<bdi>${esc(issuer)}</bdi>.</div>
+     </div>
+    </div>
+   </div>
+   ${specific||delivery?'<div class="po-conditions-grid">'+specific+delivery+'</div>':""}
+   ${poSignatures(company,lang,sale)}
+  </div>
+ </div>
+ ${purchaseQuantityPage(order,rows,{subtotal,discount,vat,total},lang)}
+ ${sale?"":purchaseTermsPage(company,lang,order.number)}`;
 }
+function purchaseQuantityPage(order,rows,figures,lang){
+ const en=lang==="en",dir=en?"ltr":"rtl";
+ const headers=en?["No.","Description","Qty","Unit","Part Number","Unit Price","Amount"]:["م","الوصف","الكمية","الوحدة","رقم الصنف","سعر الوحدة","المبلغ"];
+ const title=order.kind==="sale"?(en?"Quotation Details":"تفاصيل عرض السعر"):(en?"Bill of Quantity":"جدول الكميات");
+ const body=rows.map((item,index)=>`<tr><td>${index+1}</td>
+   <td><div dir="auto">${esc(item.description)}</div>${item.notes?'<small dir="auto">'+esc(item.notes)+'</small>':""}</td>
+   <td><bdi dir="ltr">${esc(item.quantity)}</bdi></td><td>${esc(item.unit)}</td><td><bdi>${esc(item.itemCode||item.code||"")}</bdi></td>
+   <td><bdi dir="ltr">${money(item.rate)}</bdi></td><td><bdi dir="ltr">${money(item.amount)}</bdi></td></tr>`).join("");
+ const totals=[[en?"Total":"الإجمالي",figures.subtotal]];
+ if(figures.discount)totals.push([en?"Discounts":"الخصومات",figures.discount],[en?"After discount":"الإجمالي بعد الخصم",figures.subtotal-figures.discount]);
+ totals.push([en?"Value Added Tax (VAT) 15% SAR":"ضريبة القيمة المضافة 15% (ر.س)",figures.vat],[en?"Final Price":"السعر النهائي",figures.total]);
+ return `<div class="po-boq" lang="${lang}" dir="${dir}">
+  <div class="po-boq-ref"><bdi dir="ltr">${esc(order.number)}</bdi></div>
+  <div class="po-boq-title" role="heading" aria-level="2">${title}</div>
+  <table aria-label="${title}" dir="${dir}">
+   <colgroup>${[5,38,7,9,13,13,15].map(width=>'<col style="width:'+width+'%">').join("")}</colgroup>
+   <thead><tr>${headers.map(label=>"<th>"+label+"</th>").join("")}</tr></thead>
+   <tbody>${body}</tbody>
+   <tfoot>${totals.map(([label,value])=>'<tr><th colspan="6">'+label+'</th><td><bdi dir="ltr">'+money(value)+'</bdi></td></tr>').join("")}</tfoot>
+  </table>
+ </div>`;
+}
+
 function previewTradeDocument(quote){
  const sale=quote.kind==="sale",contact=scanDirectoryParty(quote.vat,sale);
  if(!contact)throw Error(sale?"راجع بيانات العميل.":"راجع بيانات المورد.");
- $("quoteTitle").textContent=sale?"معاينة عرض السعر":"معاينة أمر الشراء";
- $("quotationPage").innerHTML=tradeDocumentHtml(quote,contact,state.company);
+ $("quoteTitle").textContent=uiText(sale?"معاينة عرض السعر":"معاينة أمر الشراء");
+ const page=$("quotationPage"),picker=$("poPreviewLanguage");
+ function show(requested){
+  const lang=poLanguageFor(requested);
+  picker.value=lang;
+  page.lang=lang;
+  page.dir=lang==="en"?"ltr":"rtl";
+  page.innerHTML=tradeDocumentHtml(quote,contact,state.company,lang);
+  $("quotationDialog").scrollTop=0;
+ }
+ picker.onchange=()=>show(picker.value);
+ show((sale?quote.quoteLanguage:quote.poLanguage)||document.documentElement.lang);
  $("quotationDialog").showModal();
 }
 $("printQuotation").onclick=()=>{
@@ -6652,8 +7872,9 @@ function renderTrade(){
   button.onclick=()=>{
    for(const key of ["name","name_en","vat"])form.elements[key].value=item[key]||"";
    form.elements.phone.value=item.phone||item.mobile||item.contactPhone||"";
+   for(const key of [sale?"customerCode":"supplierCode","attention","email"])form.elements[key].value=item[key]||"";
    for(const key of addressFields)form.elements[key].value=item.nationalAddress?.[key]||"";
-   address.open=Boolean(item.nationalAddress||form.elements.phone.value);
+   address.open=Boolean(item.nationalAddress||form.elements.phone.value||item.attention||item.email||(sale?item.customerCode:item.supplierCode));
    form.elements.name.focus();
   };
   row.lastElementChild.append(button);
@@ -6687,12 +7908,15 @@ function renderTrade(){
  });
  const controls=$("tradeDraft").elements,labels=tradeDocumentLabels(tradeSide(),state.company);
  controls.date.closest("label").firstChild.textContent=labels.date;
- controls.project.closest("label").firstChild.textContent=labels.project+" (اختياري)";
+ if(sale){controls.project.closest("label").firstChild.textContent=labels.project+" (اختياري)";controls.project.placeholder=labels.project;}
  controls.validUntil.disabled=controls.validUntil.closest("label").hidden=!sale;
  controls.expectedDelivery.disabled=controls.expectedDelivery.closest("label").hidden=sale;
  $("quoteEditor").querySelector("legend").textContent="بنود "+(sale?"عرض السعر":"أمر الشراء");
  $("tradeTermsLabel").textContent=labels.terms;
+ setupPoEditor();
+ renderPoSection();
  controls.terms.placeholder=labels.hint;
+ controls.vat.closest("label").firstChild.textContent=uiText(sale?"العميل":"المورد");
  syncQuoteDate();
  if(!$("quoteRows").childElementCount)fillQuoteRows();
  if(editingOrder&&(!drafts.includes(editingOrder)||editingOrder.invoiceNumber))resetTradeDraft();
@@ -6707,6 +7931,10 @@ function tradeButton(label,callback,style=""){
 function resetTradeDraft(){
  const form=$("tradeDraft");
  editingOrder=null;form.reset();form.elements.date.value=todayInRiyadh();
+ $("poDisclosure").open=false;
+ $("poConditions").open=false;setupPoEditor();
+ if(tradeSide()==="sale")form.elements.quoteLanguage.value=poLanguageFor(document.documentElement.lang);
+ renderPoSection();
  if(tradeSide()==="purchase")form.elements.terms.value="يُرجى إرفاق سند التسليم عند التوريد.";
  $("quoteRows").replaceChildren();
  fillQuoteRows();
@@ -6717,8 +7945,10 @@ function resetTradeDraft(){
 function editTradeDraft(order){
  const form=$("tradeDraft");
  editingOrder=order;
+ renderPoSection(order.poLanguage||document.documentElement.lang);
  for(const name of ["number","vat","date","memo"])form.elements[name].value=order[name];
  for(const name of ["validUntil","expectedDelivery","project","terms"])form.elements[name].value=order[name]||(name==="terms"?order.notes:"")||"";
+ setupPoEditor(order);
  syncQuoteDate();
  fillQuoteRows(order);
  $("tradeCancelEdit").hidden=false;
@@ -6763,6 +7993,7 @@ function convertTradeDraft(order){
  field("base").value=centsText(order.amount);
  invoice.dataset.amountBasis="base";
  invoiceCategoryTaxAmounts("base");
+ smartImport();
  checkScan();
  activeOrder=order;
  refreshScanInbox();
@@ -6910,6 +8141,7 @@ $("tradeContact").onsubmit=action(event=>{
  const parties=(state.scanParties||[]).filter(item=>item!==old);
  const record={...old,kind,name,name_en,vat};
  const values=hrFormValues(form);
+ for(const key of [kind==="sale"?"customerCode":"supplierCode","attention","email"])record[key]=values[key]||"";
  record.phone=values.phone||"";
  const address=Object.fromEntries(addressFields.map(key=>[key,values[key]||""]));
  if(Object.values(address).some(Boolean))record.nationalAddress=address;
@@ -6919,9 +8151,11 @@ $("tradeContact").onsubmit=action(event=>{
 });
 $("tradeDraft").elements.date.value=today;
 $("tradeDraft").elements.date.addEventListener("input",refreshTradeNumber);
-$("tradeDraft").onsubmit=action(event=>{
- const form=event.currentTarget,fields=hrFormValues(form),kind=tradeSide();
+function collectTradeDraft(form){
+ const fields=hrFormValues(form),kind=tradeSide();
  fields.number=tradeNumber(kind,fields.date);
+ if(kind==="sale")delete fields.poLanguage;
+ if(kind==="purchase"&&fields.quotationDate&&!dateValid(fields.quotationDate))throw Error("راجع تاريخ عرض السعر.");
  const due=kind==="sale"?fields.validUntil:fields.expectedDelivery;
  if(due&&(!dateValid(due)||due<fields.date))throw Error("راجع "+tradeDocumentLabels(kind,state.company).due+"، يجب أن يوافق تاريخ المستند أو يليه.");
  const {items,total:subtotal}=updateQuoteRows(true);
@@ -6938,6 +8172,17 @@ $("tradeDraft").onsubmit=action(event=>{
  if(!total)throw Error("أدخل مبلغًا أكبر من صفر.");
  if(editingOrder&&(!availableTradeDrafts(state,kind).includes(editingOrder)||editingOrder.kind!==kind))throw Error("المسودة غير متاحة للتعديل.");
  if(drafts.some(item=>item!==editingOrder&&item.kind===kind&&item.id===id))throw Error("المرجع مستخدم.");
+ return {fields,kind,drafts,id,total};
+}
+$("quoteBeforeSave").onclick=action(()=>{
+ const form=$("tradeDraft");
+ if(tradeSide()!=="sale"||!form.reportValidity())return;
+ const {fields,kind,id,total}=collectTradeDraft(form);
+ previewTradeDocument({...fields,kind,id,amount:total});
+ if(!editingOrder||fields.number!==editingOrder.number)status(uiText("الرقم المعروض مبدئي حتى حفظ المسودة."));
+});
+$("tradeDraft").onsubmit=action(event=>{
+ const {fields,kind,drafts,id,total}=collectTradeDraft(event.currentTarget);
  const draft={...editingOrder,...fields,kind,id,amount:total,status:"draft"};
  save({...state,...documentSequenceUpdate(state,draft.number),tradeDrafts:editingOrder?drafts.map(item=>item===editingOrder?draft:item):[...drafts,draft]});
  resetTradeDraft();renderTrade();status("تم حفظ المسودة. "+draft.number);
@@ -7004,13 +8249,13 @@ function vatReturnPlan(data,period){
    const sale=doc.type.startsWith("sale"),category=invoiceVatCategory(doc,data.accounts);
    if(category==="outside"){if(amount(doc.vat||"0"))issues.push("ضريبة في معاملة غير خاضعة: "+doc.number);continue;}
    const sign=doc.type.endsWith("Credit")?-1:1;
-   const appliedNet=doc.type==="sale"?amount(doc.advanceAppliedNet||"0"):doc.type==="saleCredit"?amount(doc.creditAdvanceNet||"0"):0,appliedVat=doc.type==="sale"?amount(doc.advanceAppliedVat||"0"):doc.type==="saleCredit"?amount(doc.creditAdvanceVat||"0"):0;
+   const appliedNet=!doc.type.endsWith("Credit")?amount(doc.advanceAppliedNet||"0"):doc.type.endsWith("Credit")?amount(doc.creditAdvanceNet||"0"):0,appliedVat=!doc.type.endsWith("Credit")?amount(doc.advanceAppliedVat||"0"):doc.type.endsWith("Credit")?amount(doc.creditAdvanceVat||"0"):0;
    const base=sign*(amount(doc.total||"0")-amount(doc.vat||"0")-appliedNet);
    const tax=sign*(amount(doc.vat||"0")-appliedVat),taxes=taxLines(entry,matching);
    const output=sale||category==="reverse"?tax:0;
    const input=!sale?(doc.recover===undefined?taxes.input:doc.recover?tax:0):0;
    if(["zero","exempt","export","special"].includes(category)&&tax)issues.push("راجع مبلغ الضريبة للمعاملة: "+doc.number);
-   add(vatBoxNumber(sale,category),base,sign<0,output,input,doc.number||invoiceJournalNumber(entry));
+   add(vatBoxNumber(sale,category),base,sign<0||doc.debitIncrease,output,input,doc.number||invoiceJournalNumber(entry));
   }else if(entry.journalDoc?.rows?.length){
    for(const [index,row] of entry.journalDoc.rows.entries()){
     if(!row.tax||row.tax==="none"||!reportCenterMatch(entry,row,period.center))continue;
@@ -7955,6 +9200,7 @@ $("auditExport").onclick=()=>{
  const download=document.createElement("a");download.href=url;download.download="audit-log.csv";download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 renderLocalProfiles();
+initSmartInvoices();initSmartPrint();
 showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
 loadJournal();applyCompany();refresh();
@@ -9166,6 +10412,76 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("تقارير السنة المالية","Financial year reports");
  translations.set("قائمة الدخل التفصيلية (سنوية)","Detailed income statement (annual)");
  translations.set("قائمة المركز المالي التفصيلية (سنوية)","Detailed balance sheet (annual)");
+ translations.set("إعدادات المشتريات · الشروط والأحكام العامة","Purchasing settings · General Terms and Conditions");
+ translations.set("الشروط والأحكام العامة","General Terms and Conditions");
+ translations.set("لغة الطباعة","Print language");
+ translations.set("بيانات العرض","Quotation details");
+ translations.set("لغة العرض","Quotation language");
+ translations.set("مرجع طلب العميل","Customer request reference");
+ translations.set("نطاق العرض","Quotation scope");
+ translations.set("الأعمال أو التوريدات المشمولة في العرض","Work or supplies included in the quotation");
+ translations.set("الدفع والتسليم والضمان","Payment, delivery and warranty");
+ translations.set("مدة التنفيذ / التوريد","Work / supply period");
+ translations.set("مكان التسليم","Delivery location");
+ translations.set("الخصم (ر.س)","Discount (SAR)");
+ translations.set("صافي المبلغ قبل الضريبة","Net before VAT");
+ translations.set("إجمالي البنود","Line subtotal");
+ translations.set("ضريبة القيمة المضافة 15%","VAT 15%");
+ translations.set("الإجمالي شامل الضريبة","Total including VAT");
+ translations.set("معاينة عرض السعر","Preview quotation");
+ translations.set("صلاحية العرض حتى","Valid until");
+ translations.set("مرجع البند","Line reference");
+ translations.set("شروط العرض وملاحظاته","Quotation terms and notes");
+ translations.set("البريد الإلكتروني","Email");
+ translations.set("بيانات التواصل للفوترة","Billing contact details");
+ translations.set("كود العميل","Customer code");
+ translations.set("راجع بيانات العميل قبل المعاينة.","Check the customer details before previewing.");
+ translations.set("الرقم المعروض مبدئي حتى حفظ المسودة.","The displayed number is provisional until you save the draft.");
+ translations.set("بيانات المورّد لأوامر الشراء","Purchase order supplier details");
+ translations.set("كود المورّد","Supplier code");
+ translations.set("الشخص المسؤول","Attention");
+ translations.set("مراجع أمر الشراء والتوجيه المحاسبي","Order references and allocation");
+ translations.set("رقم الإصدار","Revision");
+ translations.set("مرجع عرض السعر","Quotation reference");
+ translations.set("تاريخ عرض السعر","Quotation date");
+ translations.set("طريقة عرض البنود","Line layout");
+ translations.set("تلقائي حسب النشاط","Automatic by activity");
+ translations.set("أصناف وكميات","Items and quantities");
+ translations.set("نطاق عمل ودفعات","Scope and payments");
+ translations.set("إجمالي الخصومات (ر.س)","Discounts (SAR)");
+ translations.set("نطاق العمل","Scope of work");
+ translations.set("المراجع الفنية","Technical references");
+ translations.set("جوال مسؤول الموقع","Site contact MOB");
+ translations.set("رمز التكلفة","Cost code");
+ translations.set("المستودع / الفرع المستلم","Receiving warehouse / branch");
+ translations.set("خط الإنتاج","Production line");
+ translations.set("الشروط الخاصة والتسليم","Specific and delivery terms");
+ translations.set("مدة التسليم","Delivery period");
+ translations.set("غرامة التأخير","Delay penalty");
+ translations.set("الضمان","Warranty");
+ translations.set("موقع التسليم","Delivery site");
+ translations.set("عنوان التسليم","Delivery address");
+ translations.set("شروط الشحن والتفريغ","Shipping and unloading terms");
+ translations.set("ملاحظات التنفيذ","Execution notes");
+ translations.set("بنود الأعمال / الدفعات","Work items / Payments");
+ translations.set("الأصناف والكميات","Items and quantities");
+ translations.set("يجب أن يكون الخصم أقل من إجمالي البنود.","The discount must be less than the subtotal.");
+ translations.set("راجع تاريخ عرض السعر.","Review the quotation date.");
+ translations.set("اسم المعتمد بالعربية","Approver name (Arabic)");
+ translations.set("صفة المعتمد بالعربية","Approver title (Arabic)");
+ translations.set("نص الشروط بالعربية","Arabic terms");
+ translations.set("اسم المعتمد بالإنجليزية","Approver name (English)");
+ translations.set("صفة المعتمد بالإنجليزية","Approver title (English)");
+ translations.set("نص الشروط بالإنجليزية","English terms");
+ translations.set("استعادة النص العربي الافتراضي","Restore default Arabic terms");
+ translations.set("استعادة النص الإنجليزي الافتراضي","Restore default English terms");
+ translations.set("عرض صفحة الشروط والتوقيعات","View terms and signatures");
+ translations.set("تُطبق الشروط عند المعاينة والطباعة لجميع أوامر شراء هذه المنشأة. اضغط «حفظ بيانات المنشأة» لاعتماد التعديلات.","These terms apply to previews and printing of all purchase orders for this company. Select Save company details to apply changes.");
+ translations.set("استعادة النص الافتراضي لهذه اللغة بدلًا من النص الحالي؟","Replace the current text for this language with the default template?");
+ translations.set("أدخل نص الشروط باللغتين أو استعد القالب الافتراضي.","Enter terms in both languages or restore the default template.");
+ translations.set("استخدم","Use");
+ translations.set("للاسم العربي و","for the Arabic name and");
+ translations.set("للاسم الإنجليزي. اكتب عنوان كل قسم في سطر مستقل ورقّم بنوده مثل 1.1.","for the English name. Place headings on their own lines and number clauses like 1.1.");
  const attributes = ["aria-label", "title", "placeholder", "alt", "label"];
  const originals = new WeakMap();
  const localeKey = "daftar.ui.language";
@@ -9235,7 +10551,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
   values.set(key,{source,shown});
   if (shown !== value) write(shown);
  }
- const ignored = "script,style,#quotationPage,#supplierDuplicateWarning,textarea,pre,code,[contenteditable]";
+ const ignored = "script,style,#quotationPage,#poLive,#supplierDuplicateWarning,textarea,pre,code,[contenteditable]";
  function renderText(node) {
   const parent = node.parentElement;
   if (!parent || parent.closest(ignored)) return;
@@ -9244,6 +10560,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
  }
  const rtlElements=new WeakSet();
  function renderAttributes(element) {
+  if(element.closest("#quotationPage,#poLive"))return;
   if(element!==document.documentElement&&element.getAttribute("dir")==="rtl")rtlElements.add(element);
   if(rtlElements.has(element))element.dir=language==="en"?"ltr":"rtl";
   if(element.matches("input[readonly][value=\"الريال السعودي (SAR)\"]"))element.value=language==="en"?"Saudi Riyal (SAR)":"الريال السعودي (SAR)";

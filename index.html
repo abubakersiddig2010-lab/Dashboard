@@ -294,13 +294,100 @@ html:not(:lang(en)) #accountForm [data-account-english-name],html:not(:lang(en))
 #invoiceFields #supplierDuplicateWarning[hidden]{display:none!important}
 #invoiceFields input[name="supplierNumber"][aria-invalid="true"]{border-color:#b42318;background:#fffafa}
 #approveInvoice:disabled{opacity:.55;cursor:not-allowed}
-#tradeReport tfoot td{background:#edf4f1;font-weight:bold}
-#tradeReport :is(td,th):nth-child(n+5){white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Customer and supplier statements */
+#partyStatement{margin-block-start:22px;min-width:0;--party-brand:#145746;--party-rule:#cfddd8}
+#trade.trade-ledger-only #partyStatement{margin-block-start:0}
+#partyToolbar{display:flex;align-items:end;flex-wrap:wrap;gap:10px;background:#f0f6f3;border:1px solid #d6e4dd;padding:14px;border-radius:11px;margin-block:10px 18px}
+#partyToolbar label{display:grid;gap:4px;min-width:0;flex:1 1 140px;margin:0}
+#partyToolbar label:first-child{flex:2 1 215px}
+#partyToolbar :is(input,select,button){margin:0;box-sizing:border-box;min-width:0;height:39px}
+#partyToolbar :is(input,select){background:white;width:100%}
+#partyToolbar .party-reversals{display:flex;align-items:center;flex:0 0 auto;gap:7px;min-height:39px;cursor:pointer;white-space:nowrap}
+#partyToolbar .party-reversals[hidden]{display:none}
+#partyToolbar #partyShowReversals{width:17px;height:17px;accent-color:#165846;cursor:pointer}
+#partyToolbar .party-actions{display:flex;flex-wrap:wrap;gap:7px;margin-inline-start:auto}
+#partyToolbar .party-actions button{color:#164c42;border:1px solid #abc8bb;background:#fff}
+#partyToolbar .party-actions button:hover{background:#dfeee7}
+#partyToolbar #partyPdf{color:#94352f;border-color:#e3c3bf}
+#partyToolbar #partyExcel{color:#0f6946;border-color:#9bc7b6}
+#partyStatus{margin:5px 0 12px;color:#993d2e;font-weight:bold}
+#partyStatement #tradeReport{color:#19372f;overflow:visible;max-height:none;background:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.party-header{display:flex;align-items:center;gap:14px;justify-content:space-between;border-bottom:2px solid var(--party-brand);padding-bottom:13px}
+.party-header img{width:68px;height:60px;object-fit:contain}
+.party-header .party-issuer{flex:1;min-width:0}
+.party-header :is(strong,small){display:block}
+.party-header strong{font-size:1.12em}
+.party-header small{font-size:.86em;margin-top:5px;color:#48635a}
+.party-heading{text-align:end;font-weight:bold;color:var(--party-brand);font-size:1.3em}
+.party-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 15px;padding:14px 0}
+.party-meta span{color:#466457}
+.party-meta strong{color:#112f28;margin-inline-start:6px}
+.party-meta bdi{font-variant-numeric:tabular-nums}
+.party-grid{overflow:auto;max-height:62vh;border:1px solid var(--party-rule);border-radius:8px}
+#tradeReport table{border-collapse:separate;border-spacing:0;width:100%;min-width:835px;table-layout:fixed;margin:0;background:white;font-size:13px}
+#tradeReport th,#tradeReport td{padding:9px 6px;white-space:normal;overflow-wrap:anywhere;text-align:start;position:static;border:0;border-inline-end:1px solid var(--party-rule);border-bottom:1px solid var(--party-rule)}
+#tradeReport th{background:#165845;color:#fff;position:sticky;top:0;z-index:1;font-weight:bold}
+#tradeReport tr>:last-child{border-inline-end:0}
+#tradeReport tbody tr:nth-child(odd){background:#f7faf8}
+#tradeReport tbody tr:last-child td{border-bottom:0}
+#tradeReport .party-opening td{font-weight:bold;background:#e7f2ed;color:#184d3c}
+#tradeReport td.party-numeric,#tradeReport th.party-numeric{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tradeReport td:last-child{font-weight:700}
+#tradeReport td:nth-child(4){white-space:pre-wrap}
+#tradeReport .party-comment{font-size:.84em;color:#5d6d67;margin:8px 0}
+#tradeReport .party-footer{break-inside:avoid;margin-top:16px}
+.party-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #9ebfb4;border-radius:9px;overflow:hidden;background:#f5f9f7}
+.party-summary>div{padding:6px 10px;min-width:0;font-size:.9em}
+.party-summary>div+div{border-inline-start:1px solid #cadaD4}
+.party-summary>div:last-child{background:#104e41;color:white}
+.party-summary bdi{display:block;font-size:1.15em;line-height:1.35;font-weight:700}
+.party-summary small{color:inherit;font-size:.91em;display:block;line-height:1.45}
+.party-approval{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:12%;text-align:center}
+.party-approval>div{border-top:1px solid #74877f;padding-top:6px}
+@media screen and (max-width:660px){
+ #partyToolbar .party-actions{margin:0;width:100%}
+ #partyToolbar .party-actions button{flex:auto;height:auto}
+ .party-header{flex-wrap:wrap}
+ .party-heading{width:100%;text-align:start}
+ .party-summary{grid-template-columns:1fr}
+ .party-summary>div+div{border-inline-start:0;border-top:1px solid #caddd4}
+}
+@page{
+ @top-left{content:""}
+ @top-center{content:""}
+ @top-right{content:""}
+}
+@page partySheet{size:A4 portrait;margin:12mm 10mm 14mm}
+@media print{
+ html:has(body.print-party),body.print-party{page:partySheet;margin:0!important;padding:0!important;min-height:0!important;overflow:visible!important;background:white!important;display:block!important}
+ body.print-party>:not(#companyWorkspace),body.print-party #companyWorkspace>:not(#trade),body.print-party #trade>:not(#partyStatement),body.print-party #partyStatement>:not(#tradeReport){display:none!important}
+ body.print-party :is(#companyWorkspace,#trade,#partyStatement,#tradeReport,.party-grid){display:block!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;max-width:none!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;border-radius:0!important}
+ body.print-party #tradeReport{font:10pt/1.4 Arial,Tahoma,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #tradeReport .party-header{break-after:avoid;break-inside:avoid;padding-bottom:3mm}
+ #tradeReport .party-meta{break-inside:avoid;break-after:avoid;padding:3mm 0}
+ #tradeReport .party-grid table{min-width:0;table-layout:fixed;width:100%;font-size:9pt}
+ #tradeReport .party-grid thead{display:table-header-group}
+ #tradeReport .party-grid tr{break-inside:avoid}
+ #tradeReport .party-grid :is(th,td){border:1px solid #bfcdc8;border-inline-start:0;border-top:0;padding:1.9mm .9mm;position:static}
+ #tradeReport .party-grid tr>:first-child{border-inline-start:1px solid #999}
+ #tradeReport .party-grid thead th{border-top:1px solid #999}
+ #tradeReport .party-grid :is(th,td).party-numeric{white-space:normal}
+ #tradeReport .party-opening{break-after:avoid}
+ body.print-party #tradeReport tbody tr:last-child td{border-bottom:1px solid #bfcdc8}
+ #tradeReport .party-footer{margin-top:3mm}
+ body.print-party #tradeReport .party-sheet,
+ body.print-party #tradeReport .party-sheet *{color:#111!important;background:white!important;border-color:#999!important;box-shadow:none!important}
+ #tradeReport .party-summary{width:78%;margin-inline:auto;border-radius:0;text-align:center}
+ #tradeReport .party-summary>div{padding:1.5mm 1mm;font-size:9pt}
+ #tradeReport .party-summary bdi{font-size:10pt;overflow-wrap:anywhere}
+ #tradeReport .party-summary small{font-size:8pt}
+ #tradeReport .party-summary>div:last-child{font-weight:bold}
+ .party-approval{margin-top:15mm}
+}
 #journalRows select:is([data-field=supplierVat],[data-field=customerVat]){display:block;width:100%;margin-top:3px;font-size:.8rem}
 .trade-ledger-only #quoteTargetLabel{display:none!important}
 #quoteTargetLabel{display:flex;gap:10px;align-items:center;margin-block:12px;width:fit-content;color:#1f4e44}
 #quoteTargetLabel select{min-height:34px;padding:4px 10px;font-size:.87rem}
-#tradeReport tfoot td{background:#eaf3ef;font-weight:bold}
 #tradeDrafts tr td:nth-child(4){white-space:pre-line;min-width:145px;max-width:280px;overflow-wrap:anywhere}
 #tradeDrafts tr td:nth-child(n+5){font-variant-numeric:tabular-nums}
 #tradeAddress{flex:1 0 100%;margin:4px 0;border:1px solid #d5e3dd;border-radius:8px;background:#fafcfb}
@@ -965,6 +1052,12 @@ body.company-entry{display:block;background:#eaf2ed}
 <section id="settings" hidden>
 <h2>المنشآت والفروع</h2>
 <form autocomplete="off" id="companyForm" class="row"><label>اسم المنشأة<input name="name" required maxlength="160"></label><label>اسم المنشأة بالإنجليزية<input name="name_en" maxlength="160" lang="en" dir="ltr"></label><label>السجل التجاري<input name="registration" maxlength="30"></label><label>الرقم الضريبي<input name="vat" inputmode="numeric" pattern="[0-9]{15}" maxlength="15"></label><label>نشاط الشركة<select name="activity_type" id="companyActivity" required></select></label><label>العملة<input value="الريال السعودي (SAR)" readonly></label><label>شعار الشركة<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label><details id="companyFiscal"><summary>عنوان الفوترة · القالب الافتراضي · بيانات التحويل البنكي</summary><div class="tax-addresses"><label>المدينة<input id="businesscity" maxlength="100"></label><label>الحي<input id="businessdistrict" maxlength="100"></label><label>الشارع<input id="businessstreet" maxlength="160"></label><label>رقم المبنى<input id="businessbuilding" maxlength="4"></label><label>الرمز البريدي<input id="businesspostal" maxlength="5"></label><label>الرقم الإضافي<input id="businessadditional" maxlength="4"></label><label>القالب الافتراضي<select name="invoiceDefault"><option value="">تلقائي حسب النشاط</option><option value="standard">قياسية</option><option value="simple">مبسطة</option><option value="certificate">مستخلص</option></select></label><label>البنك<input name="bankName" maxlength="120"></label><label>المستفيد<input name="beneficiary" maxlength="150"></label><label>IBAN<input dir="ltr" name="iban" maxlength="42"></label></div></details>
+<details id="zakOwnership"><summary>نسب ملكية الشركاء للزكاة وضريبة الدخل</summary>
+ <div class="row">
+  <label>الشركاء السعوديون / الخليجيون (%)<input name="zakatLocal" id="companyZakLocal" type="number" min="0" max="100" step="0.01" dir="ltr" required></label>
+  <label>الشركاء الأجانب (%)<input name="zakatForeign" id="companyZakForeign" type="number" min="0" max="100" step="0.01" dir="ltr" required></label>
+ </div>
+</details>
 <details id="poSettings">
  <summary>إعدادات المشتريات · الشروط والأحكام العامة</summary>
  <p>استخدم <bdi dir="ltr">{{company_name_ar}}</bdi> للاسم العربي و<bdi dir="ltr">{{company_name_en}}</bdi> للاسم الإنجليزي. اكتب عنوان كل قسم في سطر مستقل ورقّم بنوده مثل 1.1.</p>
@@ -1131,7 +1224,90 @@ body.company-entry{display:block;background:#eaf2ed}
  <button type="button" id="quoteBeforeSave" hidden>معاينة عرض السعر</button>
  <button class="primary">حفظ المسودة</button><button type="button" id="tradeCancelEdit" hidden>إلغاء التعديل</button>
 </form><label id="quoteTargetLabel" hidden>التحويل إلى<select id="quoteTarget"><option value="sales">فاتورة مبيعات</option><option value="progress">مستخلص أعمال</option></select></label><div id="tradeDrafts"></div>
-<h3 id="tradeReportTitle">كشف حساب الطرف</h3><label>الطرف<select id="tradeReportParty"></select></label><div id="tradeReport"></div></section>
+<div id="partyStatement">
+ <h3 id="tradeReportTitle">كشف حساب الطرف</h3>
+ <form id="partyToolbar" class="row" autocomplete="off">
+  <label><span id="partyLabel">الطرف</span><select id="tradeReportParty"></select></label>
+  <label>من تاريخ<input type="date" id="partyFrom" dir="ltr"></label>
+  <label>إلى تاريخ<input type="date" id="partyTo" dir="ltr"></label>
+  <label class="party-reversals" id="partyReversalLabel" hidden><input type="checkbox" id="partyShowReversals"><span>إظهار القيود المعكوسة</span></label>
+  <button type="submit" class="primary">عرض / تحديث</button>
+  <div class="party-actions">
+   <button type="button" id="partyPrint">طباعة كشف الحساب</button>
+   <button type="button" id="partyPdf">تصدير PDF</button>
+   <button type="button" id="partyExcel">تصدير Excel</button>
+  </div>
+ </form>
+ <p id="partyStatus" role="status" hidden></p>
+ <div id="tradeReport"></div>
+</div></section>
+<style>
+#zakatReport .report-controls{margin-block:10px 14px}
+#zakatReport .row label{flex:1 1 155px;min-width:0}
+#zakatReport :is(select,input){width:100%;box-sizing:border-box}
+#zakYear{max-width:135px}
+#zakSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:14px 0}
+#zakSummary>div{border:1px solid #d6e4dd;padding:12px 16px;border-radius:9px;background:#f4f9f6}
+#zakSummary bdi{display:block;font-weight:bold;font-size:1.35em;line-height:1.6;font-variant-numeric:tabular-nums}
+#zakSummary>div:last-child{color:white;background:#164e42}
+#zakReview{padding:10px 14px;border:1px solid #cadcd3;border-radius:8px}
+#zakReview summary{cursor:pointer;font-weight:bold}
+#zakNotice{display:block;color:#8a4315}
+#zakNotice:empty{display:none}
+#zakResults table{min-width:600px}
+#zakResults td:nth-child(2){color:#50635d;font-size:.93em}
+#zakResults :is(td,th):last-child{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+#zakResults .zak-total td{background:#edf5f1;color:#163f34;font-weight:bold}
+#zakResults h3{margin:18px 0 8px}
+@media print{
+ #zakatReport{page:zakatPage;padding:0!important;border:none!important;font:9pt/1.25 Arial,Tahoma,sans-serif}
+ #zakatReport h2{font-size:14pt;margin:0 0 1.5mm}
+ #zakatReport p{margin:1mm 0;font-size:9pt}
+ #zakatReport table{margin:0;table-layout:fixed}
+ #zakatReport :is(td,th):first-child{width:46%}
+ #zakatReport :is(td,th):last-child{width:21%}
+ #zakatReport .scroll{border:none;border-radius:0;margin:0;overflow:visible;max-height:none}
+ #zakatReport :is(th,td){font-size:9pt;padding:1.1mm 2mm;position:static}
+ #zakatReport h3{break-after:avoid;margin:3mm 0 1mm}
+ #zakatReport table{min-width:0}
+ #zakatReport tr,#zakSummary{break-inside:avoid}
+ #zakSummary>div{background:#fff!important;color:#111!important;padding:1.5mm 3mm;border:1px solid #aaa}
+ #zakSummary{grid-template-columns:repeat(3,1fr);margin:2mm 0}
+ #zakNotice{display:none}
+}
+</style>
+<style>@page zakatPage{size:A4 portrait;margin:10mm}</style>
+<section id="zakatReport" hidden>
+<h2>مخصص الزكاة الشرعية وضريبة الدخل</h2>
+<div class="row report-controls">
+ <strong id="zakCompany"></strong>
+ <label>السنة المالية<input id="zakYear" type="number" min="1900" max="9998" required></label>
+ <label>الشركاء السعوديون / الخليجيون (%)<input id="zakLocal" type="number" dir="ltr" min="0" max="100" step="0.01" required></label>
+ <label>الشركاء الأجانب (%)<input id="zakForeign" type="number" dir="ltr" min="0" max="100" step="0.01" required></label>
+ <label>معدل احتساب الزكاة<select id="zakRate"><option value="25000">2.5% · سنة هجرية</option><option value="25775" selected>2.5775% · سنة ميلادية (365 يومًا)</option></select></label>
+</div>
+<div class="row report-controls">
+ <label>مصاريف غير جائزة الحسم للزكاة<input id="zakAdd" type="number" min="0" step="0.01" value="0" dir="ltr"></label>
+ <label>مصاريف غير مقبولة ضريبيًا<input id="zakTaxAdd" type="number" min="0" step="0.01" value="0" dir="ltr"></label>
+ <button id="zakPrint">طباعة / حفظ PDF</button>
+ <button id="zakExport">تصدير إلى Excel / CSV</button>
+ <button class="primary" id="zakCreate">توليد قيد إثبات مخصص الزكاة / الضريبة</button>
+</div>
+<p class="muted" id="zakPeriod"></p>
+<output id="zakNotice" role="status"></output>
+<div id="zakSummary"></div>
+<details class="report-controls" id="zakReview"><summary>مراجعة الأرصدة المؤهلة وحسابات القيد</summary>
+ <p class="muted">اترك المبلغ فارغًا لاستخدام رصيد الدليل. أدخل الجزء المؤهل فقط عند اختلافه عن الرصيد المحاسبي.</p>
+ <div class="row" id="zakOverrides"></div>
+ <div class="row">
+  <label>حساب المصروف<select id="zakExpense"></select></label>
+  <label>حساب المخصص<select id="zakLiability"></select></label>
+  <label>مركز التكلفة<input id="zakCenter" list="costCenterOptions"></label>
+ </div>
+</details>
+<div id="zakResults"></div>
+<p class="muted">تقدير سنوي من القيود المرحلة. راجع أعمار القروض والمخصصات وأهلية الاستثمارات قبل اعتماد القيد.</p>
+</section>
 <section id="vatReport" hidden><h2>إقرار ضريبة القيمة المضافة</h2>
 <div class="row report-controls"><strong id="vatCompany"></strong><label>نوع الفترة<select id="vatCadence"><option value="1">شهرية</option><option value="3">ربع سنوية</option></select></label><label>شهر ضمن الفترة<input id="vatMonth" type="month"></label><label>مركز التكلفة / الفرع<select id="vatCenter"></select></label><button id="vatPrint">طباعة / PDF</button><button id="vatExport">تصدير إلى Excel (CSV)</button><button id="vatApprove" class="primary">اعتماد الإقرار وتوليد قيد التسوية</button></div>
 <p class="muted" id="vatPeriodLabel"></p><div id="vatResults"></div><div id="vatReconciliation"></div><output id="vatWarning" role="status"></output><p class="muted">تعتمد النتائج على القيود المرحلة. تُراجع تصحيحات وأرصدة الفترات السابقة (14 و15) في البوابة قبل تقديم الإقرار. اعتماد الفترة إجراء داخلي.</p></section>
@@ -2044,6 +2220,16 @@ function closePeriod(state,year){
 }
 const nextId=state=>Math.max(0,...state.entries.map(entry=>entry.id))+1;
 const $=id=>document.getElementById(id);
+// Keep the application title out of browser-generated print headers.
+let titleBeforePrint;
+window.addEventListener("beforeprint",()=>{
+ titleBeforePrint??=document.title;
+ document.title="\u200b";
+});
+window.addEventListener("afterprint",()=>{
+ if(titleBeforePrint!==undefined)document.title=titleBeforePrint;
+ titleBeforePrint=undefined;
+});
 let state=readCompanyState();
 const todayInRiyadh=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const today=todayInRiyadh();
@@ -2113,7 +2299,7 @@ function save(next,explicitAudit=[]){
 function addEntry(entry){
  save({...state,entries:[...state.entries,{...entry,id:nextId(state)}]});
 }
-const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"ميزان المراجعة والقوائم المالية",financialClosing:"إقفال السنة المالية",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشآت والفروع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",vatReport:"إقرار ضريبة القيمة المضافة",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
+const sections={invoice:"الفواتير",journal:"اليومية والتسويات",ledger:"الأستاذ والحسابات",reports:"ميزان المراجعة والقوائم المالية",financialClosing:"إقفال السنة المالية",costing:"التكاليف والربحية",analytics:"المحاسبة التحليلية",settings:"المنشآت والفروع",progress:"مستخلصات المبيعات",purchaseBills:"مستخلصات المشتريات",hrEmployees:"ملفات الموظفين",hrOrganization:"الهيكل التنظيمي",hrSalary:"هيكل الرواتب والبدلات",hrAccounting:"الربط المحاسبي للموارد البشرية",budgets:"الموازنات التقديرية",inventory:"المخزون والأصناف",trade:"الأطراف والطلبات",zakatReport:"مخصص الزكاة الشرعية وضريبة الدخل",vatReport:"إقرار ضريبة القيمة المضافة",commercialReport:"التقارير",hrAttendance:"الحضور والانصراف والإجازات",hrReports:"التقارير الإدارية",localPermissions:"إدارة المستخدمين والصلاحيات",depreciation:"تشغيل إهلاك الأصول الثابتة",auditLog:"سجل مراقبة العمليات"};
 let activeSection="invoice",ledgerPreviousSection="invoice";
 const sectionIcons={invoice:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6m-6 4h6",journal:"M5 4h14v16H5z M9 4v16m3-11h4m-4 4h4",ledger:"M4 6h16v14H4z M8 3v4m8-4v4M4 10h16m-11 4h6m-6 3h6",reports:"M4 4v16h16M8 16v-4m4 4V8m4 8V5",settings:"M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"};
 sectionIcons.progress="M5 3h10l4 4v14H5z M14 3v5h5m-11 4h8m-8 4h8";
@@ -2123,6 +2309,7 @@ sectionIcons.analytics=sectionIcons.ledger;
 sectionIcons.budgets=sectionIcons.reports;
 sectionIcons.inventory=sectionIcons.ledger;
 sectionIcons.trade=sectionIcons.invoice;sectionIcons.vatReport=sectionIcons.reports;sectionIcons.financialClosing=sectionIcons.settings;
+sectionIcons.zakatReport=sectionIcons.reports;
 sectionIcons.commercialReport=sectionIcons.reports;sectionIcons.hrAttendance=sectionIcons.settings;sectionIcons.hrReports=sectionIcons.reports;sectionIcons.localPermissions=sectionIcons.settings;sectionIcons.depreciation=sectionIcons.ledger;sectionIcons.auditLog=sectionIcons.reports;
 for(const id of ["hrEmployees","hrOrganization","hrSalary","hrAccounting"])sectionIcons[id]=sectionIcons.settings;
 for(const [id,label] of Object.entries(sections)){
@@ -3700,6 +3887,7 @@ function journalBalanceSummary(doc,postedEntry){
 function updateJournalBalance(){
  const balance=journalBalanceSummary(readJournal(),activeRecord()?.entry),indicator=$("journalBalance");
  const balanced=balance.complete&&balance.difference===0;
+ if(!indicator||!$("journalDebitTotal")||!$("journalCreditTotal")||!$("journalDifference")||!$("journalBalanceStatus"))return balance;
  indicator.dataset.state=balance.empty?"empty":balanced?"balanced":"unbalanced";
  $("journalDebitTotal").textContent=money(balance.debit);
  $("journalCreditTotal").textContent=money(balance.credit);
@@ -3776,8 +3964,29 @@ function clipboardRows(text,accounts){
   return row;
  });
 }
-const journal=$("journalForm");
-const journalFields=journal.elements;
+let journal,journalFields;
+const journalEmptyMessage="يرجى إضافة سطر واحد على الأقل للقيد قبل الحفظ";
+const journalErrorMessage="تعذّر إتمام العملية في شاشة قيود اليومية. أعد فتح الشاشة وحاول مرة أخرى.";
+function journalAvailable(){
+ return Boolean(journal?.isConnected&&journalFields&&journal.contains($("journalRows"))&&journal.contains($("journalHead"))&&journal.contains($("journalFields"))&&
+  ["date","memo","kind","flow","stock","voucherType","voucherCash","pettyTax","number"].every(name=>journalFields.namedItem(name)));
+}
+function journalErrorText(error){
+ if(error?.constructor===Error)return error.message;
+ console.error("Journal operation failed",error);
+ return journalErrorMessage;
+}
+function journalAction(callback){
+ return async event=>{
+  if(event?.type==="submit")event.preventDefault();
+  if(!journalAvailable()){
+   if($("status"))status(uiText(journalErrorMessage),true);
+   return;
+  }
+  try{await callback(event);}
+  catch(error){status(uiText(journalErrorText(error)),true);}
+ };
+}
 let journalId=null;
 let journalBaseline;
 let journalBasis;
@@ -3808,10 +4017,9 @@ function activeRecord(){
 const journalStatus=()=>activeRecord()?.status||"new";
 const journalLocked=()=>["posted","stopped"].includes(journalStatus());
 const blankJournal=()=>({date:today,memo:"",kind:"normal",flow:"",stock:"",voucherType:"",voucherCash:"",pettyTax:false,basis:journalSettings().basis,rows:[blankJournalRow()]});
-$("journalHead").innerHTML="<tr>"+Object.entries(journalColumns).map(([name,label])=>"<th scope='col' data-column='"+name+"'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
 let activeJournalAccountMenu=null;
 const journalAccountMenu=document.createElement("div");
-journalAccountMenu.id="journalAccountMenu";journalAccountMenu.className="journal-account-menu";journalAccountMenu.setAttribute("role","listbox");journalAccountMenu.hidden=true;document.body.append(journalAccountMenu);
+journalAccountMenu.id="journalAccountMenu";journalAccountMenu.className="journal-account-menu";journalAccountMenu.setAttribute("role","listbox");journalAccountMenu.hidden=true;
 function journalVoucherFields(){
  return {kind:journalFields.namedItem("kind").value,voucherType:journalFields.namedItem("voucherType").value,voucherCash:journalFields.namedItem("voucherCash").value,pettyTax:journalFields.namedItem("pettyTax").checked,reverseOf};
 }
@@ -3858,8 +4066,9 @@ function highlightJournalAccount(index,scroll=false){
 }
 function chooseJournalAccount(account){
  const current=activeJournalAccountMenu;
- if(!current)return;
+ if(!current||!account)return;
  const {search,control}=current;
+ if(!search.isConnected||!control.isConnected){closeJournalAccountMenu();return;}
  if(!journalAccountResults(control).some(item=>item.code===account.code)){closeJournalAccountMenu();return;}
  control.value=account.code;search.value=journalAccountLabel(account);search.title=search.value;search.setCustomValidity("");
  closeJournalAccountMenu();
@@ -3867,7 +4076,7 @@ function chooseJournalAccount(account){
  search.focus({preventScroll:true});
 }
 function openJournalAccountMenu(search,control,query=""){
- if(search.readOnly||search.matches(":disabled")||journalLocked())return;
+ if(!journalAvailable()||!search?.isConnected||!control?.isConnected||search.readOnly||search.matches(":disabled")||journalLocked())return;
  if(activeJournalAccountMenu?.search!==search)closeJournalAccountMenu();
  const results=journalAccountResults(control,query);
  activeJournalAccountMenu={search,control,query,results,index:-1};
@@ -3895,7 +4104,7 @@ function journalAccountChoices(search,control){
  }
 }
 function syncJournalAccountSearch(control,refreshChoices=false){
- const search=control.parentElement.querySelector("[data-account-search]");
+ const search=control?.parentElement?.querySelector("[data-account-search]");
  if(!search)return;
  const account=state.accounts.find(item=>item.code===control.value);
  search.value=journalAccountLabel(account)||control.value;
@@ -3940,18 +4149,12 @@ function journalAccountSearch(cell,control,label){
   }
  });
 }
-document.addEventListener("pointerdown",event=>{
- if(activeJournalAccountMenu&&event.target!==activeJournalAccountMenu.search&&!journalAccountMenu.contains(event.target))closeJournalAccountMenu();
-});
-document.addEventListener("focusin",event=>{
- if(activeJournalAccountMenu&&event.target!==activeJournalAccountMenu.search&&!journalAccountMenu.contains(event.target))closeJournalAccountMenu();
-});
-window.addEventListener("resize",positionJournalAccountMenu);
-document.addEventListener("scroll",event=>{if(!journalAccountMenu.contains(event.target))positionJournalAccountMenu();},true);
 function refreshJournalAccountLanguage(){
- for(const control of $("journalRows").querySelectorAll('[data-field="debit"],[data-field="credit"]'))syncJournalAccountSearch(control,true);
+ if(!journalAvailable())return;
+ for(const control of $("journalRows")?.querySelectorAll('[data-field="debit"],[data-field="credit"]')??[])syncJournalAccountSearch(control,true);
 }
 function refreshVoucherCashOptions(preferred){
+ if(!journalAvailable())return;
  const control=journalFields.namedItem("voucherCash"),previous=preferred??control.value;
  const accounts=state.accounts.filter(account=>accountAvailable(account,true)&&accountIsCash(account));
  if(journalLocked()&&previous&&!accounts.some(account=>account.code===previous)){const original=state.accounts.find(account=>account.code===previous);if(original)accounts.push(original);}
@@ -3959,23 +4162,28 @@ function refreshVoucherCashOptions(preferred){
  if(accounts.some(account=>account.code===previous))control.value=previous;
 }
 function syncVoucherUI(fill=false,previousType="",previousCash=""){
+ if(!journalAvailable())return;
  const doc=journalVoucherFields(),side=voucherCashSide(doc.voucherType),locked=journalLocked(),cash=journalFields.namedItem("voucherCash"),tax=journalFields.namedItem("pettyTax");
- $("journalCashLabel").hidden=!side;cash.required=Boolean(side);
- $("journalPettyTaxLabel").hidden=doc.voucherType!=="payment";
+ const cashLabel=$("journalCashLabel"),taxLabel=$("journalPettyTaxLabel");
+ if(cashLabel)cashLabel.hidden=!side;
+ cash.required=Boolean(side);
+ if(taxLabel)taxLabel.hidden=doc.voucherType!=="payment";
  if(doc.voucherType!=="payment")tax.checked=false;
  if(!side&&!locked)cash.value="";
  for(const tr of $("journalRows").rows){
   const oldSide=voucherCashSide(previousType);
   if(fill&&!locked&&side){
    const target=tr.querySelector('[data-field="'+side+'"]');
+   if(!target)continue;
    if(oldSide&&oldSide!==side){
     const old=tr.querySelector('[data-field="'+oldSide+'"]');
-    if(old.value===previousCash){old.value=target.value;syncJournalAccountSearch(old);}
+    if(old?.value===previousCash){old.value=target.value;syncJournalAccountSearch(old);}
    }
    target.value=cash.value;syncJournalAccountSearch(target);
   }
   for(const control of tr.querySelectorAll('[data-field="debit"],[data-field="credit"]')){
-   const search=control.parentElement.querySelector("[data-account-search]");
+   const search=control.parentElement?.querySelector("[data-account-search]");
+   if(!search)continue;
    search.readOnly=locked||control.dataset.field===side;
    journalAccountChoices(search,control);
   }
@@ -3986,18 +4194,21 @@ function journalTaxVisibility(rows,normalize=false){
  const allowed=journalTaxAllowed(doc),hasTax=rows.some(row=>row.tax!=="none");
  const visible=allowed||historic&&hasTax;
  if(normalize&&!historic&&!allowed){
-  for(const tr of $("journalRows").rows){
+  for(const tr of $("journalRows")?.rows??[]){
    const row=journalRowData(tr);
    if(row.tax==="none")continue;
    const gross=rowValue(row,journalBasis).gross;
-   tr.querySelector('[data-field="tax"]').value="none";
-   tr.dataset.amountBasis="gross";tr.querySelector('[data-field="gross"]').value=row.amount?centsText(gross):"";
+   const tax=tr.querySelector('[data-field="tax"]'),grossInput=tr.querySelector('[data-field="gross"]');
+   if(!tax||!grossInput)continue;
+   tax.value="none";
+   tr.dataset.amountBasis="gross";grossInput.value=row.amount?centsText(gross):"";
   }
  }
- $("journalHead").closest("table").dataset.taxVisible=String(visible);
- $("journalHead").querySelector('[data-column="gross"]').textContent=visible?"المبلغ شامل الضريبة":"المبلغ";
- $("journalTaxHint").textContent=visible?"أدخل المبلغ قبل الضريبة أو شاملها. يعتمد الحساب على آخر حقل عدّلته في السطر.":"أدخل مبلغ الحركة في عمود المبلغ.";
- if(!visible&&hasTax&&!normalize&&!historic)$("journalTaxHint").textContent="تتضمن المسودة ضريبة سابقة. اختر نوع السند لتحديث المعاملة قبل الاعتماد.";
+ const head=$("journalHead"),table=head?.closest("table"),grossHeader=head?.querySelector('[data-column="gross"]'),hint=$("journalTaxHint");
+ if(table)table.dataset.taxVisible=String(visible);
+ if(grossHeader)grossHeader.textContent=visible?"المبلغ شامل الضريبة":"المبلغ";
+ if(hint)hint.textContent=visible?"أدخل المبلغ قبل الضريبة أو شاملها. يعتمد الحساب على آخر حقل عدّلته في السطر.":
+  hasTax&&!normalize&&!historic?"تتضمن المسودة ضريبة سابقة. اختر نوع السند لتحديث المعاملة قبل الاعتماد.":"أدخل مبلغ الحركة في عمود المبلغ.";
  return visible;
 }
 function updateJournalAccountTooltip(control){
@@ -4005,6 +4216,8 @@ function updateJournalAccountTooltip(control){
  control.title=account?account.code+" - "+account.name:"اختر حسابًا";
 }
 function renderJournalRow(data){
+ const body=$("journalRows");
+ if(!body)return;
  const tr=document.createElement("tr");
  tr.dataset.amountBasis=data.amountBasis||journalBasis||"net";
  for(const [name,label] of Object.entries(journalColumns)){
@@ -4021,27 +4234,31 @@ function renderJournalRow(data){
   if(name==="debit"||name==="credit")updateJournalAccountTooltip(control);
   cell.append(control);
   if(name==="debit"||name==="credit")journalAccountSearch(cell,control,label);
-  if(name==="debit"||name==="credit")syncVoucherParty(tr,data,journalVoucherFields());
   if(name==="center")cell.append(analyticButton(data.analytics));
  }
  const button=document.createElement("button");
  button.type="button";
  button.textContent="حذف السطر";
- button.onclick=()=>{tr.remove();applyAutomaticJournalType();refreshJournalTotals();refreshJournalToolbar();};
+ button.onclick=journalAction(()=>{tr.remove();applyAutomaticJournalType();refreshJournalTotals();refreshJournalToolbar();});
  tr.insertCell().append(button);
- $("journalRows").append(tr);
+ syncVoucherParty(tr,data,journalVoucherFields());
+ body.append(tr);
  updateJournalRowAmounts(tr,data);
 }
 function journalRowData(tr){
+ if(!tr)throw Error(journalErrorMessage);
  const values=Object.fromEntries([...tr.querySelectorAll("[data-field]")].map(control=>[control.dataset.field,control.value.trim()]));
+ if(!Object.keys(journalColumns).every(name=>name==="vat"||Object.hasOwn(values,name)))throw Error("تعذّر قراءة أحد حقول سطر القيد. أعد فتح القيد قبل الحفظ.");
  const {net,gross,...fields}=values;
  const amountBasis=tr.dataset.amountBasis;
  return {...fields,amount:amountBasis==="gross"?gross:net,amountBasis,autoCashSide:voucherCashSide(journalFields.namedItem("voucherType").value),analytics:readAnalyticButton(tr)};
 }
 function updateJournalRowAmounts(tr,row){
+ if(!tr||!row)return null;
  const basis=tr.dataset.amountBasis;
  const calculated=tr.querySelector('[data-field="'+(basis==="gross"?"net":"gross")+'"]');
  const vat=tr.querySelector("[data-vat]");
+ if(!calculated||!vat)return null;
  try{
   const value=rowValue({...row,amountBasis:basis},journalBasis);
   calculated.value=row.amount?centsText(value[basis==="gross"?"net":"gross"]):"";
@@ -4053,12 +4270,13 @@ function updateJournalRowAmounts(tr,row){
  }
 }
 function readJournal(){
+ if(!journalAvailable())throw Error(journalErrorMessage);
  const fields=Object.fromEntries(["date","memo","kind","flow","stock"].map(name=>[name,journalFields.namedItem(name).value.trim()]));
- const rows=[...$("journalRows").rows].map(journalRowData);
+ const rows=Array.from($("journalRows")?.rows??[],journalRowData);
  return {...fields,...journalVoucherFields(),basis:journalBasis,reverseOf,rows};
 }
 const meaningfulRows=rows=>rows.filter(row=>journalKeys.some(name=>name==="tax"?row.tax!=="none":name!==row.autoCashSide&&row[name]));
-const journalDirty=()=>JSON.stringify(readJournal())!==journalBaseline;
+const journalDirty=()=>journalAvailable()&&JSON.stringify(readJournal())!==journalBaseline;
 const journalFlowLabels={"":"دون حركة نقدية",operating:"تشغيلي",investing:"استثماري",financing:"تمويلي",transfer:"تحويل بين حسابات النقد"};
 function journalAccountCodes(rows){
  return rows.flatMap(row=>[row.debit,row.credit]).filter(Boolean);
@@ -4099,8 +4317,14 @@ function applyJournalTypeContext(rows,normalize=false){
  return {noTax:context.stock||closing,canLinkStock:!stock.readOnly};
 }
 function applyAutomaticJournalType(){
- if(journalLocked())return;
+ if(!journalAvailable()||journalLocked())return;
  const rows=readJournal().rows;
+ if(!rows.length){
+  journalFields.namedItem("kind").value=journalFields.namedItem("voucherType").value?"voucher":"normal";
+  const stock=journalFields.namedItem("stock");
+  stock.value="";stock.readOnly=true;
+  return;
+ }
  const context=journalContext(state.accounts,rows);
  const flow=journalFields.namedItem("flow").value;
  journalFields.namedItem("kind").value=journalFields.namedItem("voucherType").value?"voucher":context.type;
@@ -4108,19 +4332,21 @@ function applyAutomaticJournalType(){
  if(context.type==="voucher"&&!flow&&cashFlowCase(state.accounts,journalAccountCodes(rows))==="external")syncJournalFlow(rows,"operating");
 }
 function refreshJournalTotals(){
+ if(!journalAvailable())return;
  const doc=readJournal(),rows=doc.rows;
- const context=applyJournalTypeContext(rows);
+ const context=rows.length?applyJournalTypeContext(rows):null;
  const showTax=journalTaxVisibility(rows);
  syncJournalFlow(rows);
- const {policies,withoutCash,rare}=inspectJournalRows(state,rows,doc);
+ const {policies,withoutCash,rare}=rows.length?inspectJournalRows(state,rows,doc):{policies:[],withoutCash:false,rare:false};
  const issues=[];
  const total={net:0,vat:0};
  rows.forEach((row,i)=>{
   const tr=$("journalRows").rows[i],policy=policies[i];
-   syncVoucherParty(tr,row,doc);
-  tr.querySelector('[data-field="center"]').required=policy.center;
-  tr.querySelector('[data-field="remarks"]').required=withoutCash&&policy.rare;
-  const tax=tr.querySelector('[data-field="tax"]');
+  const center=tr?.querySelector('[data-field="center"]'),remarks=tr?.querySelector('[data-field="remarks"]'),tax=tr?.querySelector('[data-field="tax"]');
+  if(!center||!remarks||!tax)return;
+  syncVoucherParty(tr,row,doc);
+  center.required=policy.center;
+  remarks.required=withoutCash&&policy.rare;
   const inputExpense=["cost","expense"].includes(state.accounts.find(account=>account.code===row.debit)?.group);
   tax.disabled=policy.blockedVat||context.noTax||!showTax||!reverseOf&&!journalLocked()&&(!inputExpense||row.credit!==doc.voucherCash);
   for(const choice of tax.options)choice.disabled=!reverseOf&&!journalLocked()&&choice.value!=="none"&&choice.value!=="input";
@@ -4135,31 +4361,36 @@ function refreshJournalTotals(){
   const doc=readJournal();
   if(doc.memo&&dateValid(doc.date)){
    try{journalToEntry(state,{...doc,rows:selected,anomalyConfirmed:true});}
-   catch(error){issues.push(error.message);}
+   catch(error){issues.push(journalErrorText(error));}
   }
  }
  const policyOutput=$("journalPolicy");
+ if(!policyOutput||!$("journalTotals"))return;
  policyOutput.hidden=journalLocked()||!issues.length&&!rare;
  policyOutput.textContent=[...new Set([...issues,...(rare?[anomalyMessage]:[])])].join("\n");
  $("journalTotals").textContent=showTax?"صافي المبلغ "+money(total.net)+" · الضريبة "+money(total.vat)+" · الإجمالي "+money(total.net+total.vat)+" ر.س":"الإجمالي "+money(total.net+total.vat)+" ر.س";
 }
 function refreshJournalToolbar(){
+ const toolbar=$("journalToolbar");
+ if(!journalAvailable()||!toolbar)return;
  const hasRecords=Boolean(state.entries.length||drafts().length);
  const current=journalStatus(), locked=journalLocked(), posted=current==="posted";
  const balance=updateJournalBalance();
  const disabled={save:locked,delete:!journalId||posted,previous:!hasRecords,next:!hasRecords,suspend:locked,authorize:locked||!balance.ready,reject:locked,stop:locked,resume:current!=="stopped",copy:!journalId&&!journalDirty(),revert:!journalDirty(),print:!meaningfulRows(readJournal().rows).length,clipboard:!meaningfulRows(readJournal().rows).length,paste:locked,posting:!posted,stock:locked,suspendSave:locked,reverse:!posted||activeRecord()?.entry.kind==="close"||state.entries.some(e=>e.journalDoc?.reverseOf===activeRecord()?.entry?.id),xml:!meaningfulRows(readJournal().rows).length};
  const doc=readJournal();
- try{validateJournalType(state,{...doc,rows:meaningfulRows(doc.rows)});}catch{disabled.authorize=true;}
- const {canLinkStock}=applyJournalTypeContext(doc.rows);
- disabled.stock=!canLinkStock;
+ if(doc.rows.length){
+  try{validateJournalType(state,{...doc,rows:meaningfulRows(doc.rows)});}catch{disabled.authorize=true;}
+ }
+ disabled.stock=!doc.rows.length||!applyJournalTypeContext(doc.rows).canLinkStock;
  for(const command of ["new","save","delete","suspend","reject","stop","resume","copy","paste","stock","suspendSave"])if(!localPermission("journalCreate"))disabled[command]=true;
  if(!localPermission("journalPost"))disabled.authorize=true;
  if(!localPermission("journalReverse"))disabled.reverse=true;
- for(const button of $("journalToolbar").querySelectorAll("button"))button.disabled=Boolean(disabled[button.dataset.command]);
+ for(const button of toolbar.querySelectorAll("button"))button.disabled=Boolean(disabled[button.dataset.command]);
  $("journalFields").disabled=locked||!localPermission("journalCreate");
 
 }
 function loadJournal(doc=blankJournal(),id=null,dirty=false){
+ if(!journalAvailable())return;
  journalId=id;
  reverseOf=doc.reverseOf;
  journalBasis=doc.basis;
@@ -4170,15 +4401,18 @@ function loadJournal(doc=blankJournal(),id=null,dirty=false){
  journalFields.namedItem("pettyTax").checked=Boolean(doc.pettyTax);
  closeJournalAccountMenu();
  $("journalRows").replaceChildren();
- (doc.rows.length?doc.rows:[blankJournalRow()]).forEach(renderJournalRow);
+ const rows=Array.isArray(doc.rows)&&doc.rows.length?doc.rows:[blankJournalRow()];
+ rows.forEach(renderJournalRow);
  syncVoucherUI(!record?.entry);
  journalFields.namedItem("voucherType").dataset.previous=journalFields.namedItem("voucherType").value;
  journalFields.namedItem("voucherCash").dataset.previous=journalFields.namedItem("voucherCash").value;
  const invoiceEntry=record?.entry?.kind==="invoice"?record.entry:null;
- $("journalPosting").replaceChildren();
- $("journalPosting").hidden=!invoiceEntry;
- if(invoiceEntry)$("journalPosting").innerHTML="<h3>القيد المرحّل من الفاتورة</h3>"+entryLines(invoiceEntry);
- syncJournalFlow(doc.rows,doc.flow||"");
+ const posting=$("journalPosting");
+ if(posting){
+  posting.hidden=!invoiceEntry;
+  posting.innerHTML=invoiceEntry?"<h3>القيد المرحّل من الفاتورة</h3>"+entryLines(invoiceEntry):"";
+ }
+ syncJournalFlow(rows,doc.flow||"");
  journalBaseline=dirty?"":JSON.stringify(readJournal());
  refreshJournalTotals();
  refreshJournalToolbar();
@@ -4196,12 +4430,12 @@ async function confirmJournalRules(doc){
 }
 async function storeDraft(nextStatus){
  requireLocalPermission("journalCreate");
- const data=readJournal();
+ const data=readJournal(),complete=meaningfulRows(data.rows);
+ if(!complete.length)throw Error(journalEmptyMessage);
  if(!dateValid(data.date))throw Error("أدخل تاريخًا صالحًا.");
  validateCashFlow(cashFlowCase(state.accounts,journalAccountCodes(data.rows)),data.flow);
  if(!await confirmJournalRules(data))return;
- const complete=meaningfulRows(data.rows);
- if(complete.length&&complete.every(row=>row.debit&&row.credit&&row.amount))journalToEntry(state,{...data,memo:data.memo||"مسودة",rows:complete});
+ if(complete.every(row=>row.debit&&row.credit&&row.amount))journalToEntry(state,{...data,memo:data.memo||"مسودة",rows:complete});
  const id=journalId||crypto.randomUUID();
  const next={id,data:{...data,id},status:nextStatus};
  save({...state,journalDrafts:[...drafts().filter(record=>record.id!==id),next]});
@@ -4210,8 +4444,9 @@ async function storeDraft(nextStatus){
 }
 async function postJournal(){
  requireLocalPermission("journalPost");
- const data=readJournal();
- const doc={...data,id:journalId||crypto.randomUUID(),rows:meaningfulRows(data.rows)};
+ const data=readJournal(),rows=meaningfulRows(data.rows);
+ if(!rows.length)throw Error(journalEmptyMessage);
+ const doc={...data,id:journalId||crypto.randomUUID(),rows};
  if(!journalBalanceSummary(doc).ready)throw Error("أكمل القيد وتأكد من تساوي إجمالي المدين والدائن قبل الاعتماد.");
  if(!await confirmJournalRules(doc))return;
  const entry=journalToEntry(state,doc);
@@ -4223,8 +4458,9 @@ async function postJournal(){
  status("اعتمد القيد رقم "+posted.id+" ورُحّل إلى دفتر الأستاذ.");
 }
 function openPostedJournal(entry){
- if(!leaveChanges())return false;
- $("nav").querySelector('[aria-controls="journal"]').click();
+ const tab=$("nav")?.querySelector('[aria-controls="journal"]');
+ if(!tab||!journalAvailable()||!leaveChanges())return false;
+ tab.click();
  loadJournal(journalDocument(entry),postedJournalId(entry));
  return true;
 }
@@ -4233,22 +4469,24 @@ function navigateJournal(direction){
  const next=adjacentJournalRecord(direction);
  if(next)loadJournal(next.entry?journalDocument(next.entry):next.data,next.id);
 }
-$("journalLookup").onsubmit=action(event=>{
+function lookupJournal(event){
  const number=normalizeDigits(event.currentTarget.elements.entryNumber.value.trim()).toUpperCase();
  const entry=state.entries.find(item=>String(invoiceJournalNumber(item))===number||/^\d+$/.test(number)&&Number(item.id)===Number(number));
  if(!entry)throw Error("لم يُعثر على قيد بهذا الرقم.");
  if(leaveChanges())loadJournal(journalDocument(entry),postedJournalId(entry));
-});
+}
 function showJournalDialog(title,body){
- const dialog=$("journalDialog");
- $("dialogTitle").textContent=title;
- $("dialogBody").innerHTML=body;
+ const dialog=$("journalDialog"),heading=$("dialogTitle"),content=$("dialogBody");
+ if(!dialog||!heading||!content)return Promise.resolve(false);
+ heading.textContent=title;
+ content.innerHTML=body;
  dialog.returnValue="";
  dialog.showModal();
  return new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="ok"),{once:true}));
 }
 function postingDetails(){
- const entry=activeRecord().entry;
+ const entry=activeRecord()?.entry;
+ if(!entry)throw Error("اختر قيدًا مرحّلًا أولًا.");
  const values=[["رقم القيد",entry.id],["تاريخ القيد",entry.date],["وقت الترحيل",entry.posting?new Date(entry.posting.at).toLocaleString("ar-SA-u-nu-latn"):"غير مسجل"],["المُرحّل",entry.posting?.actor||"غير مسجل"]];
  if(entry.journalDoc?.pairingNote)values.push(["سبب الربط غير المعتاد",entry.journalDoc.pairingNote]);
  if(entry.journalDoc?.anomalyConfirmed)values.push(["تأكيد الربط غير المعتاد",entry.journalDoc.rows.filter(row=>rowAccountPolicy(state,row).rare).map(row=>row.remarks).join(" · ")]);
@@ -4381,7 +4619,7 @@ const journalCommands={
  },
  paste:async()=>{
   if(!await showJournalDialog("لصق سطور اليومية",'<p>ألصق جدولًا مفصولًا بعلامات Tab حسب ترتيب أعمدة اليومية. استخدم رمز الحساب أو اسمه المطابق.</p><label>السطور<textarea id="journalPaste"></textarea></label>'))return;
-  const text=$("journalPaste").value;
+  const text=$("journalPaste")?.value||"";
   const imported=clipboardRows(text,state.accounts);
   if(imported.some(row=>row.tax!=="none"&&(!journalTaxAllowed(journalVoucherFields())||row.tax!=="input")))throw Error("إثبات الضريبة متاح فقط في سند الصرف عند تفعيل إثبات ضريبة مدخلات.");
   for(const row of imported)renderJournalRow(row);
@@ -4391,13 +4629,17 @@ const journalCommands={
  posting:postingDetails,
  stock:async()=>{
   if(await showJournalDialog("ربط حركة مخزنية",'<label>مرجع حركة المخزون<input id="stockRef" maxlength="100" value="'+esc(journalFields.namedItem("stock").value)+'"></label>')){
-   journalFields.namedItem("stock").value=$("stockRef").value.trim();refreshJournalToolbar();
+   const reference=$("stockRef");
+   if(!reference)throw Error(journalErrorMessage);
+   journalFields.namedItem("stock").value=reference.value.trim();refreshJournalToolbar();
   }
  },
  suspendSave:()=>storeDraft("suspended"),
  reverse:()=>{
   requireLocalPermission("journalReverse");
-  const entry=activeRecord().entry, source=journalDocument(entry);
+  const entry=activeRecord()?.entry;
+  if(!entry)throw Error("اختر قيدًا مرحّلًا أولًا.");
+  const source=journalDocument(entry);
   const taxReverse={input:"inputReverse",output:"outputReverse",inputReverse:"input",outputReverse:"output"};
   loadJournal({...source,date:today,memo:"عكس القيد "+entry.id+" · "+entry.memo,kind:editableJournalTypes.has(entry.kind)?entry.kind:"normal",stock:"",voucherType:source.voucherType==="receipt"?"payment":source.voucherType==="payment"?"receipt":"",voucherCash:source.voucherCash||"",pettyTax:false,reverseOf:entry.id,rows:source.rows.map(row=>({...row,debit:row.credit,credit:row.debit,tax:taxReverse[row.tax]||row.tax}))},null,true);
   status("أُعدّ القيد العكسي. اعتمده بعد مراجعة التاريخ والمبالغ.");
@@ -4406,7 +4648,9 @@ const journalCommands={
  settings:async()=>{
   const current=journalSettings();
   if(!await showJournalDialog("إعدادات اليومية",'<label>اسم المُرحّل المحلي<input id="journalActor" value="'+esc(current.actor)+'"></label><label>أساس المبلغ للقيود الجديدة<select id="journalBasisSetting"><option value="net"'+(current.basis==="net"?" selected":"")+'>قبل الضريبة</option><option value="gross"'+(current.basis==="gross"?" selected":"")+'>شامل الضريبة</option></select></label>'))return;
-  save({...state,journalSettings:{actor:$("journalActor").value.trim(),basis:$("journalBasisSetting").value}});
+  const actor=$("journalActor"),basis=$("journalBasisSetting");
+  if(!actor||!basis)throw Error(journalErrorMessage);
+  save({...state,journalSettings:{actor:actor.value.trim(),basis:basis.value}});
   if(!journalId&&!journalDirty())loadJournal();
   status("حُفظت إعدادات اليومية.");
  },
@@ -4418,29 +4662,28 @@ function journalCommandButton(id,label){
  const button=document.createElement("button");
  button.type="button";button.textContent=label;button.dataset.command=id;
  if(id==="authorize")button.className="primary";
- button.onclick=action(journalCommands[id]);
+ button.onclick=journalAction(journalCommands[id]);
  return button;
 }
-for(const [id,label] of journalPrimaryCommands)$("journalToolbar").append(journalCommandButton(id,label));
-const journalMore=document.createElement("details"),journalMoreTitle=document.createElement("summary"),journalMoreItems=document.createElement("div");
-journalMore.className="journal-more";journalMoreTitle.textContent="المزيد";journalMoreItems.className="journal-more-items";
-for(const [id,label] of journalAdditionalCommands)journalMoreItems.append(journalCommandButton(id,label));
-journalMoreItems.addEventListener("click",event=>{if(event.target.closest("button"))journalMore.open=false;});
-journalMore.append(journalMoreTitle,journalMoreItems);$("journalToolbar").append(journalMore);
-journal.onsubmit=event=>event.preventDefault();
-journal.addEventListener("input",event=>{
+function onJournalInput(event){
  const fieldName=event.target.dataset.field;
  if(fieldName==="debit"||fieldName==="credit"||event.target.hasAttribute("data-account-search")||["kind","voucherType","voucherCash","pettyTax"].includes(event.target.name))return;
- if(fieldName==="net"||fieldName==="gross")event.target.closest("tr").dataset.amountBasis=fieldName;
+ if(fieldName==="net"||fieldName==="gross"){
+  const row=event.target.closest("tr");
+  if(!row)return;
+  row.dataset.amountBasis=fieldName;
+ }
  refreshJournalTotals();refreshJournalToolbar();
-});
+}
 function suggestTemplateTax(tr){
+ if(!tr)return;
  const doc=readJournal(),row=journalRowData(tr);
  if(!journalTaxAllowed(doc)||!row.debit||!row.credit||row.tax!=="none")return;
  const debit=state.accounts.find(account=>account.code===row.debit);
- if(["cost","expense"].includes(debit?.group)&&debit.tax_default==="standard"&&!rowAccountPolicy(state,row,doc).blockedVat)tr.querySelector('[data-field="tax"]').value="input";
+ const tax=tr.querySelector('[data-field="tax"]');
+ if(tax&&["cost","expense"].includes(debit?.group)&&debit.tax_default==="standard"&&!rowAccountPolicy(state,row,doc).blockedVat)tax.value="input";
 }
-journal.addEventListener("change",event=>{
+function onJournalChange(event){
  const name=event.target.dataset.field;
  const target=event.target,kind=journalFields.namedItem("kind"),type=journalFields.namedItem("voucherType"),cash=journalFields.namedItem("voucherCash"),tax=journalFields.namedItem("pettyTax");
  if(target===type||target===cash||target===tax){
@@ -4465,23 +4708,54 @@ journal.addEventListener("change",event=>{
  else if(event.target!==journalFields.namedItem("kind"))return;
  else applyJournalTypeContext(readJournal().rows,true);
  refreshJournalTotals();refreshJournalToolbar();
-});
+}
 function addJournalRow(){
- if(journalLocked()||$("journalFields").disabled)return;
+ if(!journalAvailable()||journalLocked()||$("journalFields").disabled)return;
  renderJournalRow(blankJournalRow());
  syncVoucherUI(true);
  refreshJournalTotals();refreshJournalToolbar();
- $("journalRows").lastElementChild.querySelector('[data-field="center"]').focus();
+ $("journalRows")?.lastElementChild?.querySelector('[data-field="center"]')?.focus();
 }
-$("journalAdd").onclick=addJournalRow;
-journal.addEventListener("keydown",event=>{
+function onJournalKeydown(event){
  if(event.key!=="Enter"||event.isComposing||event.repeat||event.target.dataset.field!=="remarks"||journalLocked()||$("journalFields").disabled)return;
  event.preventDefault();
  const row=event.target.closest("tr");
- if(row.nextElementSibling){row.nextElementSibling.querySelector('[data-field="center"]').focus();return;}
+ if(!row)return;
+ if(row.nextElementSibling){row.nextElementSibling.querySelector('[data-field="center"]')?.focus();return;}
  if(meaningfulRows([journalRowData(row)]).length)addJournalRow();
- else row.querySelector('[data-field="center"]').focus();
-});
+ else row.querySelector('[data-field="center"]')?.focus();
+}
+function initializeJournal(){
+ if(journal?.isConnected)return;
+ journal=$("journalForm");
+ journalFields=journal?.elements;
+ const toolbar=$("journalToolbar");
+ if(!journalAvailable()||!toolbar)return;
+ $("journalHead").innerHTML="<tr>"+Object.entries(journalColumns).map(([name,label])=>"<th scope='col' data-column='"+name+"'>"+label+"</th>").join("")+"<th scope='col'>الإجراء</th></tr>";
+ document.body.append(journalAccountMenu);
+ for(const [id,label] of journalPrimaryCommands)toolbar.append(journalCommandButton(id,label));
+ const journalMore=document.createElement("details"),journalMoreTitle=document.createElement("summary"),journalMoreItems=document.createElement("div");
+ journalMore.className="journal-more";journalMoreTitle.textContent="المزيد";journalMoreItems.className="journal-more-items";
+ for(const [id,label] of journalAdditionalCommands)journalMoreItems.append(journalCommandButton(id,label));
+ journalMoreItems.addEventListener("click",event=>{if(event.target.closest("button"))journalMore.open=false;});
+ journalMore.append(journalMoreTitle,journalMoreItems);toolbar.append(journalMore);
+ document.addEventListener("pointerdown",event=>{
+  if(activeJournalAccountMenu&&event.target!==activeJournalAccountMenu.search&&!journalAccountMenu.contains(event.target))closeJournalAccountMenu();
+ });
+ document.addEventListener("focusin",event=>{
+  if(activeJournalAccountMenu&&event.target!==activeJournalAccountMenu.search&&!journalAccountMenu.contains(event.target))closeJournalAccountMenu();
+ });
+ window.addEventListener("resize",positionJournalAccountMenu);
+ document.addEventListener("scroll",event=>{if(!journalAccountMenu.contains(event.target))positionJournalAccountMenu();},true);
+ const lookup=$("journalLookup"),add=$("journalAdd");
+ if(lookup)lookup.onsubmit=journalAction(lookupJournal);
+ if(add)add.onclick=journalAction(addJournalRow);
+ journal.onsubmit=event=>event.preventDefault();
+ journal.addEventListener("input",journalAction(onJournalInput));
+ journal.addEventListener("change",journalAction(onJournalChange));
+ journal.addEventListener("keydown",journalAction(onJournalKeydown));
+ journalAction(()=>loadJournal())();
+}
 $("groups").innerHTML=option("","غير محدد")+options(groups);
 $("defaultCashFlow").innerHTML=[...Object.keys(flowNames),"transfer"].map(value=>option(value,journalFlowLabels[value])).join("");
 $("accountIfrs").innerHTML=options(ifrsCategories);
@@ -5358,6 +5632,7 @@ $("seedCompanyChart").onclick=action(()=>{
  openChartAccount();status("تم توليد دليل الحسابات لنشاط "+companyActivities[activity]+".");
 });
 for(const name of ["name","name_en","vat","registration"])company.elements.namedItem(name).value=state.company[name]||"";
+applyOwnership(state.company);
 function companyDirectory(){
  return companyIds().map(id=>{
   const saved=localStorage.getItem(companyKey(id));
@@ -5566,6 +5841,7 @@ function readCompanyLogo(file){
 company.onsubmit=action(async()=>{
  const {name,name_en,vat,registration,logo,activity_type}=Object.fromEntries(new FormData(company));
  const fields={...state.company,name:name.trim(),name_en:name_en.trim(),vat:vat.trim(),registration:registration.trim(),currency:"SAR",activity_type};
+ fields.zakatOwnership=ownershipValues($("companyZakLocal"),$("companyZakForeign"));
  for(const name of ["bankName","iban","beneficiary","invoiceDefault"])fields[name]=company.elements[name].value.trim();
  fields.nationalAddress=addressValues("business");
  fields.purchaseTerms=readPurchaseSettings(company);
@@ -7158,8 +7434,12 @@ function showErpModule(section){
  if(section==="commercialReport")renderCommercialSummary();
  if(section==="invoice"){syncInvoiceModule();refreshScanInbox();renderStock();}
  if(section==="inventory")renderStock();
- if(section==="trade")renderTrade();
+ if(section==="trade"){
+  $("partyShowReversals").checked=false;
+  renderTrade();
+ }
  if(section==="vatReport")renderVatSummary();
+ if(section==="zakatReport")openZakatReport();
  if(section==="reports")renderUnifiedReports();
  if(section==="financialClosing")updateMonthClosing();
 }
@@ -7858,12 +8138,11 @@ function renderTrade(){
   resetTradeDraft();$("quoteTarget").value="sales";$("tradeReportParty").value="";
  }
  $("quoteTargetLabel").hidden=!sale;
- $("tradeReportTitle").textContent=sale?"كشف حساب العميل":"كشف حساب الطرف";
+ $("tradeReportTitle").textContent=sale?"كشف حساب العميل":"كشف حساب المورد";
  $("tradeTitle").textContent=sale?"العملاء وعروض الأسعار":"الموردون وأوامر الشراء";
  $("tradeDraftTitle").textContent=sale?"عروض الأسعار":"أوامر الشراء";
- const options=contacts.map(item=>({id:item.vat,name:item.name}));
+ const options=Array.from(tradePartyOptions(state,sale),([id,name])=>({id,name}));
  hrSetOptions($("tradeDraft").elements.vat,options);
- for(const [vat,name] of tradePartyOptions(state,sale))if(!contacts.some(p=>p.vat===vat))options.push({id:vat,name});
  hrSetOptions($("tradeReportParty"),options);
  $("tradeReportParty").options[0].textContent=sale?"جميع العملاء":"جميع الموردين";
  $("tradeContacts").innerHTML=table(["اسم الشركة","الرقم الضريبي","الاسم بالإنجليزية","الإجراءات"],contacts.map(item=>[item.name,item.vat,item.name_en||"—",""]));
@@ -8041,6 +8320,7 @@ function tradePartyOptions(data,sale){
 }
 function supplierOptions(data){return tradePartyOptions(data,false);}
 function syncVoucherParty(tr,row,doc){
+ if(!tr||!row||!doc)return;
  const receipt=doc.voucherType==="receipt",payment=doc.voucherType==="payment";
  const side=receipt?"credit":"debit",key=receipt?"customerVat":"supplierVat";
  const needed=!doc.reverseOf&&(receipt?customerControl(state,row.credit):payment&&supplierControl(state,row.debit));
@@ -8053,9 +8333,9 @@ function syncVoucherParty(tr,row,doc){
  const options=tradePartyOptions(state,receipt);
  select.innerHTML=option("",receipt?"اختر العميل":"اختر المورد")+Array.from(options,([vat,name])=>option(vat,name+" · "+vat)).join("");
  select.value=row[key]||"";
- tr.querySelector('[data-field="'+side+'"]').parentElement.append(select);
+ tr.querySelector('[data-field="'+side+'"]')?.parentElement?.append(select);
 }
-function tradeMovements(data,vat,sale){
+function tradeMovements(data,vat,sale,from="",to="",showReversals=false){
  const contacts=tradePartyOptions(data,sale),refs=new Map(),byId=new Map(data.entries.map(entry=>[entry.id,entry]));
  const partyKey=sale?"customerVat":"supplierVat",side=sale?"buyer":"seller",kind=sale?"sale":"purchase";
  const control=sale?customerControl:supplierControl;
@@ -8071,14 +8351,29 @@ function tradeMovements(data,vat,sale){
   if(doc?.type!==kind)continue;
   for(const key of [doc.number,doc.supplierNumber,doc.voucher,invoiceJournalNumber(entry),doc.quotationNumber])remember(key,doc[side+"Vat"]);
  }
+ // Match posted pairs across the whole company before applying either date boundary.
+ // Credit notes reference an invoice through doc.originalEntryId and remain separate movements.
+ const originals=new Map(),reversed=new Set();
+ for(const entry of data.entries){
+  const ref=entry.journalDoc?.reverseOf??entry.reversed_entry_id;
+  const type=entry.journalDoc?.kind||entry.kind||entry.type;
+  if(ref==null&&!/^(عكس قيد|قيد عكسي|reversal(?:[ _]entry)?)$/i.test(type))continue;
+  originals.set(entry,byId.get(ref));
+  if(ref!=null)reversed.add(ref);
+ }
  const rows=[];
- let unassigned=0,balance=0;
+ let unassigned=0,balance=0,opening=0,debitTotal=0,creditTotal=0;
  for(const entry of ordered(data.entries)){
-  const original=byId.get(entry.journalDoc?.reverseOf);
+  if(to&&entry.date>to)break;
+  const before=Boolean(from&&entry.date<from);
+  const reversal=originals.has(entry);
+  if(sale&&!showReversals&&(reversal||reversed.has(entry.id)))continue;
+  const original=originals.get(entry);
   const source=original||entry,doc=source.doc;
   const invoiced=doc?.type===kind||doc?.type===kind+"Credit";
   const voucher=(source.journalDoc?.voucherType||source.voucherType)===(sale?"receipt":"payment");
-  if(!invoiced&&!voucher&&!source[partyKey]&&!source.lines.some(line=>line[partyKey]))continue;
+  if(!invoiced&&!voucher&&!source[partyKey]&&!source.journalDoc?.[partyKey]&&
+     !source.journalDoc?.rows?.some(row=>row[partyKey])&&!source.lines.some(line=>line[partyKey]))continue;
   const linked=byId.get(doc?.originalEntryId)?.doc;
   const movements=new Map();
   // Only posted control-account movements affect outstanding balances.
@@ -8089,45 +8384,368 @@ function tradeMovements(data,vat,sale){
    const row=source.journalDoc?.rows?.[Number((related||line).row)-1];
    const number=invoiced?doc[side+"Vat"]||linked?.[side+"Vat"]||refs.get(journalSearchKey(doc[side])):
     line[partyKey]||related?.[partyKey]||row?.[partyKey]||source.journalDoc?.[partyKey]||source[partyKey]||refs.get(journalSearchKey(line.reference||row?.reference||source.reference));
-   if(!number)unassigned++;
+   if(!number&&!before)unassigned++;
    if(vat&&number!==vat)continue;
-   const movement=movements.get(number)||{name:contacts.get(number)||doc?.[side]||number||(sale?"عميل غير محدد":"مورد غير محدد"),debit:0,credit:0};
+   const movement=movements.get(number)||{name:contacts.get(number)||doc?.[side]||number||(sale?"عميل غير محدد":"مورد غير محدد"),debit:0,credit:0,details:new Set()};
+   for(const detail of [line.remarks,related?.remarks,row?.remarks,line.reference||row?.reference]){
+    if(detail&&detail!==number)movement.details.add(String(detail));
+   }
    movement.debit+=line.debit;movement.credit+=line.credit;
    movements.set(number,movement);
   }
   for(const movement of movements.values()){
-   const {name,debit,credit}=movement;
+   const {name,debit,credit,details}=movement;
    balance+=sale?debit-credit:credit-debit;
-   const type=original?"عكس قيد":invoiced?doc.progress||doc.invoiceCategory==="progress"&&sale?"مستخلص أعمال":documentTypes[doc.type]:voucher?sale?"سند قبض":"سند صرف":"دفعة";
+   if(before){opening=balance;continue;}
+   debitTotal+=debit;
+   creditTotal+=credit;
+   const type=reversal?"عكس قيد":invoiced?sale&&doc.type===kind&&(doc.progress||doc.invoiceCategory==="progress")?"مستخلص أعمال":documentTypes[doc.type]:voucher?sale?"سند قبض":"سند صرف":"قيد يومية";
    const reference=sale?doc?.quotationNumber:doc?.purchaseOrderNumber;
-   rows.push([entry.doc?.number||invoiceJournalNumber(entry),entry.date,name,type,reference||"—",money(debit),money(credit),money(balance)]);
+   const summary=doc?.description||entry.memo||entry.journalDoc?.memo||source.memo||source.journalDoc?.memo||doc?.memo;
+   const parts=[summary,...details];
+   if(!sale&&doc?.supplierNumber&&doc.supplierNumber!==doc.number)parts.push(doc.supplierNumber);
+   if(reference)parts.push(reference);
+   if(original)parts.push(doc?.number||invoiceJournalNumber(source));
+   const description=[...new Set(parts.filter(Boolean))].join(" · ")||"—";
+   rows.push({date:entry.date,number:entry.doc?.number||invoiceJournalNumber(entry),name,type,description,debit,credit,balance});
   }
  }
- return {rows,balance,unassigned};
+ return {rows,opening,debitTotal,creditTotal,balance,unassigned};
+}
+
+function tradeStatement(data,vat,sale,from,to,english,showReversals=false){
+ const label=(ar,en)=>english?en:ar;
+ if(from&&!dateValid(from)||to&&!dateValid(to)||from&&to&&from>to)throw Error(label("يجب أن يكون تاريخ البداية قبل تاريخ النهاية أو مساويًا له.","The start date must be on or before the end date."));
+ const result=tradeMovements(data,vat,sale,from,to,showReversals);
+ const company=data.company,contact=(data.scanParties||[]).find(item=>item.kind===(sale?"sale":"purchase")&&item.vat===vat);
+ const all=sale?label("جميع العملاء","All customers"):label("جميع الموردين","All suppliers");
+ const name=vat?(english&&contact?.name_en||tradePartyOptions(data,sale).get(vat)||vat):all;
+ const period=from&&to?from+" — "+to:from?label("من تاريخ","From")+" "+from:to?label("حتى تاريخ","Through")+" "+to:label("جميع الفترات","All dates");
+ const lang=english?"en":"ar",companyVat=company.vat||company.vat_no||company.vat_number||"—";
+ const title=sale?label("كشف حساب العميل","Customer statement"):label("كشف حساب المورد","Supplier statement");
+ const openingLabel=label("رصيد افتتاحي / ما قبله","Opening balance / brought forward");
+ const headers=[label("التاريخ","Date"),label("رقم المستند","Document no."),label("نوع المستند","Type"),label("البيان","Description"),label("مدين","Debit"),label("دائن","Credit"),label("الرصيد التراكمي","Running balance")];
+ const note=result.unassigned&&!vat?label("حركات دون طرف محدد","Movements without an assigned party")+" · "+result.unassigned:"";
+ const direction=result.balance===0?label("الرصيد مسدّد","Settled"):sale?
+  result.balance>0?label("مستحق على العميل","Due from customer"):label("رصيد لصالح العميل","Customer credit"):
+  result.balance>0?label("مستحق للمورد","Due to supplier"):label("رصيد لصالح المنشأة","Supplier credit");
+ const figures=[
+  [label("إجمالي المدين","Total debit"),result.debitTotal],
+  [label("إجمالي الدائن","Total credit"),result.creditTotal],
+  [label("صافي الرصيد المستحق","Net balance due"),result.balance]
+ ];
+ const types={"فاتورة مبيعات":"Sales invoice","فاتورة مشتريات":"Purchase invoice","إشعار دائن مبيعات":"Sales credit note","إشعار دائن مشتريات":"Purchase credit note","عكس قيد":"Reversal","سند قبض":"Receipt voucher","سند صرف":"Payment voucher","قيد يومية":"Journal entry","مستخلص أعمال":"Progress billing"};
+ const lines=result.rows.map(row=>{
+  const description=[!vat&&row.name,row.description!=="—"&&row.description].filter(Boolean).join(" · ")||"—";
+  return [row.date,String(row.number),english?types[row.type]||uiText(row.type):row.type,description,row.debit,row.credit,row.balance];
+ });
+ lines.unshift(["","","",openingLabel,null,null,result.opening]);
+ const partyLabel=sale?label("العميل","Customer"):label("المورد","Supplier");
+ const issuer=poCompanyName(company,lang);
+ const meta=[[partyLabel,name],[label("الفترة","Period"),period],[label("العملة","Currency"),label("ريال سعودي","SAR")]];
+ const signatures=[label("التوقيع","Signature"),label("الختم","Stamp")];
+ const details=label("الرقم الضريبي","VAT No.")+" · "+companyVat;
+ const file=["Statement",sale?"Customer":"Supplier",String(name).replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").slice(0,65),from,to].filter(Boolean).join("-");
+ return {...result,title,issuer,details,meta,lang,dir:english?"ltr":"rtl",company,file,headers,lines,figures,direction,note,signatures,widths:[12,15,14,23,11,11,14]};
+}
+function partyReportHtml(report){
+ const {title,issuer,details,lang,dir,company,meta,headers,lines,figures,note,direction,signatures,widths}=report;
+ const figure=value=>'<bdi dir="ltr">'+money(value)+'</bdi>';
+ const body=lines.map((line,i)=>'<tr'+(i?'':' class="party-opening"')+'>'+line.map((value,k)=>k>=4?
+  '<td class="party-numeric">'+(value==null?"":figure(value))+'</td>':'<td><bdi'+(k<2?' dir="ltr"':'')+'>'+esc(value)+'</bdi></td>').join("")+'</tr>').join("");
+ return `<div class="party-sheet" lang="${lang}" dir="${dir}">
+  <div class="party-header">${poLogo(company)}
+   <div class="party-issuer"><strong>${esc(issuer)}</strong><small>${esc(details)}</small></div>
+   <div class="party-heading" role="heading" aria-level="3">${title}</div>
+  </div>
+  <div class="party-meta">${meta.map(([key,value])=>'<span>'+key+'<strong><bdi>'+esc(value)+'</bdi></strong></span>').join("")}</div>
+  <div class="party-grid"><table dir="${dir}" aria-label="${title}">
+   <colgroup>${widths.map(width=>'<col style="width:'+width+'%">').join("")}</colgroup>
+   <thead><tr>${headers.map((title,k)=>'<th scope="col"'+(k>=4?' class="party-numeric"':'')+'>'+title+'</th>').join("")}</tr></thead>
+   <tbody>${body}</tbody>
+  </table></div>
+  ${note?'<p class="party-comment">'+esc(note)+'</p>':""}
+  <div class="party-footer"><div class="party-summary">${figures.map(([label,value],i)=>'<div>'+label+figure(value)+(i===2?'<small>'+direction+'</small>':'')+'</div>').join("")}</div>
+   <div class="party-approval">${signatures.map(label=>'<div>'+label+'</div>').join("")}</div>
+  </div>
+ </div>`;
 }
 function renderTradeReport(){
- const sale=tradeSide()==="sale",vat=$("tradeReportParty").value;
- const {rows,balance,unassigned}=tradeMovements(state,vat,sale);
- const headers=["رقم المستند","التاريخ",sale?"العميل":"المورد","نوع المستند",sale?"مرجع عرض السعر":"مرجع أمر الشراء","مدين","دائن","الرصيد"];
- const target=$("tradeReport");
- target.innerHTML=table(headers,rows);
- const grid=target.querySelector("table");
- const label=sale?(balance<0?"رصيد دائن لصالح العميل":"إجمالي الرصيد المستحق على العميل"):(balance<0?"الرصيد النهائي لصالح المنشأة":"الرصيد النهائي المستحق للمورد");
- if(grid){
-  const footer=grid.createTFoot().insertRow(),title=footer.insertCell();
-  title.colSpan=headers.length-1;title.textContent=label;
-  footer.insertCell().textContent=money(Math.abs(balance));
- }else{
-  const empty=document.createElement("strong");empty.textContent=uiText(label)+" "+money(0);target.append(empty);
- }
- if(unassigned){
-  const note=document.createElement("p");
-  note.className="muted";
-  note.textContent=uiText(sale?"حركات غير مرتبطة بعميل":"حركات غير مرتبطة بمورد")+" "+unassigned+" · "+uiText(sale?"تظهر في كشف جميع العملاء فقط.":"تظهر في كشف جميع الموردين فقط.");
-  target.append(note);
+ const sale=tradeSide()==="sale",english=document.documentElement.lang==="en",target=$("tradeReport");
+ $("partyLabel").textContent=sale?uiText("العميل"):uiText("المورد");
+ $("partyReversalLabel").hidden=!sale;
+ const form=$("partyToolbar"),notice=$("partyStatus");
+ try{
+  if(!form.checkValidity())throw Error(english?"Check the statement dates.":"راجع تاريخي الكشف.");
+  const report=tradeStatement(state,$("tradeReportParty").value,sale,$("partyFrom").value,$("partyTo").value,english,$("partyShowReversals").checked);
+  target.innerHTML=partyReportHtml(report);
+  notice.hidden=true;
+  return report;
+ }catch(error){
+  target.replaceChildren();notice.textContent=error.message;notice.hidden=false;
  }
 }
+function savePartyFile(blob,filename){
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download=filename;
+ document.body.append(link);
+ try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+}
+$("partyToolbar").onsubmit=action(()=>renderTradeReport());
 $("tradeReportParty").onchange=renderTradeReport;
+for(const id of ["partyFrom","partyTo","partyShowReversals"])$(id).onchange=renderTradeReport;
+$("partyPrint").onclick=action(()=>{if(renderTradeReport())window.print();});
+window.addEventListener("beforeprint",()=>{
+ if(!$("trade").hidden&&!document.querySelector("dialog[open]")&&renderTradeReport())document.body.classList.add("print-party");
+});
+window.addEventListener("afterprint",()=>document.body.classList.remove("print-party"));
+$("partyExcel").onclick=action(()=>{
+ const report=renderTradeReport();
+ if(report)savePartyFile(partyWorkbook(report),report.file+".xlsx");
+});
+$("partyPdf").onclick=action(async()=>{
+ const report=renderTradeReport();
+ if(!report)return;
+ const button=$("partyPdf");button.disabled=true;
+ try{savePartyFile(await partyPdf(report),report.file+".pdf");}
+ finally{button.disabled=false;}
+});
+// A small uncompressed ZIP for an offline, single-sheet Open XML workbook.
+function statementArchive(files){
+ const utf8=new TextEncoder(),parts=[],central=[];
+ let offset=0,centralSize=0;
+ const crcTable=Uint32Array.from({length:256},(_,index)=>{
+  let c=index;
+  for(let i=0;i<8;i++)c=(c&1)?(c>>>1)^0xedb88320:c>>>1;
+  return c;
+ });
+ for(const [path,xml] of Object.entries(files)){
+  const name=utf8.encode(path),body=utf8.encode(xml);
+  let crc=0xffffffff;
+  for(const byte of body)crc=(crc>>>8)^crcTable[(crc^byte)&255];
+  const local=new DataView(new ArrayBuffer(30)),entry=new DataView(new ArrayBuffer(46));
+  const local16=(i,v)=>local.setUint16(i,v,true),local32=(i,v)=>local.setUint32(i,v,true);
+  local32(0,0x04034b50);local16(4,20);local16(12,33);
+  local32(14,~crc);local32(18,body.length);local32(22,body.length);local16(26,name.length);
+  entry.setUint32(0,0x02014b50,true);entry.setUint16(4,20,true);
+  new Uint8Array(entry.buffer).set(new Uint8Array(local.buffer,4,26),6);
+  entry.setUint32(42,offset,true);
+  parts.push(local.buffer,name,body);central.push(entry.buffer,name);
+  offset+=30+name.length+body.length;centralSize+=46+name.length;
+ }
+ const end=new DataView(new ArrayBuffer(22)),count=Object.keys(files).length;
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,count,true);end.setUint16(10,count,true);
+ end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+ return new Blob([...parts,...central,end.buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function partyWorkbook(report){
+ const {issuer,details,title,meta,headers,lines,figures,direction,note,signatures,lang}=report;
+ const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const ns="http://schemas.openxmlformats.org/",main=ns+"spreadsheetml/2006/main",rels=ns+"officeDocument/2006/relationships";
+ const xmlText=value=>esc(String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/_x[0-9a-f]{4}_/gi,token=>"_x005F_"+token.slice(1)));
+ const rows=[],merges=[];
+ function row(values,style=0,height=21){
+  const r=rows.length+1;
+  const cells=values.map((value,i)=>{
+   if(value==null)return "";
+   const position=String.fromCharCode(65+i)+r;
+   if(typeof value==="number")return '<c r="'+position+'" s="'+(style?4:3)+'"><v>'+centsText(value)+'</v></c>';
+   return '<c r="'+position+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xmlText(value)+'</t></is></c>';
+  }).join("");
+  rows.push('<row r="'+r+'"'+(height?' ht="'+height+'" customHeight="1"':'')+'>'+cells+'</row>');
+  return r;
+ }
+ function span(value,style=0){
+  const r=row([value],style,27);merges.push("A"+r+":G"+r);
+ }
+ span(title+"  ·  "+issuer,1);span(details);
+ span(meta.map(([key,value])=>key+" · "+value).join("     |     "));
+ const first=row(headers,1,28);
+ for(const [i,line] of lines.entries())row(line,i===0?2:0,i===0?29:0);
+ const last=rows.length;
+ for(const [label,value] of figures){
+  const n=row([label,null,null,null,null,null,value],2,24);
+  merges.push("A"+n+":F"+n);
+ }
+ span(direction+(note?"    ·    "+note:""));
+ const approve=row([signatures[0],null,null,null,signatures[1]],0,50);
+ merges.push("A"+approve+":C"+approve,"E"+approve+":G"+approve);
+ const formats=[[0,0,0],[1,2,0],[2,3,0],[0,0,4],[2,3,4]];
+ const styles=xml+'<styleSheet xmlns="'+main+'"><fonts count="3">'+["","<b/><color rgb=\"FFFFFFFF\"/>","<b/>"].map(attrs=>'<font>'+attrs+'<sz val="11"/><name val="Arial"/></font>').join("")+
+  '</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
+  ["145746","E7F2ED"].map(bg=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+bg+'"/><bgColor indexed="64"/></patternFill></fill>').join("")+
+  '</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">'+
+  formats.map(([font,fill,num])=>'<xf xfId="0" fontId="'+font+'" fillId="'+fill+'" numFmtId="'+num+'" borderId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>').join("")+
+  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ const columns=[16,23,21,53,18,18,20].map((width,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"/>').join("");
+ const sheet=xml+'<worksheet xmlns="'+main+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" rightToLeft="'+(lang==="ar"?1:0)+'"><pane ySplit="'+(first+1)+'" topLeftCell="A'+(first+2)+'" state="frozen"/></sheetView></sheetViews><cols>'+columns+'</cols><sheetData>'+rows.join("")+
+  '</sheetData><autoFilter ref="A'+first+':G'+last+'"/><mergeCells count="'+merges.length+'">'+merges.map(range=>'<mergeCell ref="'+range+'"/>').join("")+
+  '</mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+ const relationships=links=>xml+'<Relationships xmlns="'+ns+'package/2006/relationships">'+links.map(([kind,path],i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rels+'/'+kind+'" Target="'+path+'"/>').join("")+'</Relationships>';
+ const files={"xl/workbook.xml":xml+'<workbook xmlns="'+main+'" xmlns:r="'+rels+'"><sheets><sheet name="'+title+'" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  "xl/worksheets/sheet1.xml":sheet,"xl/styles.xml":styles,
+  "_rels/.rels":relationships([["officeDocument","xl/workbook.xml"]]),
+  "xl/_rels/workbook.xml.rels":relationships([["worksheet","worksheets/sheet1.xml"],["styles","styles.xml"]])};
+ const types=["sheet.main","worksheet","styles"];
+ files["[Content_Types].xml"]=xml+'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+  Object.keys(files).slice(0,3).map((key,i)=>'<Override PartName="/'+key+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'+types[i]+'+xml"/>').join("")+'</Types>';
+ return statementArchive(files);
+}
+// Draw at double resolution so the browser shapes Arabic without a remote font or conversion service.
+async function partyPdf(report){
+ const canvas=document.createElement("canvas"),width=1120,height=1584;
+ canvas.width=width*2;canvas.height=height*2;
+ const ctx=canvas.getContext("2d");
+ if(!ctx)throw Error(uiText("تعذّر إنشاء ملف PDF."));
+ ctx.scale(2,2);
+ const rtl=report.dir==="rtl",start=42,end=width-start,area=end-start;
+ const ink="#111111",border="#999999",pages=[];
+ let logo;
+ if(poLogo(report.company)){
+  const img=new Image();img.src=report.company.logo;
+  try{await img.decode();logo=img;}catch{ /* A damaged optional logo must not hide the statement. */ }
+ }
+ function rectangle(x,y,w,h,fill){
+  ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle=border;ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+ }
+ function block(value,x,y,w,size=17,bold=false,align="start",color=ink,paint=true){
+  ctx.font=(bold?"bold ":"")+size+"px Arial, Tahoma, sans-serif";
+  ctx.textBaseline="middle";ctx.fillStyle=color;
+  const alignRight=align==="end"?!rtl:rtl;
+  ctx.textAlign=align==="center"?"center":alignRight?"right":"left";
+  const at=align==="center"?x+w/2:alignRight?x+w-7:x+7;
+  const chunks=[];
+  for(const paragraph of String(value??"").split(/\r?\n/)){
+   let current="";
+   for(const word of paragraph.split(/\s+/)){
+    const candidate=current?current+" "+word:word;
+    if(ctx.measureText(candidate).width<=w-14){current=candidate;continue;}
+    if(current)chunks.push(current);
+    current="";
+    for(const char of word){
+     if(ctx.measureText(current+char).width>w-14){chunks.push(current);current="";}
+     current+=char;
+    }
+   }
+   chunks.push(current);
+  }
+  const step=Math.ceil(size*1.42);
+  if(paint)chunks.forEach((chunk,i)=>{
+   ctx.direction=/^[+0-9.,/—-]+$/.test(chunk)?"ltr":report.dir;
+   ctx.fillText(chunk,at,y+step*(i+.5));
+  });
+  return chunks.length*step;
+ }
+ const columns=report.widths.map(w=>w*area/100);
+ function tableRow(values,top,style,draw=true){
+  const head=style==="head",opening=style==="opening",font=head?16:16.5;
+  const heights=values.map((v,i)=>block(v,0,0,columns[i],font,head||opening||i===6,"start",ink,false));
+  const h=Math.max(...heights)+16;
+  if(draw){
+   let x=rtl?end:start;
+   values.forEach((value,i)=>{
+    if(rtl)x-=columns[i];
+    rectangle(x,top,columns[i],h,"#ffffff");
+    block(value,x,top+(h-heights[i])/2,columns[i],font,head||opening||i===6,i>=4?"end":"start",ink);
+    if(!rtl)x+=columns[i];
+   });
+  }
+  return h;
+ }
+ function beginPage(){
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);
+  let top=41;
+  if(logo){
+   const ratio=Math.min(92/logo.naturalWidth,76/logo.naturalHeight);
+   const w=logo.naturalWidth*ratio,h=logo.naturalHeight*ratio;
+   ctx.drawImage(logo,rtl?end-w:start,top,w,h);
+  }
+  const x=start+(!rtl&&logo?106:0),w=area-(logo?106:0);
+  top+=block(report.issuer,x,top,w*.62,25,true,"start",ink);
+  top+=block(report.details,x,top,w*.62,16);
+  const titleHeight=block(report.title,rtl?x:x+w*.62,41,w*.38,27,true,"end",ink);
+  top=Math.max(top,41+titleHeight,logo?118:98)+10;
+  rectangle(start,top,area,2,ink);
+  for(const [key,value] of report.meta){
+   top+=block(key+" · "+value,start,top+8,area,17,true);
+  }
+  top+=21;
+  top+=tableRow(report.headers,top,"head");
+  return top;
+ }
+ async function finishPage(){
+  block(String(pages.length+1),start,height-46,area,15,false,"center");
+  const page=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.95));
+  if(!page)throw Error(uiText("تعذّر إنشاء ملف PDF."));
+  pages.push(page);
+ }
+ let y=beginPage();
+ const limit=height-71;
+ for(const [index,row] of report.lines.entries()){
+  const cells=row.map((v,i)=>v==null?"":i>=4?money(v):v);
+  const style=index?"":"opening";
+  const h=tableRow(cells,y,style,false);
+  if(y+h>limit){await finishPage();y=beginPage();}
+  // Allow very long memos to continue rather than cutting them off at the bottom of a page.
+  if(y+h>limit){
+   let remaining=cells;
+   while(remaining.some(Boolean)){
+    const pageCells=remaining.map((value,i)=>{
+     let low=0,high=value.length;
+     while(low<high){
+      const mid=Math.ceil((low+high)/2);
+      const size=block(value.slice(0,mid),0,0,columns[i],16.5,i===6,"start",ink,false);
+      if(y+size+16<=limit)low=mid;else high=mid-1;
+     }
+     return value.slice(0,low);
+    });
+    if(!pageCells.some(Boolean))throw Error(uiText("بيانات الترويسة تتجاوز مساحة الصفحة."));
+    y+=tableRow(pageCells,y,style);
+    remaining=remaining.map((v,i)=>v.slice(pageCells[i].length));
+    if(remaining.some(Boolean)){await finishPage();y=beginPage();}
+   }
+  }else y+=tableRow(cells,y,style);
+ }
+ if(y+185>limit){await finishPage();y=beginPage();}
+ if(report.note)y+=block(report.note,start,y+4,area,15);
+ y+=15;
+ const summaryWidth=area*.78,cellWidth=summaryWidth/3;
+ report.figures.forEach(([label,value],i)=>{
+  const x=(width-summaryWidth)/2+(rtl?2-i:i)*cellWidth;
+  rectangle(x,y,cellWidth,83,"#ffffff");
+  block(label,x,y+4,cellWidth,16,i===2,"center");
+  block(money(value),x,y+26,cellWidth,20,true,"center");
+  if(i===2)block(report.direction,x,y+56,cellWidth,15,false,"center");
+ });
+ report.signatures.forEach((label,i)=>{
+  const x=start+((rtl?1-i:i)+.12)*area/2;
+  rectangle(x,y+143,area*.38,1,border);
+  block(label,x,y+149,area*.38,17,false,"center");
+ });
+ await finishPage();
+ return statementPdfFile(pages,canvas.width,canvas.height,report.lang);
+}
+// PDF page objects carry JPEG streams, with byte offsets measured on the final binary blobs.
+function statementPdfFile(pages,width,height,lang){
+ const data=[new Blob(["%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"])],offsets=[0];
+ let size=data[0].size;
+ const add=(id,...values)=>{
+  const object=new Blob([id+" 0 obj\n",...values,"\nendobj\n"]);
+  offsets[id]=size;size+=object.size;data.push(object);
+ };
+ add(1,"<< /Type /Catalog /Pages 2 0 R /Lang ("+lang+") >>");
+ add(2,"<< /Type /Pages /Count "+pages.length+" /Kids ["+pages.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] >>");
+ pages.forEach((page,i)=>{
+  const id=3+i*3,draw="q 595.28 0 0 841.89 0 0 cm /Sheet Do Q";
+  add(id,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Sheet "+(id+1)+" 0 R >> >> /Contents "+(id+2)+" 0 R >>");
+  add(id+1,"<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+page.size+" >>\nstream\n",page,"\nendstream");
+  add(id+2,"<< /Length "+draw.length+" >>\nstream\n"+draw+"\nendstream");
+ });
+ const entries=offsets.slice(1).map(offset=>String(offset).padStart(10,"0")+" 00000 n \n").join("");
+ data.push("xref\n0 "+offsets.length+"\n0000000000 65535 f \n"+entries+"trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+size+"\n%%EOF");
+ return new Blob(data,{type:"application/pdf"});
+}
 const addressFields=["city","district","street","building","postal","additional"];
 $("closeQuotation").onclick=()=>$("quotationDialog").close();
 for(const key of ["building","postal","additional"]){
@@ -8293,6 +8911,221 @@ function reportCenterOptions(id){
  const select=$(id),previous=select.value,centers=reportCenters();
  hrSetOptions(select,centers,previous);select.options[0].textContent="جميع المراكز";
 }
+const zakatName="مخصص الزكاة الشرعية وضريبة الدخل";
+const zakatEligible=[
+ ["Loans","جاري الشركاء الدائن والقروض طويلة الأجل التي حال عليها الحول"],
+ ["Provisions","مخصصات أول المدة بعد خصم المستخدم"],
+ ["Investments","استثمارات طويلة الأجل في شركات خاضعة للزكاة"]
+];
+function ownershipSplit(input){
+ if(input.value!==""&&input.validity.valid){
+  const other=input.dataset.other;
+  $(other).value=centsText(10000-amount(input.value));
+ }
+}
+function ownershipValues(local,foreign){
+ if(!local.validity.valid||!foreign.validity.valid||!local.value||!foreign.value||
+    amount(local.value)+amount(foreign.value)!==10000)throw Error("يجب أن يكون مجموع نسب الملكية 100%.");
+ return {local:amount(local.value),foreign:amount(foreign.value)};
+}
+function applyOwnership(company){
+ const local=company.zakatOwnership?.local??10000;
+ const foreign=company.zakatOwnership?.foreign??(10000-local);
+ for(const prefix of ["companyZak","zak"]){
+  $(prefix+"Local").value=centsText(local);
+  $(prefix+"Foreign").value=centsText(foreign);
+ }
+}
+function zakatShare(cents,parts,denominator=10000){
+ // Round once, to the nearest halala, even for large ledger balances.
+ if(!Number.isSafeInteger(cents)||!Number.isSafeInteger(parts))throw Error("المبلغ خارج النطاق المدعوم.");
+ return Number((BigInt(Math.max(0,cents))*BigInt(parts)+BigInt(denominator/2))/BigInt(denominator));
+}
+function zakatPlan(data,year,local,foreign,rate,add,taxAdd,overrides={}){
+ const from=year+"-01-01",to=year+"-12-31";
+ if(![25000,25775].includes(rate)||local<0||foreign<0||local+foreign!==10000)throw Error("راجع المعدل ونسب الملكية.");
+ const ledger=statementRange(data,from,to,"");
+ const profit=incomeStatementAmounts(data,from,to,"").profit;
+ const totals={capital:0,retained:0,loans:0,provisions:0,fixed:0,projects:0,investments:0};
+ const sources=Object.fromEntries(Object.keys(totals).map(key=>[key,[]]));
+ for(const account of data.accounts){
+  const {code,name,group}=account;
+  const {opening,ending,debit}=ledger.get(code);
+  if(!opening&&!ending)continue;
+  const below=(...parents)=>parents.some(parent=>chartDescends(data.accounts,code,parent));
+  const record=(key,value)=>{totals[key]+=value;if(value)sources[key].push(code);};
+  if(below("3101","301"))record("capital",Math.max(0,-opening));
+  else if(below("3102","3103","310")||group==="equity"&&/احتياط|أرباح م[بت]قاة|retained earnings|reserve/i.test(name))record("retained",-opening);
+  else if(below("3104","2202","250")||/جاري الشركاء|قروض طويلة|long.term loan/i.test(name))record("loans",Math.max(0,Math.min(-opening,-ending)));
+  else if(below("2201","110202")||/مخصص|provision|allowance for doubtful/i.test(name)&&!below("210205")&&!/زكاة|زكاه|ضريبة الدخل|income tax|zakat/i.test(name))record("provisions",Math.max(0,-opening-debit));
+  else if(/تحت التنفيذ|قيد الإنشاء|تحت الإنشاء|under construction|construction in progress|projects? in progress/i.test(name))record("projects",ending);
+  else if(/استثمار|investment/i.test(name)&&/زكو|زكاة|zakat/i.test(name))record("investments",ending);
+  else if(below("1201","1202","150","151"))record("fixed",ending);
+ }
+ const amounts={...totals,...overrides};
+ const adjusted=profit+add,taxable=profit+taxAdd;
+ const funds=amounts.capital+amounts.retained+adjusted+amounts.loans+amounts.provisions;
+ const deductions=amounts.fixed+amounts.projects+amounts.investments;
+ const base=Math.max(0,adjusted,funds-deductions),localBase=zakatShare(base,local);
+ const zakat=zakatShare(localBase,rate,1000000),foreignBase=zakatShare(taxable,foreign),tax=zakatShare(foreignBase,2000);
+ const source=key=>(sources[key].join("، ")||"—")+(Object.hasOwn(overrides,key)?" · "+uiText("تعديل يدوي"):"");
+ const rows=[
+  ["مصادر الأموال الخاضعة للزكاة",[
+   ["رأس المال المدفوع","رصيد أول المدة",amounts.capital],
+   ["الاحتياطيات والأرباح المبقاة","رصيد أول المدة",amounts.retained],
+   ["صافي الربح المحاسبي للعام","قائمة الدخل",profit],
+   ["مصاريف غير جائزة الحسم للزكاة","إضافة",add],
+   ["صافي الربح المعدل","للزكاة",adjusted],
+   [zakatEligible[0][1],source("loans"),amounts.loans],
+   [zakatEligible[1][1],source("provisions"),amounts.provisions],
+   ["إجمالي مصادر الأموال (أ)","",funds,true]
+  ]],
+  ["الحسميات من الوعاء الزكوي",[
+   ["صافي الأصول الثابتة","التكلفة ناقص مجمع الإهلاك",amounts.fixed],
+   ["المشروعات تحت التنفيذ",source("projects"),amounts.projects],
+   [zakatEligible[2][1],source("investments"),amounts.investments],
+   ["إجمالي الحسميات (ب)","",deductions,true]
+  ]],
+  ["خلاصة الزكاة المستحقة",[
+   ["الوعاء قبل تطبيق الحد الأدنى","أ − ب",funds-deductions],
+   ["الوعاء الزكوي الإجمالي","بحد أدنى الربح المعدل أو صفر",base],
+   ["وعاء حصة الشركاء السعوديين / الخليجيين",local/100+"%",localBase],
+   ["مخصص الزكاة الشرعية المستحق",rate/10000+"%",zakat,true]
+  ]]
+ ];
+ if(foreign)rows.push(["ضريبة الدخل",[
+  ["صافي الربح المحاسبي للعام","قائمة الدخل",profit],
+  ["مصاريف غير مقبولة ضريبيًا","إضافة",taxAdd],
+  ["الربح المعدل ضريبيًا","",taxable],
+  ["حصة الشركاء الأجانب",foreign/100+"%",foreignBase],
+  ["ضريبة الدخل المستحقة","20%",tax,true]
+ ]]);
+ return {from,to,year,local,foreign,rate,totals,rows,zakat,tax,total:zakat+tax};
+}
+function zakatAccountOptions(id,groups,standard){
+ const control=$(id),previous=control.value;
+ const eligible=state.accounts.filter(a=>groups.includes(a.group)&&accountAvailable(a,true));
+ const lang=document.documentElement.lang==="en";
+ control.innerHTML=option("","اختر الحساب")+eligible.map(a=>option(a.code,a.code+" · "+(lang&&a.name_en||a.name))).join("");
+ let preferred=previous;
+ if(!preferred)try{preferred=operationalAccount(state.accounts,standard);}catch{preferred="";}
+ if(eligible.some(a=>a.code===preferred))control.value=preferred;
+}
+function openZakatReport(){
+ $("zakYear").value=todayInRiyadh().slice(0,4);
+ applyOwnership(state.company);
+ $("zakRate").value="25775";
+ $("zakCenter").value="";
+ $("zakReview").open=false;
+ zakatAccountOptions("zakExpense",["expense"],"5210");
+ zakatAccountOptions("zakLiability",["currentLiability","longLiability"],"210205");
+ resetZakatYear();
+}
+function resetZakatYear(){
+ for(const [key] of zakatEligible)$("zak"+key).value="";
+ $("zakAdd").value=$("zakTaxAdd").value="0";
+ renderZakatReport();
+}
+function zakatInputs(){
+ const year=$("zakYear").value;
+ if(!/^\d{4}$/.test(year)||!$("zakYear").checkValidity())throw Error("اختر سنة مالية صالحة.");
+ const {local,foreign}=ownershipValues($("zakLocal"),$("zakForeign"));
+ const overrides={};
+ for(const [key] of zakatEligible){
+  const field=$("zak"+key);
+  if(!field.validity.valid)throw Error("راجع المبالغ المؤهلة.");
+  if(field.value!=="")overrides[key.toLowerCase()]=amount(field.value);
+ }
+ for(const id of ["zakAdd","zakTaxAdd"])if(!$(id).validity.valid)throw Error("راجع مبالغ التعديلات.");
+ return zakatPlan(state,year,local,foreign,Number($("zakRate").value),amount($("zakAdd").value||"0"),amount($("zakTaxAdd").value||"0"),overrides);
+}
+function zakatReference(year){return "ZAKAT-"+year;}
+function existingZakatRecord(year){
+ const ref=zakatReference(year);
+ const matches=doc=>doc?.rows?.some(row=>row.reference===ref);
+ const posted=state.entries.find(entry=>matches(entry.journalDoc)&&!entry.journalDoc.reverseOf&&!state.entries.some(other=>other.journalDoc?.reverseOf===entry.id));
+ return posted?{entry:posted}:drafts().find(item=>matches(item.data));
+}
+const zakatHeaders=["البيان","المصدر / أساس الاحتساب","المبلغ (ر.س)"];
+function renderZakatReport(){
+ const notice=$("zakNotice"),create=$("zakCreate");
+ const companyName=document.documentElement.lang==="en"&&state.company.name_en||state.company.name||"—";
+ $("zakCompany").textContent=companyName;
+ for(const id of ["zakPrint","zakExport","zakCreate"])$(id).disabled=true;
+ try{
+  const plan=zakatInputs();
+  const {year,from,to,local,foreign,rate,zakat,tax,total,rows}=plan;
+  const period=companyName+" · "+"\u2066"+from+" — "+to+"\u2069"+" · "+uiText("السعوديون / الخليجيون")+" "+local/100+"% · "+uiText("الأجانب")+" "+foreign/100+"% · "+uiText("معدل الزكاة")+" "+rate/10000+"%";
+  $("zakPeriod").textContent=period;
+  for(const [key] of zakatEligible)$("zak"+key).placeholder=money(plan.totals[key.toLowerCase()]);
+  const summary=[["الزكاة المستحقة",zakat],["ضريبة الدخل المستحقة",tax],["إجمالي المخصص",total]];
+  $("zakSummary").innerHTML=summary.map(([label,value])=>'<div>'+esc(uiText(label))+'<bdi dir="ltr">'+money(value)+'</bdi></div>').join("");
+  $("zakResults").innerHTML=rows.map(([title,items])=>"<h3>"+esc(uiText(title))+"</h3>"+table(zakatHeaders,items.map(([name,source,value])=>[name,source,money(value)]))).join("");
+  for(const tbody of $("zakResults").querySelectorAll("tbody"))tbody.lastElementChild?.classList.add("zak-total");
+  $("zakPrint").disabled=$("zakExport").disabled=false;
+  const record=existingZakatRecord(year);
+  let message="";
+  if(record?.entry)message="سبق ترحيل قيد المخصص لهذه السنة.";
+  else if(!localPermission("journalCreate"))message="يتطلب إنشاء المسودة صلاحية إنشاء القيود.";
+  else if(record)message="توجد مسودة لهذه السنة.";
+  else if(isPeriodLocked(state,to))message="الفترة المالية مقفلة.";
+  else if(!total)message="لا يوجد مبلغ مستحق لإنشاء القيد.";
+  else if(to>todayInRiyadh())message="يتاح حفظ المسودة عند حلول نهاية السنة المالية.";
+  const assumption=state.company.zakatOwnership?"":uiText("راجع نسب الملكية الافتراضية واحفظها في إعدادات المنشأة.");
+  notice.textContent=[assumption,uiText(message)].filter(Boolean).join(" · ");
+  create.disabled=Boolean(message)&&!(record&&!record.entry&&localPermission("journalCreate"));
+  create.textContent=uiText(record&&!record.entry?"فتح مسودة المخصص":"توليد قيد إثبات مخصص الزكاة / الضريبة");
+  return {...plan,period,record};
+ }catch(error){
+  for(const id of ["zakResults","zakSummary","zakPeriod"])$(id).replaceChildren();
+  notice.textContent=uiText(error.message);
+ }
+}
+function createZakatDraft(){
+ requireLocalPermission("journalCreate");
+ const plan=renderZakatReport();
+ if(!plan||$("zakCreate").disabled)return;
+ const {record,year,to,total}=plan;
+ const tab=$("nav").querySelector('[aria-controls="journal"]');
+ if(!tab||!journalAvailable()||!leaveChanges())return;
+ let draft=record;
+ if(!draft){
+  const debit=$("zakExpense").value,credit=$("zakLiability").value;
+  if(!debit||!credit){$("zakReview").open=true;throw Error("اختر حساب المصروف وحساب المخصص من دليل الحسابات.");}
+  if(!state.accounts.some(a=>a.code===debit&&a.group==="expense"&&accountAvailable(a,true))||
+     !state.accounts.some(a=>a.code===credit&&liabilityGroups.includes(a.group)&&accountAvailable(a,true)))throw Error("راجع حسابات قيد المخصص.");
+  const id=crypto.randomUUID();
+  const row={...blankJournalRow(),debit,credit,amount:centsText(total),center:$("zakCenter").value.trim(),
+   reference:zakatReference(year),remarks:uiText("الزكاة المستحقة")+" "+money(plan.zakat)+" · "+uiText("ضريبة الدخل المستحقة")+" "+money(plan.tax)};
+  const data={...blankJournal(),id,kind:"adjust",basis:"net",memo:uiText(zakatName)+" "+year,date:to,rows:[row]};
+  journalToEntry(state,data);
+  draft={id,status:"draft",data};
+  save({...state,journalDrafts:[...drafts(),draft]});
+ }
+ tab.click();
+ loadJournal(draft.data,draft.id);
+ status(uiText("مسودة المخصص جاهزة للمراجعة والاعتماد."));
+}
+$("zakOverrides").innerHTML=zakatEligible.map(([key,label])=>'<label>'+esc(label)+'<input id="zak'+key+'" type="number" min="0" step="0.01" dir="ltr"></label>').join("");
+for(const prefix of ["companyZak","zak"]){
+ for(const [side,other] of [["Local","Foreign"],["Foreign","Local"]]){
+  const input=$(prefix+side);
+  input.dataset.other=prefix+other;
+  input.oninput=()=>{ownershipSplit(input);if(prefix==="zak")renderZakatReport();};
+ }
+}
+$("zakYear").onchange=resetZakatYear;
+$("zakRate").onchange=renderZakatReport;
+for(const id of ["zakAdd","zakTaxAdd",...zakatEligible.map(([key])=>"zak"+key)])$(id).oninput=renderZakatReport;
+$("zakCreate").onclick=action(createZakatDraft);
+$("zakExport").onclick=action(()=>{
+ const plan=renderZakatReport();
+ if(!plan)return;
+ const rows=plan.rows.flatMap(([title,items])=>[[title,"",""],...items.map(([name,source,value])=>[name,source,centsText(value)])]);
+ reportExport("Zakat-Income-Tax-"+plan.year,zakatHeaders,[[zakatName,plan.period,""],...rows,["إجمالي المخصص","",centsText(plan.total)]]);
+});
+$("zakPrint").onclick=action(()=>{if(renderZakatReport())window.print();});
+
 function reportExport(filename,headers,rows){
  const cell=value=>'"'+uiText(value).replace(/^[\s]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
  const csv=[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
@@ -8543,7 +9376,7 @@ const financeLabels={
   ["العمليات اليومية",[["قيود اليومية","journal"]]],
   ["الحسابات والأصول",[["شجرة الحسابات والأستاذ","ledger"],["تشغيل إهلاك الأصول الثابتة","depreciation"]]],
   ["التحليل والموازنات",[["المحاسبة التحليلية","analytics"],["التكاليف والربحية","costing"],["الموازنات التقديرية","budgets"]]],
-  ["التقارير والضرائب",[["ميزان المراجعة والقوائم المالية","reports"],["إقرار ضريبة القيمة المضافة","vatReport"]]],
+  ["التقارير والإقرارات",[["ميزان المراجعة والقوائم المالية","reports"],["إقرار ضريبة القيمة المضافة","vatReport"],["مخصص الزكاة الشرعية وضريبة الدخل","zakatReport"]]],
   ["الإعدادات والرقابة",[["إقفال السنة المالية","financialClosing"],["إدارة المستخدمين والصلاحيات","localPermissions"],["سجل مراقبة العمليات","auditLog"]]]
  ]]
 };
@@ -9203,7 +10036,9 @@ renderLocalProfiles();
 initSmartInvoices();initSmartPrint();
 showErpModule("invoice");
 showBill(null);renderCompanyNavigation();
-loadJournal();applyCompany();refresh();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initializeJournal,{once:true});
+else initializeJournal();
+applyCompany();refresh();
 invoiceBaseline=invoiceSnapshot();
 const savedSection=sessionStorage.getItem(companySessionKey+".section");
 const restoredSection=savedSection==="financialStatements"?"reports":savedSection;
@@ -9246,6 +10081,14 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("جميع العملاء","All customers");
  translations.set("العميل","Customer");
  translations.set("كشف حساب العميل","Customer statement");
+ translations.set("كشف حساب المورد","Supplier statement");
+ translations.set("عرض / تحديث","Show / refresh");
+ translations.set("طباعة كشف الحساب","Print statement");
+ translations.set("تصدير PDF","Export PDF");
+ translations.set("تصدير Excel","Export Excel");
+ translations.set("الرصيد التراكمي","Running balance");
+ translations.set("تعذّر إنشاء ملف PDF.","Unable to generate the PDF.");
+ translations.set("بيانات الترويسة تتجاوز مساحة الصفحة.","The report header exceeds a single page.");
  translations.set("ضريبة 15%","VAT 15%");
  translations.set("المبلغ قبل الضريبة","Amount before VAT");
  translations.set("اختر العميل","Select customer");
@@ -9383,6 +10226,73 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("شجرة الحسابات والأستاذ","Chart of accounts and general ledger");
  translations.set("ميزان المراجعة والقوائم المالية","Trial balance and financial statements");
  translations.set("إقرار ضريبة القيمة المضافة","VAT return");
+ translations.set("مخصص الزكاة الشرعية وضريبة الدخل","Zakat and income tax provision");
+ translations.set("جاري الشركاء الدائن والقروض طويلة الأجل التي حال عليها الحول","Credit partners’ accounts and long-term loans held for a full year");
+ translations.set("مخصصات أول المدة بعد خصم المستخدم","Opening provisions less amounts used");
+ translations.set("استثمارات طويلة الأجل في شركات خاضعة للزكاة","Long-term investments in companies subject to Zakat");
+ translations.set("يجب أن يكون مجموع نسب الملكية 100%.","Ownership percentages must total 100%.");
+ translations.set("راجع المعدل ونسب الملكية.","Check the rate and ownership percentages.");
+ translations.set("تعديل يدوي","Manual override");
+ translations.set("مصادر الأموال الخاضعة للزكاة","Sources of funds subject to Zakat");
+ translations.set("رأس المال المدفوع","Paid-in capital");
+ translations.set("الاحتياطيات والأرباح المبقاة","Reserves and retained earnings");
+ translations.set("صافي الربح المحاسبي للعام","Accounting profit for the year");
+ translations.set("مصاريف غير جائزة الحسم للزكاة","Non-deductible expenses for Zakat");
+ translations.set("صافي الربح المعدل","Adjusted profit");
+ translations.set("للزكاة","For Zakat");
+ translations.set("إجمالي مصادر الأموال (أ)","Total sources of funds (A)");
+ translations.set("الحسميات من الوعاء الزكوي","Deductions from the Zakat base");
+ translations.set("صافي الأصول الثابتة","Net fixed assets");
+ translations.set("التكلفة ناقص مجمع الإهلاك","Cost less accumulated depreciation");
+ translations.set("المشروعات تحت التنفيذ","Construction in progress");
+ translations.set("إجمالي الحسميات (ب)","Total deductions (B)");
+ translations.set("خلاصة الزكاة المستحقة","Zakat calculation");
+ translations.set("الوعاء قبل تطبيق الحد الأدنى","Base before the minimum");
+ translations.set("أ − ب","A − B");
+ translations.set("الوعاء الزكوي الإجمالي","Total Zakat base");
+ translations.set("بحد أدنى الربح المعدل أو صفر","At least adjusted profit or zero");
+ translations.set("وعاء حصة الشركاء السعوديين / الخليجيين","Saudi / GCC ownership share of the base");
+ translations.set("مخصص الزكاة الشرعية المستحق","Zakat provision due");
+ translations.set("ضريبة الدخل","Income tax");
+ translations.set("مصاريف غير مقبولة ضريبيًا","Non-deductible expenses for income tax");
+ translations.set("الربح المعدل ضريبيًا","Tax-adjusted profit");
+ translations.set("حصة الشركاء الأجانب","Foreign partners’ share");
+ translations.set("ضريبة الدخل المستحقة","Income tax due");
+ translations.set("اختر سنة مالية صالحة.","Choose a valid fiscal year.");
+ translations.set("راجع المبالغ المؤهلة.","Check the eligible balances.");
+ translations.set("راجع مبالغ التعديلات.","Check the adjustment amounts.");
+ translations.set("المصدر / أساس الاحتساب","Source / calculation basis");
+ translations.set("المبلغ (ر.س)","Amount (SAR)");
+ translations.set("السعوديون / الخليجيون","Saudi / GCC");
+ translations.set("الأجانب","Foreign");
+ translations.set("معدل الزكاة","Zakat rate");
+ translations.set("الزكاة المستحقة","Zakat due");
+ translations.set("إجمالي المخصص","Total provision");
+ translations.set("سبق ترحيل قيد المخصص لهذه السنة.","The provision has already been posted for this year.");
+ translations.set("توجد مسودة لهذه السنة.","A draft exists for this year.");
+ translations.set("الفترة المالية مقفلة.","The fiscal period is locked.");
+ translations.set("لا يوجد مبلغ مستحق لإنشاء القيد.","There is no amount due to accrue.");
+ translations.set("يتطلب إنشاء المسودة صلاحية إنشاء القيود.","Creating a draft requires journal creation permission.");
+ translations.set("يتاح حفظ المسودة عند حلول نهاية السنة المالية.","You can save the draft at the end of the fiscal year.");
+ translations.set("فتح مسودة المخصص","Open provision draft");
+ translations.set("توليد قيد إثبات مخصص الزكاة / الضريبة","Generate Zakat / income tax provision entry");
+ translations.set("اختر حساب المصروف وحساب المخصص من دليل الحسابات.","Select the expense and provision accounts from the chart of accounts.");
+ translations.set("مسودة المخصص جاهزة للمراجعة والاعتماد.","Provision draft ready for review and approval.");
+ translations.set("التقارير والإقرارات","Reports and returns");
+ translations.set("نسب ملكية الشركاء للزكاة وضريبة الدخل","Ownership shares for Zakat and income tax");
+ translations.set("الشركاء السعوديون / الخليجيون (%)","Saudi / GCC partners (%)");
+ translations.set("الشركاء الأجانب (%)","Foreign partners (%)");
+ translations.set("معدل احتساب الزكاة","Zakat calculation rate");
+ translations.set("2.5% · سنة هجرية","2.5% · Hijri year");
+ translations.set("2.5775% · سنة ميلادية (365 يومًا)","2.5775% · Gregorian year (365 days)");
+ translations.set("تصدير إلى Excel / CSV","Export to Excel / CSV");
+ translations.set("مراجعة الأرصدة المؤهلة وحسابات القيد","Review eligible balances and journal accounts");
+ translations.set("اترك المبلغ فارغًا لاستخدام رصيد الدليل. أدخل الجزء المؤهل فقط عند اختلافه عن الرصيد المحاسبي.","Leave blank to use the ledger amount. Enter only the eligible portion when it differs from the book balance.");
+ translations.set("حساب المصروف","Expense account");
+ translations.set("حساب المخصص","Provision account");
+ translations.set("تقدير سنوي من القيود المرحلة. راجع أعمار القروض والمخصصات وأهلية الاستثمارات قبل اعتماد القيد.","Annual estimate based on posted entries. Check the age of loans and provisions and confirm investment eligibility before posting.");
+ translations.set("راجع نسب الملكية الافتراضية واحفظها في إعدادات المنشأة.","Review the default ownership shares and save them in company settings.");
+ translations.set("راجع حسابات قيد المخصص.","Review the provision accounts.");
  translations.set("التقارير المالية الختامية","Financial statements");
  translations.set("نوع الفترة","Period type");
  translations.set("شهرية","Monthly");
@@ -9566,6 +10476,10 @@ document.body.classList.toggle("company-entry",!companyEntered);
  translations.set("لصق من الحافظة","Paste from clipboard");
  translations.set("نسخ إلى الحافظة","Copy to clipboard");
  translations.set("حذف السطر","Delete row");
+ translations.set("تعذّر قراءة أحد حقول سطر القيد. أعد فتح القيد قبل الحفظ.","A journal line field is unavailable. Reopen the entry before saving.");
+ translations.set("يرجى إضافة سطر واحد على الأقل للقيد قبل الحفظ","Please add at least one journal line before saving.");
+ translations.set("تعذّر إتمام العملية في شاشة قيود اليومية. أعد فتح الشاشة وحاول مرة أخرى.","Unable to complete the journal operation. Reopen the screen and try again.");
+ translations.set("إظهار القيود المعكوسة","Show reversed entries");
  translations.set("التنقل والحالة","Navigation and status");
  translations.set("التصدير والإعدادات","Export and settings");
  translations.set("الحافظة والترحيل","Clipboard and posting");
@@ -10551,7 +11465,7 @@ document.body.classList.toggle("company-entry",!companyEntered);
   values.set(key,{source,shown});
   if (shown !== value) write(shown);
  }
- const ignored = "script,style,#quotationPage,#poLive,#supplierDuplicateWarning,textarea,pre,code,[contenteditable]";
+ const ignored = "script,style,#tradeReport,#quotationPage,#poLive,#supplierDuplicateWarning,textarea,pre,code,[contenteditable]";
  function renderText(node) {
   const parent = node.parentElement;
   if (!parent || parent.closest(ignored)) return;
@@ -10582,14 +11496,20 @@ document.body.classList.toggle("company-entry",!companyEntered);
   refreshNames(true);
   document.documentElement.lang = language === "en" ? "en" : arabicLang;
   document.documentElement.dir = language === "en" ? "ltr" : "rtl";
+  if(!$("trade").hidden)renderTradeReport();
   document.title = language === "en" ? "Daftar | Invoicing and Accounting" : "دفتر | الفواتير والمحاسبة";
   for (const select of switches) select.value = language;
   render(document.body);
+ if(!$("zakatReport").hidden){
+  zakatAccountOptions("zakExpense",["expense"],"5210");
+  zakatAccountOptions("zakLiability",liabilityGroups,"210205");
+  renderZakatReport();
+ }
   refreshJournalAccountLanguage();refreshVoucherCashOptions();
   if(!$("auditLog").hidden)refreshAuditAccounts();
   refreshScanInbox();checkSupplierDuplicate();
-  const entryNumber=journalFields.namedItem("number");
-  for(const label of ["يُمنح عند الاعتماد","مسودة محفوظة"])if([label,translations.get(label)].includes(entryNumber.value))entryNumber.value=language==="en"?translations.get(label):label;
+  const entryNumber=journalFields?.namedItem("number");
+  if(entryNumber)for(const label of ["يُمنح عند الاعتماد","مسودة محفوظة"])if([label,translations.get(label)].includes(entryNumber.value))entryNumber.value=language==="en"?translations.get(label):label;
   const party=scanDirectoryParty(field("partyVat").value.trim(),field("type").value.startsWith("sale"));
   if(party&&[party.name,party.name_en].includes(field("partyName").value)&&field("partyName").value)field("partyName").value=language==="en"&&party.name_en?party.name_en:party.name;
   if(typeof refreshChartFeedback==="function")refreshChartFeedback();
